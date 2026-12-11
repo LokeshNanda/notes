@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM internals field guide</title>
+<meta name="claude:search" content="A tutorial on sixteen large language model concepts, from KV cache and temperature sampling to LoRA, speculative decoding, conformal prediction and differential privacy. Each topic starts with a plain-language idea, then covers mechanics, depth and pitfalls. Includes small interactive calculators and a sampling playground. A long single-page explainer with a sidebar table of contents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: sticky contents rail on the left, one reading column on the right; each topic climbs three levels (idea, mechanics, depth) then a pitfall box. */
+:root{--bg:#f3f6f7;--panel:#ffffff;--ink:#14212b;--muted:#566773;--line:#d5dee3;--accent:#0b6b6b;--accent-soft:#dcefee;--warn:#a34a12;--warn-soft:#fbeadc;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f161b;--panel:#172027;--ink:#dfe8ed;--muted:#93a4af;--line:#2a3740;--accent:#5cc9bd;--accent-soft:#16312f;--warn:#f0a068;--warn-soft:#33241a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f161b;--panel:#172027;--ink:#dfe8ed;--muted:#93a4af;--line:#2a3740;--accent:#5cc9bd;--accent-soft:#16312f;--warn:#f0a068;--warn-soft:#33241a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+code{background:var(--accent-soft);padding:.08em .35em;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:32px 20px 80px}
+.rail{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px;padding-right:6px}
+.rail strong{display:block;font-family:var(--display);font-size:17px;margin-bottom:12px}
+.rail .grp{margin:14px 0 4px;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.rail a{display:flex;gap:8px;padding:3px 6px;border-radius:5px;text-decoration:none;color:var(--ink)}
+.rail a:hover{background:var(--accent-soft)}
+.rail a span{font-family:var(--mono);color:var(--muted);font-size:12px;padding-top:2px}
+main{min-width:0;max-width:720px}
+@media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:20px}.rail{position:static;max-height:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.rail ol{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+</style>
+<div class="shell">
+<nav class="rail" aria-label="Contents">
+  <strong>LLM internals field guide</strong>
+  <a href="#start"><span>00</span>Start here</a>
+  <div class="grp">Choosing the next token</div>
+  <ol>
+    <li><a href="#temperature"><span>01</span>Temperature sampling</a></li>
+    <li><a href="#logit-bias"><span>02</span>Logit bias</a></li>
+    <li><a href="#tokenizer-bias"><span>03</span>Tokenizer bias</a></li>
+  </ol>
+  <div class="grp">Generating faster</div>
+  <ol>
+    <li><a href="#kv-cache"><span>04</span>KV cache</a></li>
+    <li><a href="#prefix-caching"><span>05</span>Prefix caching</a></li>
+    <li><a href="#speculative-decoding"><span>06</span>Speculative decoding</a></li>
+    <li><a href="#medusa-heads"><span>07</span>Medusa heads</a></li>
+  </ol>
+  <div class="grp">Attention and long context</div>
+  <ol>
+    <li><a href="#rope-scaling"><span>08</span>RoPE scaling</a></li>
+    <li><a href="#attention-sink"><span>09</span>Attention sink</a></li>
+    <li><a href="#ring-attention"><span>10</span>Ring attention</a></li>
+  </ol>
+  <div class="grp">Model shape and adaptation</div>
+  <ol>
+    <li><a href="#mixture-of-experts"><span>11</span>Mixture of experts</a></li>
+    <li><a href="#lora"><span>12</span>LoRA</a></li>
+  </ol>
+  <div class="grp">Retrieval</div>
+  <ol>
+    <li><a href="#cosine-trap"><span>13</span>Cosine similarity trap</a></li>
+    <li><a href="#reranking"><span>14</span>Cross-encoder reranking</a></li>
+  </ol>
+  <div class="grp">Trust and guarantees</div>
+  <ol>
+    <li><a href="#conformal"><span>15</span>Conformal prediction</a></li>
+    <li><a href="#differential-privacy"><span>16</span>Differential privacy</a></li>
+  </ol>
+  <div class="grp">After</div>
+  <ol><li><a href="#reading"><span>→</span>Papers to read next</a></li></ol>
+</nav>
+
+<main>
+
+<style>
+.intro h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.01em}
+.intro .sub{font-size:19px;color:var(--muted);margin:12px 0 28px;max-width:60ch}
+.intro h2{font-size:22px;margin:32px 0 10px}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono);font-size:13px;margin:14px 0}
+.pipe b{font-weight:500;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+.pipe i{color:var(--muted);font-style:normal}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td a{font-weight:500;text-decoration:none;white-space:nowrap}
+.part{margin:64px 0 0;padding-top:20px;border-top:2px solid var(--ink)}
+.part h2{font-size:28px}
+.part p{color:var(--muted);margin:8px 0 0;max-width:62ch}
+</style>
+<section class="intro" id="start">
+  <h1>LLM internals field guide</h1>
+  <p class="sub">Sixteen ideas that show up whenever people build with large language models. Each one starts simple and then goes as deep as you want to follow.</p>
+
+  <h2>How to read this</h2>
+  <p>Every topic has four layers. <strong>The idea</strong> needs no background. <strong>How it works</strong> gives the mechanism. <strong>In depth</strong> has the math, the variants and the engineering trade-offs. <strong>Watch out</strong> lists the mistakes people actually make. On a first pass, read only the first layer of each topic, then come back.</p>
+
+  <h2>The one picture you need first</h2>
+  <p>An LLM writes text one piece at a time. Everything below modifies one stage of this loop:</p>
+  <div class="pipe"><b>text</b><i>→</i><b>tokenizer</b><i>→</i><b>token IDs</b><i>→</i><b>transformer layers (attention + feed-forward)</b><i>→</i><b>logits</b><i>→</i><b>sampling</b><i>→</i><b>next token</b><i>→ repeat</i></div>
+  <p>A <em>token</em> is a chunk of text, often a word or part of a word. <em>Logits</em> are raw scores, one per token in the vocabulary, saying how much the model favors each as the next token. <em>Attention</em> is the operation that lets each token look at earlier tokens.</p>
+
+  <h2>All sixteen at a glance</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Topic</th><th>Problem it addresses</th><th>Stage</th></tr>
+    <tr><td><a href="#temperature">Temperature sampling</a></td><td>How random should the output be?</td><td>Sampling</td></tr>
+    <tr><td><a href="#logit-bias">Logit bias</a></td><td>Force or forbid specific tokens</td><td>Sampling</td></tr>
+    <tr><td><a href="#tokenizer-bias">Tokenizer bias</a></td><td>Distortions caused by how text is chopped up</td><td>Tokenizer</td></tr>
+    <tr><td><a href="#kv-cache">KV cache</a></td><td>Stop recomputing the past at every step</td><td>Attention</td></tr>
+    <tr><td><a href="#prefix-caching">Prefix caching</a></td><td>Reuse that work across requests</td><td>Serving</td></tr>
+    <tr><td><a href="#speculative-decoding">Speculative decoding</a></td><td>Several tokens per big-model pass, same output</td><td>Decoding</td></tr>
+    <tr><td><a href="#medusa-heads">Medusa heads</a></td><td>The same speedup without a second model</td><td>Decoding</td></tr>
+    <tr><td><a href="#rope-scaling">RoPE scaling</a></td><td>Run a model past its trained context length</td><td>Positions</td></tr>
+    <tr><td><a href="#attention-sink">Attention sink</a></td><td>Why the first token soaks up attention</td><td>Attention</td></tr>
+    <tr><td><a href="#ring-attention">Ring attention</a></td><td>Fit million-token sequences across many GPUs</td><td>Attention</td></tr>
+    <tr><td><a href="#mixture-of-experts">Mixture of experts</a></td><td>More parameters without more compute per token</td><td>Feed-forward</td></tr>
+    <tr><td><a href="#lora">LoRA</a></td><td>Fine-tune by training under 1% of the weights</td><td>Training</td></tr>
+    <tr><td><a href="#cosine-trap">Cosine similarity trap</a></td><td>Similar embeddings are not the same as relevant</td><td>Retrieval</td></tr>
+    <tr><td><a href="#reranking">Cross-encoder reranking</a></td><td>Fix the ordering of retrieved documents</td><td>Retrieval</td></tr>
+    <tr><td><a href="#conformal">Conformal prediction</a></td><td>Uncertainty with a real statistical guarantee</td><td>Output</td></tr>
+    <tr><td><a href="#differential-privacy">Differential privacy</a></td><td>Provably limit what a model leaks about its data</td><td>Training</td></tr>
+  </table></div>
+</section>
+
+<style>
+.topic{margin-top:44px;scroll-margin-top:12px}
+.topic>header{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline}
+.topic .num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:500}
+.topic h3{font-size:26px}
+.topic .lede{grid-column:2;margin:6px 0 0;font-size:17.5px;color:var(--muted)}
+.lvl{margin-top:20px}
+.lvl h4,.trap h4,.widget h4{margin:0 0 6px;font:600 12.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lvl p,.lvl ul,.lvl ol{margin:0 0 10px}
+.lvl ul,.lvl ol,.trap ul{padding-left:20px}
+.lvl li,.trap li{margin-bottom:5px}
+.deep{border-left:3px solid var(--line);padding-left:16px}
+.eq{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0 12px;overflow-x:auto;white-space:nowrap}
+.trap{margin-top:20px;background:var(--warn-soft);border-radius:10px;padding:14px 18px}
+.trap h4{color:var(--warn)}
+.trap ul{margin:0}
+.widget{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.widget .note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0 14px}
+.ctl label{display:grid;gap:2px;font-size:13.5px;color:var(--muted);min-width:150px;flex:1}
+.ctl output{color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl input[type=number],.ctl select{font:inherit;font-family:var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+.bars{display:grid;gap:5px;font-size:14px}
+.bar{display:grid;grid-template-columns:84px 1fr 58px;gap:10px;align-items:center}
+.bar .t{font-family:var(--mono)}
+.bar .track{height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:4px;transition:width .15s}
+.bar .p{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.bar.cut{opacity:.38}
+.bar.cut .fill{background:var(--muted)}
+.result{font-family:var(--mono);font-size:14.5px;font-variant-numeric:tabular-nums;line-height:1.8}
+.result b{color:var(--accent);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.chip.in{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.cases{display:grid;gap:12px}
+.cases q{display:block;font-style:italic;margin-bottom:5px;quotes:"\201C" "\201D"}
+</style>
+
+<div class="part"><h2>Part 1 · Choosing the next token</h2><p>The model produces a score for every token. These three topics are about what happens between those scores and the word you see.</p></div>
+
+<article class="topic" id="temperature">
+  <header><span class="num">01</span><h3>Temperature sampling</h3><p class="lede">One dial that sets how adventurous the model is when it picks each token.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>After reading your prompt, the model has a ranked list of candidate next tokens with probabilities. It could always take the top one, which is safe and repetitive. Or it could roll weighted dice, which gives variety. Temperature controls how loaded the dice are. Low temperature leans hard on the favorite. High temperature gives long shots a real chance.</p>
+  </section>
+  <div class="widget"><h4>Try it · prompt: “The cat sat on the ___”</h4>
+    <div class="ctl">
+      <label>Temperature <output id="t-out"></output><input type="range" id="t-temp" min="0.05" max="2.5" step="0.05" value="1"></label>
+      <label>Top-p cutoff <output id="t-pout"></output><input type="range" id="t-topp" min="0.1" max="1" step="0.05" value="1"></label>
+    </div>
+    <div class="bars" id="t-bars"></div>
+    <p class="note">Example logits invented for illustration. Faded rows are removed by top-p and can never be sampled.</p>
+  </div>
+  <section class="lvl"><h4>How it works</h4>
+    <p>Logits become probabilities through softmax. Temperature <code>T</code> divides every logit first:</p>
+    <div class="eq">p<sub>i</sub> = exp(z<sub>i</sub> / T) / Σ<sub>j</sub> exp(z<sub>j</sub> / T)</div>
+    <ul>
+      <li><code>T = 1</code> leaves the model's distribution unchanged.</li>
+      <li><code>T &lt; 1</code> widens the gaps between logits, so the top token gets more of the mass. As <code>T → 0</code> this becomes greedy decoding.</li>
+      <li><code>T &gt; 1</code> shrinks the gaps and flattens the distribution toward uniform.</li>
+    </ul>
+    <p>Temperature rarely works alone. <strong>Top-k</strong> keeps only the k highest tokens. <strong>Top-p</strong> (nucleus sampling) keeps the smallest set of tokens whose probabilities add up to p, then renormalises. Both cut off the long tail of unlikely tokens, where most nonsense comes from.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Order matters.</strong> Applying temperature before top-p gives a different kept set than applying it after. Libraries differ, so the same settings can behave differently across stacks.</li>
+      <li><strong>Entropy view.</strong> Temperature is a monotonic control on the entropy of the distribution. Ratios change as <code>p<sub>i</sub>/p<sub>j</sub> → (p<sub>i</sub>/p<sub>j</sub>)<sup>1/T</sup></code>, so the ranking of tokens never changes, only the gaps.</li>
+      <li><strong>Other truncation rules.</strong> Min-p drops tokens below a fraction of the top token's probability, which adapts to how confident the model is. Typical sampling and mirostat target a chosen level of surprise.</li>
+      <li><strong>Why greedy is not best.</strong> Always taking the most likely token tends to produce loops and bland text. The most probable sequence is often not the most human-like one.</li>
+      <li><strong>Same formula elsewhere.</strong> Knowledge distillation uses a high temperature to expose the teacher's soft preferences, and contrastive losses use a learned temperature.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li><code>T = 0</code> does not guarantee identical output every run. Floating-point differences across hardware and batching can flip near-ties.</li>
+    <li>Low temperature does not make the model more correct. It makes it more consistent, including consistently wrong.</li>
+    <li>Raising temperature and lowering top-p at the same time work against each other. Change one at a time.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="logit-bias">
+  <header><span class="num">02</span><h3>Logit bias</h3><p class="lede">Put your thumb on the scale for specific tokens before the dice are rolled.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Sometimes you want to tell the model “never say this” or “only answer with one of these”. Logit bias does that directly. You hand the API a list of token IDs with a number for each. A large negative number bans the token. A large positive number nearly forces it.</p>
+  </section>
+  <div class="widget"><h4>Try it · bias the token “mat”</h4>
+    <div class="ctl"><label>Bias added to “mat” <output id="b-out"></output><input type="range" id="b-bias" min="-10" max="10" step="0.5" value="0"></label></div>
+    <div class="bars" id="b-bars"></div>
+    <p class="note">Same invented logits as above, at temperature 1.</p>
+  </div>
+  <section class="lvl"><h4>How it works</h4>
+    <p>The bias is added to the logit before softmax:</p>
+    <div class="eq">z'<sub>i</sub> = z<sub>i</sub> + b<sub>i</sub> &nbsp;&nbsp;⇒&nbsp;&nbsp; p'<sub>i</sub> ∝ p<sub>i</sub> · e<sup>b<sub>i</sub></sup></div>
+    <p>So a bias of +1 multiplies a token's odds by about 2.7, +5 by about 150, and −100 sends them to effectively zero. Common uses: restrict a classifier to its label tokens, block a competitor's name, stop a model from opening every answer with the same word.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Structured output is logit bias applied per step.</strong> JSON mode and grammar-constrained decoding compute, at every step, which tokens keep the output valid, then set all others to −∞. Logit bias is the static version of that mask.</li>
+      <li><strong>Bias acts on tokens, never on words.</strong> “Hello”, “ Hello”, “hello” and “HELLO” are different tokens, and long words span several tokens. Banning a word means banning every tokenisation of it, and banning a shared first piece also bans unrelated words that start the same way.</li>
+      <li><strong>It interacts with truncation.</strong> If bias is applied before top-k or top-p, a boosted token can enter the kept set. If applied after, it cannot.</li>
+      <li><strong>Security history.</strong> Researchers have used logit bias together with returned log-probabilities to recover hidden information about production models, including the size of the final layer. Some providers restricted the feature in response.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>Token IDs belong to one tokenizer. A bias map built for one model family is meaningless on another.</li>
+    <li>A banned token rarely removes an idea. The model routes around it with a synonym, a misspelling or a different casing.</li>
+    <li>Forcing a token the model considers very unlikely can derail everything that follows, because later tokens are conditioned on text the model would not have written.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="tokenizer-bias">
+  <header><span class="num">03</span><h3>Tokenizer bias</h3><p class="lede">The way text is chopped into tokens quietly favors some languages, words and prompts over others.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>The model never sees letters. It sees tokens chosen by a tokenizer that was built from statistics of some corpus, usually dominated by English. Common English words become one token. A Hindi or Tamil sentence, a rare surname or a long number gets broken into many small pieces. More pieces means higher cost, less room in the context window and a harder job for the model.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>Most tokenizers use byte-pair encoding (BPE) or a close relative. Training starts from single bytes and repeatedly merges the most frequent adjacent pair into a new token until the vocabulary reaches its target size. Frequent strings earn their own token. Everything else is spelled out from fragments. The resulting distortions fall into a few families:</p>
+    <ul>
+      <li><strong>Language unfairness.</strong> The same meaning can take several times more tokens in one language than another. Since pricing, latency and context limits are counted in tokens, speakers of those languages pay more and fit less.</li>
+      <li><strong>Character blindness.</strong> A word that is one token has no visible spelling. This is why models stumble on counting letters, reversing strings and rhyming.</li>
+      <li><strong>Number fragmentation.</strong> “1234567” may split as “123”, “456”, “7” while a neighbor number splits differently. Digits do not line up, which hurts arithmetic.</li>
+      <li><strong>Surface-form variants.</strong> Leading spaces and capitalisation produce different tokens for what a human sees as the same word.</li>
+    </ul>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Sampling bias at prompt boundaries.</strong> Tokenizers pick the longest matching pieces. If your prompt ends partway through what would normally be one token, the model is conditioned on a token sequence it almost never saw in training, and its next-token probabilities are skewed. The classic case is a prompt ending in a trailing space: most word tokens already include their leading space, so the model is now pushed away from the natural continuation.</li>
+      <li><strong>Token healing.</strong> One fix is to back up over the last prompt token and let the model regenerate it, constrained to match the original characters. Another line of work converts token-level probabilities into exact byte-level ones to remove the skew.</li>
+      <li><strong>Name and group effects.</strong> Names common in the training corpus are single tokens with rich learned representations. Names split into fragments get weaker ones, which can show up as measurable performance gaps between demographic groups.</li>
+      <li><strong>Mitigations.</strong> Larger multilingual vocabularies, balancing the tokenizer training corpus, byte-level or character-level models, and digit-by-digit tokenisation for numbers. Each trades sequence length against fairness or accuracy.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>Word counts are a poor estimate of token counts outside English. Measure with the real tokenizer.</li>
+    <li>Do not end a completion-style prompt with a trailing space.</li>
+    <li>Tokenizers differ between model versions. Limits, costs and logit-bias maps need rechecking after an upgrade.</li>
+  </ul></aside>
+</article>
+
+<div class="part"><h2>Part 2 · Generating faster</h2><p>Generation is a loop that produces one token per pass. These four techniques remove repeated work from that loop or get several tokens out of one pass.</p></div>
+
+<article class="topic" id="kv-cache">
+  <header><span class="num">04</span><h3>KV cache</h3><p class="lede">Remember what you already computed about earlier tokens so each new token costs one step of work.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Imagine writing an essay where, before adding each word, you reread the whole essay from the start. That is naive generation. A KV cache is like keeping notes as you go: for each word already written, you saved exactly what you need to consult later. Adding a new word means reading your notes, not redoing the reading.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>In attention, each token produces a <em>query</em> (what am I looking for?), a <em>key</em> (what do I contain?) and a <em>value</em> (what do I hand over if selected?). A new token's query is compared with the keys of all earlier tokens, and it collects a weighted mix of their values.</p>
+    <p>In a decoder-only model, a token can only look backwards. So the keys and values of token 5 never change when token 50 arrives. The KV cache stores those tensors for every layer. Each generation step then runs the network on just the one new token, appends its key and value to the cache, and moves on.</p>
+    <p>This splits inference into two phases. <strong>Prefill</strong> processes the whole prompt in parallel and builds the cache, which sets time to first token. <strong>Decode</strong> then emits tokens one by one using the cache, which sets tokens per second.</p>
+  </section>
+  <div class="widget"><h4>Calculator · how much memory does the cache take?</h4>
+    <div class="ctl">
+      <label>Layers<input type="number" id="kv-l" value="32" min="1"></label>
+      <label>KV heads<input type="number" id="kv-h" value="32" min="1"></label>
+      <label>Head dimension<input type="number" id="kv-d" value="128" min="1"></label>
+      <label>Context tokens<input type="number" id="kv-n" value="8192" min="1"></label>
+      <label>Precision<select id="kv-b"><option value="2">16-bit float</option><option value="4">32-bit float</option><option value="1">8-bit</option></select></label>
+    </div>
+    <div class="result" id="kv-res"></div>
+    <p class="note">bytes = 2 (K and V) × layers × KV heads × head dim × tokens × bytes per number. This is per sequence, so multiply by batch size.</p>
+  </div>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Complexity.</strong> Without a cache, producing n tokens reruns the network on 1, 2, …, n tokens, which is O(n²) token passes. With a cache it is n passes, each doing O(n) attention work against stored keys.</li>
+      <li><strong>Memory is the price.</strong> The cache grows linearly with context and often exceeds what the weights leave free. Decode speed becomes limited by memory bandwidth, not arithmetic.</li>
+      <li><strong>Shrinking it.</strong> Grouped-query attention shares one K/V head among several query heads (set “KV heads” to 8 above to see a 4× drop). Other options: quantising the cache, sliding windows, and token eviction or compression.</li>
+      <li><strong>Serving.</strong> Engines such as vLLM store the cache in fixed-size pages, like virtual memory, so many requests of different lengths share GPU memory without fragmentation.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>The cache is only valid for the exact token prefix it was built from. Editing an earlier token invalidates everything after it.</li>
+    <li>Context length limits in local runtimes are frequently KV memory limits in disguise.</li>
+    <li>The cache does not make the prompt free. Prefill still pays for every prompt token once.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="prefix-caching">
+  <header><span class="num">05</span><h3>Prefix caching</h3><p class="lede">Keep the KV cache between requests so a repeated prompt opening is only processed once.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Many applications send the same long opening every time: a system prompt, tool definitions, a manual, a codebase. Only the last few lines change. Prefix caching saves the model's work on the shared opening and reuses it for every later request that begins the same way. Hosted APIs usually call this prompt caching.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>The KV cache from topic 04 lives for one generation. Prefix caching stores it, keyed by the tokens that produced it. When a new request arrives, the server finds the longest stored prefix that matches the start of the new prompt token for token, loads those keys and values, and runs prefill only on the remainder.</p>
+    <p>The match must be exact and must start at token zero. Each token's keys and values depend on every token before it, so a single changed token invalidates the cache from that point onward.</p>
+    <p>That gives one practical rule for prompt layout: <strong>stable content first, changing content last</strong>.</p>
+    <div class="pipe"><b>system prompt</b><i>→</i><b>tool definitions</b><i>→</i><b>reference documents</b><i>→</i><b>conversation so far</b><i>→</i><b>new user message</b></div>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Lookup structures.</strong> Serving engines hash the prompt in fixed-size token blocks, where each block's hash includes the hash of everything before it, or keep a radix tree of token sequences so many prefixes share storage.</li>
+      <li><strong>What you gain.</strong> Lower time to first token and, on hosted APIs, a discounted rate for cached input tokens. Output speed does not change, since decode was already using a cache.</li>
+      <li><strong>Lifetime and eviction.</strong> Caches expire after a period of disuse and are evicted under memory pressure. Some APIs require you to mark cache breakpoints, others detect prefixes automatically, and some charge a small premium to write a cache entry.</li>
+      <li><strong>Isolation.</strong> A shared cache leaks through timing: a fast response reveals that someone already sent that prefix. Providers therefore scope caches to an organisation or account.</li>
+      <li><strong>Multi-turn chat.</strong> A conversation is a growing prefix, so each turn can reuse the cache of the previous turn as long as earlier messages are not rewritten.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>A timestamp, request ID or user name near the top of the prompt defeats caching for everything below it.</li>
+    <li>Non-deterministic serialisation breaks matches. Keep tool lists and JSON keys in a fixed order.</li>
+    <li>Summarising or trimming old conversation turns rewrites the prefix, so the next request starts cold.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="speculative-decoding">
+  <header><span class="num">06</span><h3>Speculative decoding</h3><p class="lede">A small model guesses ahead and the large model checks the guesses in one pass.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>A junior writer drafts the next few words quickly. A senior editor reads the draft in a single glance, keeps everything up to the first word they disagree with, and fixes that word. When the junior guesses well, which is common for easy stretches of text, several words are finished for the cost of one look from the editor. The final text is what the editor would have written alone.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <ol>
+      <li>A fast <strong>draft model</strong> generates γ tokens the normal way.</li>
+      <li>The large <strong>target model</strong> runs once over the prompt plus all γ draft tokens. Because a transformer scores every position in parallel, this one pass yields the target's distribution at each drafted position.</li>
+      <li>Walk the draft left to right. Accept each token with a probability based on how the two models' probabilities compare. At the first rejection, discard the rest and sample a replacement from a corrected distribution.</li>
+      <li>Repeat from the new position.</li>
+    </ol>
+    <p>It works because checking γ tokens in one batched pass costs about as much as generating one. Decoding is limited by reading weights from memory, and the GPU has spare arithmetic capacity to score extra positions.</p>
+  </section>
+  <div class="widget"><h4>Calculator · tokens gained per target pass</h4>
+    <div class="ctl">
+      <label>Acceptance rate α <output id="s-aout"></output><input type="range" id="s-a" min="0.1" max="0.95" step="0.05" value="0.8"></label>
+      <label>Draft length γ <output id="s-gout"></output><input type="range" id="s-g" min="1" max="12" step="1" value="4"></label>
+      <label>Draft cost vs target <output id="s-cout"></output><input type="range" id="s-c" min="0.01" max="0.5" step="0.01" value="0.05"></label>
+    </div>
+    <div class="result" id="s-res"></div>
+    <p class="note">Expected tokens per pass = (1 − α<sup>γ+1</sup>) / (1 − α). Speedup divides that by (γ·c + 1), the cost of γ draft steps plus one target pass. Simplified model that treats every position as having the same acceptance rate.</p>
+  </div>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>The acceptance rule.</strong> Let q be the draft's probability for the drafted token x and p the target's. Accept x with probability <code>min(1, p(x)/q(x))</code>. On rejection, sample from <code>normalise(max(0, p − q))</code>. This is rejection sampling, and it makes the output distribution exactly equal to sampling from the target alone.</li>
+      <li><strong>Greedy case.</strong> At temperature 0 the rule reduces to: accept while the draft token equals the target's top choice.</li>
+      <li><strong>Choosing a draft.</strong> It needs to agree often and cost little. Options include a smaller model from the same family, the target's own early layers (self-speculation), or no model at all: prompt-lookup decoding copies n-gram continuations from the prompt, which works well for editing and summarisation.</li>
+      <li><strong>Tree drafts.</strong> Instead of one chain, draft several branches and verify them together with a tree-shaped attention mask, raising the chance that some path is accepted.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>With a poorly matched draft model, acceptance falls and the whole thing runs slower than plain decoding.</li>
+    <li>The gain shrinks on a heavily loaded server. Verification uses the spare compute that large batches would otherwise fill.</li>
+    <li>Draft and target must share a tokenizer, or their tokens cannot be compared one for one.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="medusa-heads">
+  <header><span class="num">07</span><h3>Medusa heads</h3><p class="lede">Give one model several extra output heads so it drafts its own future tokens.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Speculative decoding needs a second model to make guesses. Medusa asks: can the big model guess for itself? It bolts several small prediction heads onto the model. The normal head predicts the next token. The extra heads predict the token after that, the one after that, and so on, all from the same internal state. One pass yields a short run of guesses, and the next pass checks them while producing new ones.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <ul>
+      <li><strong>Heads.</strong> Each Medusa head is a small feed-forward block with a residual connection, reading the final hidden state. Head k predicts the token k+1 positions ahead.</li>
+      <li><strong>Candidate tree.</strong> Each head offers its top few guesses. Combining them gives a tree of possible continuations, for example 3 choices for position one, each with 2 choices for position two.</li>
+      <li><strong>Tree attention.</strong> All candidates are appended to the input together, with an attention mask that lets each candidate see only its own ancestors. One forward pass then scores every branch.</li>
+      <li><strong>Accept.</strong> Keep the longest branch that passes the acceptance test, and use the heads' outputs at its last token as the next round of guesses.</li>
+    </ul>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Two training modes.</strong> Medusa-1 freezes the base model and trains only the heads, which is cheap and leaves base quality untouched. Medusa-2 trains heads and backbone together with a schedule that protects the original next-token head, for higher acceptance.</li>
+      <li><strong>Typical acceptance.</strong> Instead of exact rejection sampling, Medusa accepts a candidate if the base model's probability for it clears a threshold that depends on the entropy of the distribution. This is faster to satisfy but the output distribution is only approximately the base model's.</li>
+      <li><strong>Why later heads are weaker.</strong> Head 3 predicts a token without knowing what tokens 1 and 2 will be. Accuracy drops with distance, which is why the tree gives early positions more branches.</li>
+      <li><strong>Results.</strong> The original paper reports speedups of roughly 2× to 3× on chat models. Related designs such as Hydra and EAGLE make later predictions depend on earlier drafted tokens to lift acceptance further.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>Heads are trained for one specific base model. Fine-tune or swap the base and the heads need retraining.</li>
+    <li>The candidate tree enlarges every forward pass. Past a certain tree size the extra compute outweighs the extra accepted tokens.</li>
+    <li>If you need exact fidelity to the base model's distribution, use strict verification and accept a smaller speedup.</li>
+  </ul></aside>
+</article>
+
+<div class="part"><h2>Part 3 · Attention and long context</h2><p>How a model knows where tokens are, where its attention actually goes, and how to make attention fit when the sequence is enormous.</p></div>
+
+<article class="topic" id="rope-scaling">
+  <header><span class="num">08</span><h3>RoPE scaling</h3><p class="lede">Stretch a model's sense of position so it can read past the length it was trained on.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>A model trained on documents of up to 4,000 tokens has only ever seen positions 0 to 3,999. Show it position 10,000 and it is like handing someone a ruler that ends at 30 cm and asking them to measure a metre. RoPE scaling redraws the ruler's markings so the longer distance fits within the range the model already understands.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p><strong>RoPE</strong> (rotary position embedding) encodes position by rotation. Each query and key vector is split into pairs of dimensions, and each pair is rotated by an angle proportional to the token's position m:</p>
+    <div class="eq">angle for pair i at position m = m · θ<sub>i</sub>, &nbsp; θ<sub>i</sub> = base<sup>−2i/d</sup>, &nbsp; base = 10000</div>
+    <p>Early pairs spin fast and capture fine, local order. Late pairs spin slowly and capture coarse, long-range distance, like the second hand and hour hand of a clock. When a query and key are compared, only the difference of their angles survives, so attention depends on relative distance.</p>
+    <p>Beyond the trained length, the slow pairs reach angles never seen in training and attention degrades. Scaling methods change the angles to stay in familiar territory:</p>
+    <ul>
+      <li><strong>Linear scaling (position interpolation).</strong> Divide every position by a factor s. An 8k sequence is squeezed into the 0 to 4k range. Simple, but neighboring tokens are now half as far apart in angle, which blurs local order unless you fine-tune.</li>
+      <li><strong>NTK-aware scaling.</strong> Enlarge the base instead. Fast pairs stay almost unchanged and slow pairs are stretched the most.</li>
+      <li><strong>YaRN.</strong> Scale each frequency band by a different amount and sharpen attention slightly to compensate for the longer sequence.</li>
+    </ul>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>NTK-aware formula.</strong> Replace the base with <code>base · s<sup>d/(d−2)</sup></code>. The slowest pair ends up interpolated by exactly s while the fastest is untouched, so high-frequency detail survives.</li>
+      <li><strong>YaRN's ramp.</strong> A pair whose wavelength is much shorter than the training context has already seen every angle, so it is left alone. A pair whose wavelength exceeds the training context is fully interpolated. Pairs between get a blend. YaRN also divides attention logits by a temperature t with <code>√(1/t) = 0.1·ln(s) + 1</code>.</li>
+      <li><strong>With or without fine-tuning.</strong> NTK-aware and YaRN give usable results with no training at modest factors. All methods improve with a short fine-tune at the target length.</li>
+      <li><strong>In practice.</strong> Local runtimes expose these as settings, for example a frequency scale or a scaling type of linear or yarn, and model files can ship recommended values.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>A model that loads at 32k context is not a model that performs well at 32k. Test retrieval and reasoning at the far end of the window.</li>
+    <li>Scaling changes behavior at short lengths too. Apply it only when the prompt needs the extra room, or use a method that adjusts dynamically.</li>
+    <li>A scale factor chosen for one model's trained length is wrong for another's.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="attention-sink">
+  <header><span class="num">09</span><h3>Attention sink</h3><p class="lede">The first token collects a huge share of attention, and removing it breaks the model.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Look at where a trained LLM's attention goes and you find something odd. Across many layers and heads, a large fraction lands on the very first token, even though it is usually a meaningless start-of-sequence marker. That token acts as a drain. When an attention head has nothing useful to look at, it pours its attention there.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>Attention weights come from a softmax, so for every token they must add up to 1. A head cannot choose to attend to nothing. If none of the earlier tokens is relevant to what a head detects, the weight still has to go somewhere, and wherever it goes will be mixed into the result.</p>
+    <p>The model learns a workaround in training. It picks a token that every position can see, which in a left-to-right model is the first one, and gives it a value vector that contributes almost nothing. Dumping attention there becomes a safe no-op.</p>
+    <p>This matters for long streaming conversations. The obvious way to bound memory is a sliding window that drops the oldest KV cache entries. That drops the sink, and output quality collapses. The StreamingLLM work showed that keeping the first few tokens permanently, plus a rolling window of recent tokens, keeps generation stable over millions of tokens.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Position, not content.</strong> Swap the first token for something arbitrary and it still becomes the sink. What matters is that it is visible from everywhere.</li>
+      <li><strong>A trained-in sink.</strong> Pretraining with one dedicated learnable sink token at the start concentrates the effect in that single token, so only one needs to be kept instead of several.</li>
+      <li><strong>Relative positions after eviction.</strong> When old tokens are dropped, positions are assigned by slot in the cache, not by original index, so the model never sees a gap between the sink and the window.</li>
+      <li><strong>Other places the effect shows up.</strong> Vision transformers repurpose background patches the same way, and adding spare register tokens cleans up their attention maps. Sink tokens also carry unusually large activations, which makes them a problem for quantisation.</li>
+      <li><strong>Interpretability.</strong> A bright stripe on the first token in an attention heatmap is usually the sink at work and says little about what the model considers important.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>Never evict or truncate the start-of-sequence token when trimming context.</li>
+    <li>Keeping the sink stabilises generation. It does not let the model remember what was evicted. Anything outside the window is gone.</li>
+    <li>Forgetting to add the start token at inference, when the model was trained with one, measurably hurts quality for the same reason.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="ring-attention">
+  <header><span class="num">10</span><h3>Ring attention</h3><p class="lede">Spread one very long sequence over many GPUs and pass pieces around a circle so no GPU holds it all.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Attention compares every token with every other token. For a million-token input, no single GPU has the memory. Ring attention splits the sequence into blocks, one per GPU, and arranges the GPUs in a circle. Each GPU keeps its own block of questions and, round by round, receives a different block of answers from its neighbor. After one full trip around the ring, every block has met every other block. The result is exact attention, with no approximation.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <ol>
+      <li>Split the sequence into N blocks and give one to each of N devices.</li>
+      <li>Each device computes queries, keys and values for its block. It keeps the queries.</li>
+      <li>In each of N rounds, a device computes attention between its queries and the key-value block it currently holds, adds the result to a running total, and sends that key-value block to the next device in the ring.</li>
+      <li>After N rounds each device has attended over the full sequence and continues with the feed-forward layer on its own block.</li>
+    </ol>
+    <p>Two properties make this practical. First, attention's softmax can be accumulated block by block: keep a running numerator and denominator and combine at the end, so the order blocks arrive in does not matter. Second, a device sends its key-value block onward at the same time as it computes on it, so communication hides behind computation.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Memory.</strong> Each device stores a handful of blocks: its queries, the current keys and values, the ones in transit, and its output. That is a constant number of block-sized tensors regardless of total sequence length, so maximum context grows linearly with device count.</li>
+      <li><strong>Zero-overhead condition.</strong> The overlap is free when computing one block of attention takes at least as long as transferring one block. This sets a minimum block size for a given interconnect speed.</li>
+      <li><strong>Compute is unchanged.</strong> Total work is still quadratic in sequence length. Ring attention removes the memory wall, not the cost.</li>
+      <li><strong>Numerical detail.</strong> The running softmax is tracked in log space with a running maximum to stay stable, the same trick used in memory-efficient attention kernels.</li>
+      <li><strong>Causal masks.</strong> With a left-to-right mask, a block of late queries meeting early keys does full work while the reverse pairing is entirely masked, so load is uneven. Striped variants interleave tokens across devices to balance it.</li>
+      <li><strong>Where it was used.</strong> The technique enabled training of models with roughly million-token context on long video and text.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>This is a way to distribute exact attention. It should not be confused with sparse or approximate attention, which change the result.</li>
+    <li>It pays off only at sequence lengths that exceed one device. For ordinary contexts the coordination is pure overhead.</li>
+    <li>Fitting a million tokens does not mean the model uses them well. Long-context quality is a separate training problem.</li>
+  </ul></aside>
+</article>
+
+<div class="part"><h2>Part 4 · Model shape and adaptation</h2><p>Two ways to change what a model is: make it larger without making each token more expensive, and teach it new behavior without retraining it.</p></div>
+
+<article class="topic" id="mixture-of-experts">
+  <header><span class="num">11</span><h3>Mixture of experts</h3><p class="lede">Many specialist sub-networks, with a router that wakes only a few for each token.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>A hospital employs hundreds of specialists, but each patient sees two or three. The hospital has broad knowledge, and each visit stays cheap. A mixture-of-experts (MoE) model works the same way. It holds a very large number of parameters, yet any single token passes through only a small fraction of them.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>A standard transformer layer has attention followed by one feed-forward network. An MoE layer replaces that single network with N parallel ones called experts, plus a small <strong>router</strong>. For each token the router scores all experts, keeps the top k (often 1 or 2), runs only those, and combines their outputs using the router's scores as weights.</p>
+    <div class="eq">g = softmax(top-k(W<sub>r</sub> · x)) &nbsp;&nbsp;&nbsp; y = Σ<sub>i ∈ top-k</sub> g<sub>i</sub> · Expert<sub>i</sub>(x)</div>
+    <p>This creates two parameter counts. <strong>Total parameters</strong> decide how much the model can store and how much memory it needs. <strong>Active parameters</strong> decide the compute per token. Mixtral 8x7B, for instance, has 8 experts per layer and uses 2 per token: about 47 billion parameters in total, with around 13 billion active for any token.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Router collapse.</strong> Left alone, the router sends most tokens to a few favorite experts, which then get all the training while the rest stay useless. Training adds a load-balancing loss that rewards even usage, and sometimes noise in the router scores.</li>
+      <li><strong>The top-k choice is discrete.</strong> Gradients flow only through the selected experts and their gate weights, which is part of why MoE training is less stable than dense training.</li>
+      <li><strong>What experts learn.</strong> Analyses tend to find specialisation by token type and syntax, such as punctuation, numerals or code indentation, far more than by human subject area.</li>
+      <li><strong>Design variants.</strong> Top-1 routing for maximum sparsity, many small fine-grained experts, and shared experts that every token always uses for common knowledge alongside the routed ones.</li>
+      <li><strong>Serving cost.</strong> Tokens in one batch need different experts, so the workload is irregular. In distributed setups each expert has a capacity limit, and overflow tokens are dropped or rerouted.</li>
+      <li><strong>Fine-tuning.</strong> Small datasets can touch only a few experts, leaving others unadapted, and routing can shift during tuning.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>MoE saves compute, not memory. All experts must be loaded even though few run per token.</li>
+    <li>“8x7B” does not mean eight separate 7B models. Experts are feed-forward blocks inside shared layers, and attention is shared.</li>
+    <li>This is unrelated to ensembles or to routing between different models. Routing happens per token, inside every layer.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="lora">
+  <header><span class="num">12</span><h3>LoRA</h3><p class="lede">Fine-tune by training a tiny add-on and leaving the original weights frozen.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Full fine-tuning rewrites every number in a model, which needs a lot of memory and produces a full-size copy per task. LoRA (low-rank adaptation) is like placing a thin transparent overlay on a printed map and drawing your changes on that. The map stays as it was. The overlay is small, cheap to make and easy to swap for another.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>Take a weight matrix W inside the model, with shape d × k. LoRA freezes W and learns an update as the product of two thin matrices:</p>
+    <div class="eq">W' = W + (α / r) · B · A &nbsp;&nbsp;&nbsp; B is d × r, &nbsp; A is r × k, &nbsp; r ≪ d</div>
+    <p>The rank r, typically 4 to 64, controls capacity. A starts random and B starts at zero, so at the beginning the model is exactly the original. Only A and B receive gradients.</p>
+  </section>
+  <div class="widget"><h4>Calculator · parameters trained for one matrix</h4>
+    <div class="ctl">
+      <label>Rows d<input type="number" id="lo-d" value="4096" min="1"></label>
+      <label>Columns k<input type="number" id="lo-k" value="4096" min="1"></label>
+      <label>Rank r<input type="number" id="lo-r" value="8" min="1"></label>
+    </div>
+    <div class="result" id="lo-res"></div>
+  </div>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Why low rank is enough.</strong> The working hypothesis is that the change needed to adapt a pretrained model to a task lives in a small subspace, so a low-rank update captures most of it.</li>
+      <li><strong>Merging.</strong> After training, compute W + (α/r)BA once and store it. Inference then has no extra latency. Keeping the adapter separate lets one base model serve many adapters, even different ones within a batch.</li>
+      <li><strong>Where to attach.</strong> The original paper adapted the attention query and value projections. Adapting all linear layers, including the feed-forward ones, usually does better at equal parameter count.</li>
+      <li><strong>α and r.</strong> The effective scale is α/r, so doubling r while holding α fixed halves the update's scale. Rank-stabilised LoRA uses α/√r so higher ranks keep training well.</li>
+      <li><strong>Relatives.</strong> QLoRA trains adapters on top of a 4-bit quantised base, which brings large models within reach of one GPU. DoRA separates each weight's magnitude from its direction and applies LoRA to the direction.</li>
+      <li><strong>Memory.</strong> Savings come from storing optimizer state and gradients only for A and B. Activations for backpropagation still pass through the full model.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>An adapter fits the exact base weights it was trained on. Loading it on a different base, or a different quantisation of the same base, degrades or breaks it.</li>
+    <li>Higher rank is not automatically better. With little data it overfits, and without adjusting α it can train worse.</li>
+    <li>For tasks far from the pretraining distribution, such as a new language, LoRA can fall short of full fine-tuning.</li>
+  </ul></aside>
+</article>
+
+<div class="part"><h2>Part 5 · Retrieval</h2><p>When a model needs outside documents, something has to pick them. These two topics cover why the first pick is often wrong and how to fix it.</p></div>
+
+<article class="topic" id="cosine-trap">
+  <header><span class="num">13</span><h3>Cosine similarity trap</h3><p class="lede">A high similarity score between two embeddings does not mean one answers the other.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Embedding search turns each text into a list of numbers and finds the texts whose numbers point in a similar direction. It feels like a meaning detector. It is closer to a “sounds alike” detector. Ask “How do I cancel my subscription?” and the nearest match may be another customer asking the same thing, or a page titled “How do I start my subscription?”. Both look similar. Neither is the answer.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>Cosine similarity measures the angle between two vectors and ignores their lengths:</p>
+    <div class="eq">cos(a, b) = (a · b) / (‖a‖ · ‖b‖)</div>
+    <p>It ranges from −1 to 1. The trap is to read that number as relevance, or as a percentage. Several things go wrong:</p>
+    <ul>
+      <li><strong>Similar is not relevant.</strong> Shared topic and wording dominate. A question is most similar to other questions. A statement and its negation score very close.</li>
+      <li><strong>Scores are not calibrated.</strong> Many models pack all embeddings into a narrow cone, so two unrelated texts may score 0.7. A “good” score in one model is noise in another.</li>
+      <li><strong>Thresholds do not travel.</strong> A cutoff like 0.8 tuned on one model, domain or text length fails on the next.</li>
+    </ul>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>It can be arbitrary.</strong> Work from Netflix researchers showed that for embeddings learned with a dot-product objective, the model is free to rescale individual dimensions without changing its training loss. That rescaling changes cosine similarities, so the cosine values depend on an accident of regularisation. Use the similarity function the model was trained with.</li>
+      <li><strong>Anisotropy.</strong> Embeddings often share a large common component. Subtracting the mean vector, or whitening, spreads them out and makes scores more discriminating.</li>
+      <li><strong>Hubness.</strong> In high dimensions a few vectors end up as near neighbors of a large share of all queries. They pollute result lists regardless of the query.</li>
+      <li><strong>One vector, many meanings.</strong> A long passage about five things is compressed to one point that sits near none of them. Chunk size shapes scores as much as content does.</li>
+      <li><strong>Query and document asymmetry.</strong> Short questions and long passages live in different regions unless the model was trained on question-passage pairs, often with separate prefixes or instructions for each side.</li>
+      <li><strong>What to do.</strong> Treat the score as a ranking signal within one query. Combine with keyword search (BM25) for exact terms and IDs. Rerank the shortlist (topic 14). Measure recall@k on your own labelled queries.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>Do not show cosine scores to users as confidence, and do not gate answers on a fixed threshold without calibrating on your data.</li>
+    <li>Do not compare scores from different embedding models, or from before and after a model upgrade.</li>
+    <li>Normalised vectors make cosine and dot product identical. Unnormalised ones do not, and some models rely on vector length.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="reranking">
+  <header><span class="num">14</span><h3>Cross-encoder reranking</h3><p class="lede">A slower, sharper model reads the query and each candidate together and reorders the shortlist.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Hiring works in two stages. A fast screen skims a thousand CVs for keywords and keeps fifty. Then an interviewer spends real time with each of the fifty against the actual job description. Retrieval does the same. Embedding search is the screen. The cross-encoder is the interview.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <div class="tablewrap"><table>
+      <tr><th></th><th>Bi-encoder (embedding search)</th><th>Cross-encoder (reranker)</th></tr>
+      <tr><td>Input</td><td>Query and document encoded separately</td><td>Query and document concatenated into one input</td></tr>
+      <tr><td>Interaction</td><td>Only a final vector comparison</td><td>Every query token attends to every document token</td></tr>
+      <tr><td>Precompute</td><td>Document vectors computed once, stored in an index</td><td>Nothing. Each pair needs a fresh forward pass</td></tr>
+      <tr><td>Cost per query</td><td>One encode plus a fast index lookup</td><td>One model pass per candidate</td></tr>
+      <tr><td>Accuracy</td><td>Good recall, coarse ordering</td><td>Much better ordering</td></tr>
+    </table></div>
+    <p style="margin-top:12px">Because a cross-encoder sees both texts at once, it can tell that “cancel” in the query matches “end your plan” in the document and that “start your subscription” does not answer it. Because it cannot precompute, it is far too slow to run over a whole corpus. So the pipeline is: retrieve 50 to 200 candidates cheaply, score each with the cross-encoder, keep the top 3 to 10 for the LLM.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Training.</strong> A cross-encoder is a transformer with a single relevance output, trained on query, positive and hard-negative triples. Hard negatives, meaning passages that look right and are wrong, are what teach it fine distinctions.</li>
+      <li><strong>Late interaction.</strong> ColBERT-style models sit in the middle. They store one vector per document token and score with a cheap token-level match at query time, getting some of the interaction while keeping precomputation.</li>
+      <li><strong>LLM rerankers.</strong> A generative model can score a pair, or be given the whole shortlist and asked to output an ordering. Listwise ranking can beat pairwise scoring at higher cost.</li>
+      <li><strong>Distillation.</strong> Cross-encoder scores are commonly used as teaching signal to improve the bi-encoder, raising first-stage recall.</li>
+      <li><strong>Budgeting.</strong> Rerank latency scales with candidates × tokens per pair. The levers are candidate count, passage length, batch size and model size.</li>
+      <li><strong>Evaluation.</strong> Measure first-stage recall@k and final nDCG or MRR separately so you know which stage is failing.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>A reranker can only reorder what retrieval returned. If the right document is not in the shortlist, nothing downstream recovers it.</li>
+    <li>Rerankers have input limits. Long passages are truncated silently, and the answer may sit in the part that was cut.</li>
+    <li>Reranker scores are more meaningful than cosine scores but still model-specific. Calibrate any cutoff on your own data.</li>
+  </ul></aside>
+</article>
+
+<div class="part"><h2>Part 6 · Trust and guarantees</h2><p>Two tools from statistics that give provable properties: one about how often the model's answer set contains the truth, one about how much a model can reveal about its training data.</p></div>
+
+<article class="topic" id="conformal">
+  <header><span class="num">15</span><h3>Conformal prediction</h3><p class="lede">Turn any model's guess into a set of answers that contains the right one at a rate you choose.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>A model that says “Billing, 93% confident” may be wrong far more than 7% of the time. Its confidence is a number, not a promise. Conformal prediction replaces the single guess with a set: “the answer is one of {Billing}” on easy inputs, “one of {Bug, Billing}” on harder ones. You pick a target such as 90%, and the method guarantees the true answer lands in the set at least 90% of the time. Small sets signal certainty. Large sets signal doubt.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>The common recipe, split conformal prediction, needs a trained model and a held-out calibration set with known answers.</p>
+    <ol>
+      <li><strong>Score each calibration example</strong> by how wrong the model was. A simple score is <code>s = 1 − (probability the model gave the true answer)</code>.</li>
+      <li><strong>Find the threshold.</strong> For n calibration examples and error rate α, take q̂ as the ⌈(n+1)(1−α)⌉-th smallest score.</li>
+      <li><strong>Predict.</strong> For a new input, include every answer whose score is at most q̂, which here means every label with probability at least 1 − q̂.</li>
+    </ol>
+  </section>
+  <div class="widget"><h4>Try it · support ticket classifier</h4>
+    <div class="ctl"><label>Allowed error rate α <output id="c-aout"></output><input type="range" id="c-a" min="0.05" max="0.5" step="0.05" value="0.1"></label></div>
+    <div class="result" id="c-res"></div>
+    <div class="cases" id="c-cases" style="margin-top:12px"></div>
+    <p class="note">Illustrative numbers: 20 invented calibration scores and three invented tickets. Highlighted labels are in the prediction set.</p>
+  </div>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>The guarantee.</strong> If calibration and test examples are exchangeable (roughly, drawn the same way), then <code>1 − α ≤ P(true answer in set) ≤ 1 − α + 1/(n+1)</code>. It holds for any model and any data distribution, with a finite calibration set.</li>
+      <li><strong>Marginal, not conditional.</strong> Coverage is an average over all inputs. A 90% guarantee can hide 99% on easy groups and 70% on a hard one. Group-wise calibration tightens this for known groups.</li>
+      <li><strong>Better scores give smaller sets.</strong> Validity holds for any score. Usefulness depends on it. Adaptive scores (APS, RAPS) sum probabilities down the ranked list and produce sets whose size tracks difficulty more faithfully.</li>
+      <li><strong>Regression.</strong> Conformalised quantile regression produces intervals with the same guarantee.</li>
+      <li><strong>For generative LLMs</strong> the answer space is unbounded, so methods adapt: sample candidate answers until a calibrated stopping rule fires; delete the least-supported claims from an answer until what remains is correct at the target rate; or abstain when the set is too large. Conformal risk control extends the idea from coverage to other bounded losses.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>The guarantee breaks under distribution shift. If live traffic differs from the calibration data, recalibrate.</li>
+    <li>It is not a statement about one specific prediction. “This set has a 90% chance of being right” is a misreading.</li>
+    <li>A weak model still gets valid coverage, by returning huge sets. Check set size, since coverage alone tells you little.</li>
+  </ul></aside>
+</article>
+
+<article class="topic" id="differential-privacy">
+  <header><span class="num">16</span><h3>Differential privacy</h3><p class="lede">A mathematical promise that the model would be almost the same whether or not your data was used.</p></header>
+  <section class="lvl"><h4>The idea</h4>
+    <p>Language models can memorise. A rare string seen in training, such as a phone number or a medical note, can sometimes be coaxed back out. Removing names by hand is not a reliable defence. Differential privacy (DP) takes another route: it adds carefully measured randomness to training so that no single person's data can noticeably change the outcome. If the model would have come out almost identical without your record, it cannot reveal much about you.</p>
+  </section>
+  <section class="lvl"><h4>How it works</h4>
+    <p>A training procedure M is (ε, δ)-differentially private if, for any two datasets D and D′ that differ in one record and any set of possible outcomes S:</p>
+    <div class="eq">P[M(D) ∈ S] ≤ e<sup>ε</sup> · P[M(D′) ∈ S] + δ</div>
+    <p>ε is the privacy budget. Smaller means the two worlds are harder to tell apart. δ is a tiny probability that the bound fails, set well below one over the dataset size.</p>
+    <p>The standard way to train a neural network this way is <strong>DP-SGD</strong>, which changes two things about each gradient step:</p>
+    <ol>
+      <li><strong>Clip.</strong> Compute the gradient for every example separately and shrink any whose norm exceeds C. No single example can now pull the model by more than C.</li>
+      <li><strong>Add noise.</strong> Sum the clipped gradients and add Gaussian noise scaled to C, enough to mask any one example's contribution.</li>
+    </ol>
+    <div class="eq">g̃ = (1/B) · ( Σ<sub>i</sub> clip(g<sub>i</sub>, C) + N(0, σ²C²·I) )</div>
+    <p>A privacy accountant then tallies the total ε spent over all steps.</p>
+  </section>
+  <section class="lvl deep"><h4>In depth</h4>
+    <ul>
+      <li><strong>Three properties that make DP usable.</strong> Post-processing: nothing done to a DP model afterwards can weaken the guarantee. Composition: budgets from multiple analyses add up in a known way. Group privacy: protection for k related records degrades gracefully, by roughly a factor of k in ε.</li>
+      <li><strong>Privacy amplification.</strong> Each step uses a random minibatch, so any given record is usually absent. Accountants based on Rényi DP exploit this to report a much tighter ε than naive addition.</li>
+      <li><strong>The cost.</strong> Noise lowers accuracy, and per-example gradients cost memory and time. Very large batches help because the signal grows with batch size and the noise does not.</li>
+      <li><strong>Why it pairs well with LoRA.</strong> Privately fine-tuning a publicly pretrained model recovers most of the lost utility, and training only a small adapter means fewer parameters to clip and perturb.</li>
+      <li><strong>Unit of privacy.</strong> Example-level DP protects one record. User-level DP protects everything one person contributed, which is stronger and what people usually want.</li>
+      <li><strong>What it defends against.</strong> Membership inference (was this record in training?) and extraction of memorised text. Other uses include DP synthetic data and private selection of few-shot examples.</li>
+    </ul>
+  </section>
+  <aside class="trap"><h4>Watch out</h4><ul>
+    <li>An ε with no stated δ, unit of privacy and accounting method tells you nothing. A reported ε of 8 at example level is a much weaker claim than 8 at user level.</li>
+    <li>DP covers training data only. It does not protect what users type at inference time or what sits in a retrieval index.</li>
+    <li>Tuning hyperparameters on the private data spends budget too. Runs that are not accounted for make the stated ε optimistic.</li>
+    <li>A secret repeated across many records is not protected by example-level DP.</li>
+  </ul></aside>
+</article>
+
+<style>
+#reading{margin-top:64px;padding-top:20px;border-top:2px solid var(--ink)}
+#reading h2{font-size:28px;margin-bottom:8px}
+#reading h3{font-size:18px;margin:26px 0 8px}
+#reading ul{padding-left:20px;margin:0}
+#reading li{margin-bottom:5px}
+#reading .links{list-style:none;padding:0;display:grid;gap:6px}
+</style>
+<section id="reading">
+  <h2>How the pieces connect</h2>
+  <ul>
+    <li>The <a href="#kv-cache">KV cache</a> is the base for <a href="#prefix-caching">prefix caching</a>, and its eviction is what exposes the <a href="#attention-sink">attention sink</a>.</li>
+    <li><a href="#speculative-decoding">Speculative decoding</a> and <a href="#medusa-heads">Medusa</a> solve the same problem. One uses a second model and keeps the output exact. The other uses extra heads and usually relaxes exactness.</li>
+    <li><a href="#logit-bias">Logit bias</a> acts before <a href="#temperature">sampling</a> and is defined over tokens, so every <a href="#tokenizer-bias">tokenizer</a> quirk applies to it.</li>
+    <li><a href="#rope-scaling">RoPE scaling</a> makes long positions representable. <a href="#ring-attention">Ring attention</a> makes long sequences fit in memory. Neither one alone makes a model good at long context.</li>
+    <li><a href="#reranking">Reranking</a> is the standard remedy for the <a href="#cosine-trap">cosine trap</a>.</li>
+    <li><a href="#lora">LoRA</a> is the practical route to <a href="#differential-privacy">differentially private</a> fine-tuning, and <a href="#conformal">conformal prediction</a> can wrap the result.</li>
+  </ul>
+  <h3>Papers to read next</h3>
+  <p style="margin:0 0 8px;color:var(--muted)">Listed by title so you can search for them.</p>
+  <ul>
+    <li>Sampling: “The Curious Case of Neural Text Degeneration” (nucleus sampling)</li>
+    <li>Tokenizers: “Language Model Tokenizers Introduce Unfairness Between Languages”; “Understanding and Mitigating Tokenization Bias in Language Models”</li>
+    <li>Serving: “Efficient Memory Management for Large Language Model Serving with PagedAttention”</li>
+    <li>Speculative decoding: “Fast Inference from Transformers via Speculative Decoding”; “Accelerating Large Language Model Decoding with Speculative Sampling”</li>
+    <li>Medusa: “Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads”</li>
+    <li>Positions: “RoFormer: Enhanced Transformer with Rotary Position Embedding”; “YaRN: Efficient Context Window Extension of Large Language Models”</li>
+    <li>Attention sink: “Efficient Streaming Language Models with Attention Sinks”; “Vision Transformers Need Registers”</li>
+    <li>Ring attention: “Ring Attention with Blockwise Transformers for Near-Infinite Context”</li>
+    <li>MoE: “Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer”; “Switch Transformers”</li>
+    <li>LoRA: “LoRA: Low-Rank Adaptation of Large Language Models”; “QLoRA: Efficient Finetuning of Quantized LLMs”</li>
+    <li>Cosine: “Is Cosine-Similarity of Embeddings Really About Similarity?”</li>
+    <li>Reranking: “Passage Re-ranking with BERT”; “ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT”</li>
+    <li>Conformal: “A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification”</li>
+    <li>Privacy: “Deep Learning with Differential Privacy”; “Extracting Training Data from Large Language Models”</li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var TOK=["mat","sofa","floor","roof","keyboard","moon"], LOG=[4.0,3.3,3.0,2.2,1.6,0.3];
+  function softmax(z,T){var m=Math.max.apply(null,z),e=z.map(function(v){return Math.exp((v-m)/T)}),s=e.reduce(function(a,b){return a+b},0);return e.map(function(v){return v/s})}
+  function bars(el,p,cut){el.innerHTML=TOK.map(function(t,i){return '<div class="bar'+(cut&&cut[i]?' cut':'')+'"><span class="t">'+t+'</span><span class="track"><span class="fill" style="display:block;width:'+(p[i]*100).toFixed(1)+'%"></span></span><span class="p">'+(p[i]*100).toFixed(1)+'%</span></div>'}).join('')}
+  function on(ids,fn){ids.forEach(function(id){$(id).addEventListener('input',fn)});fn()}
+  function num(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0}
+  function fmt(n){return Math.round(n).toLocaleString('en-US')}
+
+  on(['t-temp','t-topp'],function(){
+    var T=+$('t-temp').value,P=+$('t-topp').value,p=softmax(LOG,T);
+    var idx=p.map(function(_,i){return i}).sort(function(a,b){return p[b]-p[a]}),cum=0,cut=p.map(function(){return true});
+    for(var j=0;j<idx.length;j++){cut[idx[j]]=false;cum+=p[idx[j]];if(cum>=P-1e-9)break}
+    var s=p.reduce(function(a,v,i){return a+(cut[i]?0:v)},0);
+    bars($('t-bars'),p.map(function(v,i){return cut[i]?0:v/s}),cut);
+    $('t-out').textContent=T.toFixed(2);$('t-pout').textContent=P.toFixed(2);
+  });
+
+  on(['b-bias'],function(){
+    var b=+$('b-bias').value,z=LOG.slice();z[0]+=b;
+    bars($('b-bars'),softmax(z,1));
+    $('b-out').textContent=(b>0?'+':'')+b.toFixed(1)+'  (odds × '+Math.exp(b).toPrecision(3)+')';
+  });
+
+  on(['kv-l','kv-h','kv-d','kv-n','kv-b'],function(){
+    var per=2*num('kv-l')*num('kv-h')*num('kv-d')*(+$('kv-b').value),tot=per*num('kv-n');
+    $('kv-res').innerHTML='Per token: <b>'+(per/1048576).toFixed(3)+' MiB</b><br>Full context: <b>'+(tot/1073741824).toFixed(2)+' GiB</b>';
+  });
+
+  on(['s-a','s-g','s-c'],function(){
+    var a=+$('s-a').value,g=+$('s-g').value,c=+$('s-c').value,e=(1-Math.pow(a,g+1))/(1-a),sp=e/(g*c+1);
+    $('s-aout').textContent=a.toFixed(2);$('s-gout').textContent=g;$('s-cout').textContent=c.toFixed(2)+'×';
+    $('s-res').innerHTML='Expected tokens per target pass: <b>'+e.toFixed(2)+'</b><br>Estimated speedup: <b>'+sp.toFixed(2)+'×</b>'+(sp<1?' (slower than plain decoding)':'');
+  });
+
+  on(['lo-d','lo-k','lo-r'],function(){
+    var d=num('lo-d'),k=num('lo-k'),r=num('lo-r'),full=d*k,lo=r*(d+k);
+    $('lo-res').innerHTML='Full matrix: <b>'+fmt(full)+'</b> parameters<br>LoRA (A and B): <b>'+fmt(lo)+'</b> parameters<br>Share trained: <b>'+(full?(100*lo/full).toFixed(2):'0')+'%</b>';
+  });
+
+  var CAL=[0.02,0.03,0.05,0.06,0.08,0.10,0.12,0.15,0.18,0.21,0.25,0.29,0.33,0.38,0.44,0.51,0.58,0.66,0.75,0.88];
+  var LAB=["Billing","Bug","Account","Other"];
+  var CASES=[["My refund still has not arrived",[0.93,0.02,0.04,0.01]],["The app crashes when I try to pay",[0.41,0.48,0.08,0.03]],["Hi, quick question about my thing",[0.22,0.16,0.28,0.34]]];
+  on(['c-a'],function(){
+    var a=+$('c-a').value,n=CAL.length,k=Math.ceil((n+1)*(1-a)-1e-9),q=k>n?1:CAL[k-1];
+    $('c-aout').textContent=a.toFixed(2)+'  (target coverage '+Math.round((1-a)*100)+'%)';
+    $('c-res').innerHTML='Threshold q̂: <b>'+q.toFixed(2)+'</b> (score number '+Math.min(k,n)+' of '+n+')<br>Include every label with probability ≥ <b>'+(1-q).toFixed(2)+'</b>';
+    $('c-cases').innerHTML=CASES.map(function(c){
+      return '<div><q>'+c[0]+'</q><div class="chips">'+LAB.map(function(l,i){return '<span class="chip'+((1-c[1][i])<=q+1e-9?' in':'')+'">'+l+' '+c[1][i].toFixed(2)+'</span>'}).join('')+'</div></div>'}).join('');
+  });
+})();
+</script>
+</body>
+</html>
