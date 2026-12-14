@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Warehouse Toolkit revision notes</title>
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the third edition of The Data Warehouse Toolkit by Ralph Kimball and Margy Ross. Each of the 21 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions on dimensional modeling, star schemas, slowly changing dimensions and ETL, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">The Data Warehouse Toolkit, 3rd edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Foundations</div>
+    <a href="#ch-1"><span class="n">01</span>DW/BI and modeling primer</a>
+    <a href="#ch-2"><span class="n">02</span>Techniques overview</a>
+    <div class="part">Case studies</div>
+    <a href="#ch-3"><span class="n">03</span>Retail sales</a>
+    <a href="#ch-4"><span class="n">04</span>Inventory</a>
+    <a href="#ch-5"><span class="n">05</span>Procurement</a>
+    <a href="#ch-6"><span class="n">06</span>Order management</a>
+    <a href="#ch-7"><span class="n">07</span>Accounting</a>
+    <a href="#ch-8"><span class="n">08</span>Customer relationship mgmt</a>
+    <a href="#ch-9"><span class="n">09</span>Human resources</a>
+    <a href="#ch-10"><span class="n">10</span>Financial services</a>
+    <a href="#ch-11"><span class="n">11</span>Telecommunications</a>
+    <a href="#ch-12"><span class="n">12</span>Transportation</a>
+    <a href="#ch-13"><span class="n">13</span>Education</a>
+    <a href="#ch-14"><span class="n">14</span>Healthcare</a>
+    <a href="#ch-15"><span class="n">15</span>Electronic commerce</a>
+    <a href="#ch-16"><span class="n">16</span>Insurance</a>
+    <div class="part">Lifecycle, ETL and big data</div>
+    <a href="#ch-17"><span class="n">17</span>Lifecycle overview</a>
+    <a href="#ch-18"><span class="n">18</span>Modeling process</a>
+    <a href="#ch-19"><span class="n">19</span>ETL subsystems</a>
+    <a href="#ch-20"><span class="n">20</span>ETL design and development</a>
+    <a href="#ch-21"><span class="n">21</span>Big data analytics</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Ralph Kimball and Margy Ross · Wiley · third edition, 2013</div>
+  <h1>The Data Warehouse Toolkit</h1>
+  <p>The book teaches dimensional modeling: designing analytical databases as fact tables of measurements surrounded by dimension tables of descriptive context. Its argument is that a warehouse succeeds only if business people can understand it and get fast answers, and that simple, consistent star schemas built one business process at a time deliver both. It teaches by example, working through fourteen industry case studies that each introduce a few new patterns, then covers the project lifecycle and the ETL system. It is written for data modelers, analytics and data engineers, BI developers and architects who design or review warehouse tables.</p>
+  <p class="note">The chapter order and titles follow the third edition's table of contents, which is still the latest edition. The book has no named parts, so the three sidebar groups are my own grouping. The explanations are written fresh from general knowledge of the Kimball method and were not checked line by line against the book, so use the book for detail, the full schemas and exact wording. The tag on each chapter names the main technique it teaches. Notes on what is new in this edition rest on the publisher's description and on memory of the second edition, so treat them as pointers.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Model business processes, not departments or reports.</b> Each process (orders, shipments, claims) produces measurements. One process becomes one fact table that every department shares.</li>
+    <li><b>Declare the grain first.</b> State exactly what one fact row represents before choosing any column. Most design errors trace back to a vague or mixed grain.</li>
+    <li><b>Facts measure, dimensions describe.</b> Facts are the numbers you add up. Dimensions are the who, what, where, when, why and how that you filter and group by.</li>
+    <li><b>Store the atomic detail.</b> The lowest-level data answers questions nobody has asked yet. Summaries are a performance extra, never a replacement.</li>
+    <li><b>Keep dimensions flat and wordy.</b> Denormalise hierarchies into one wide table with readable text. Simplicity for the user beats saving a little space.</li>
+    <li><b>There are three kinds of fact table.</b> Transactions record events, periodic snapshots record levels at regular intervals, and accumulating snapshots track one thing through a pipeline.</li>
+    <li><b>Conformed dimensions are the integration.</b> When every fact table uses the same customer, product and date dimensions, you can combine results across processes. The bus matrix is the plan for this.</li>
+    <li><b>Use surrogate keys and decide how each attribute handles change.</b> Meaningless integer keys insulate the warehouse from source systems and make history tracking (slowly changing dimensions) possible.</li>
+    <li><b>Awkward cases have named patterns.</b> Role-playing, junk, degenerate and mini-dimensions, bridge tables, and factless fact tables cover most of what real data throws at you.</li>
+    <li><b>Most of the effort is ETL and people.</b> Building the pipelines takes the bulk of the project, and business sponsorship and requirements decide whether the result gets used.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Data Warehousing, Business Intelligence, and Dimensional Modeling Primer</span><span class="ed">primer</span></summary>
+<div class="cb">
+<p class="why">Sets out what a warehouse is for, the vocabulary of facts and dimensions, and the architecture the rest of the book assumes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Operational systems and analytical systems have opposite jobs.</b> Operational systems record one transaction at a time and keep the business running. A warehouse looks across millions of transactions to judge how the business is doing. Their users, queries and designs differ, so they are built separately.</li>
+<li><b>The warehouse is judged by its users.</b> It must be easy to understand, consistent, trustworthy, fast, secure and able to absorb change. If business people do not adopt it, it has failed, however elegant the engineering.</li>
+<li><b>A fact table holds the measurements of one business process.</b> Each row is one measurement event at a stated level of detail, called the grain. It carries numeric facts plus foreign keys to the dimensions that describe the event.</li>
+<li><b>A dimension table holds the descriptive context.</b> It has one row per thing (a product, a customer, a day) and many text columns. These columns become the filters, group-by labels and report headings, so richer dimensions mean more useful analysis.</li>
+<li><b>A star schema is a fact table joined to its dimensions.</b> Every dimension is one join away, so the structure is easy to read and predictable for the query optimiser. An OLAP cube is the same design loaded into a multidimensional engine.</li>
+<li><b>The Kimball architecture has four parts.</b> Source systems, an ETL system that extracts, cleans and conforms data, a presentation area of dimensional models that users query, and BI applications on top. The book compares it to a restaurant: ETL is the kitchen and is closed to diners; the presentation area is the dining room.</li>
+<li><b>The presentation area is atomic, dimensional and shared.</b> It holds the most detailed data, organised by business process and tied together by common dimensions. That is the difference from isolated departmental marts, and from the hub-and-spoke design where a normalised warehouse sits behind summary marts.</li>
+<li><b>Dimensional models are not just for summaries.</b> The chapter answers recurring myths: that dimensional models hold only aggregated data, serve only one department, do not scale, only suit predictable questions, or cannot be integrated. Each myth describes a poorly built mart, not the method.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>DW/BI</dt><dd>Data warehouse and business intelligence: the whole system from extraction to reports.</dd>
+<dt>Grain</dt><dd>The exact meaning of one row in a fact table.</dd>
+<dt>Fact</dt><dd>A numeric measurement taken when a business event happens.</dd>
+<dt>Dimension</dt><dd>A table of descriptive attributes used to filter and label facts.</dd>
+<dt>Star schema</dt><dd>A fact table with its dimension tables in a relational database.</dd>
+<dt>ETL</dt><dd>Extract, transform and load: the back-room system that prepares data.</dd>
+<dt>3NF</dt><dd>Third normal form: a design that stores each fact once across many tables. Good for updates, hard to query.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A manager asks for sales dollars by brand and by month for stores in one region. In a star schema the request maps directly onto the tables: the numbers come from the fact table, and every filter and label comes from a dimension.
+<pre>SELECT p.brand, d.month_name, SUM(f.sales_dollars)
+FROM   sales_fact f
+JOIN   product_dim p ON p.product_key = f.product_key
+JOIN   date_dim    d ON d.date_key    = f.date_key
+JOIN   store_dim   s ON s.store_key   = f.store_key
+WHERE  s.region = 'West'
+GROUP  BY p.brand, d.month_name;</pre>
+Swapping brand for category, or adding promotion, changes one word or one join. In a normalised source schema the same question might need a dozen joins and knowledge of how the order system works.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a mart per department, each with its own definition of customer and revenue.</li>
+<li>Loading only summarised data, so the first unexpected question cannot be answered.</li>
+<li>Letting users query the staging or normalised tables directly.</li>
+<li>Treating the project as a technology installation with no business sponsor.</li>
+</ul>
+<p class="links">Leads to: the pattern catalogue in Ch. 2, the design process in Ch. 3, the bus architecture in Ch. 4, the lifecycle in Ch. 17.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What goes in a fact table and what goes in a dimension table?</summary><p>The fact table has one row per measurement event, with numeric facts and foreign keys. A dimension table has one row per described thing, with text attributes used to filter and group.</p></details>
+<details class="q keep"><summary>Name the four components of the Kimball architecture.</summary><p>Operational source systems, the ETL system, the presentation area of dimensional models, and BI applications.</p></details>
+<details class="q keep"><summary>What three properties must the presentation area have?</summary><p>It is dimensional, it contains atomic detail, and it is organised by business process with shared (conformed) dimensions.</p></details>
+<details class="q keep"><summary>How does the hub-and-spoke alternative differ from Kimball's approach?</summary><p>It places a normalised enterprise warehouse between the sources and the users, and feeds departmental, often summarised, marts from it. Kimball has users query atomic dimensional data directly.</p></details>
+<p class="take">Takeaway: build the warehouse for the people who ask questions, as atomic facts surrounded by descriptive dimensions.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> cloud columnar warehouses made storage and scans cheap, and many teams now load raw data first and transform inside the warehouse (ELT). The kitchen and dining room often share one platform, but the separation of raw, staging and presentation layers still holds.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Kimball Dimensional Modeling Techniques Overview</span><span class="ed">reference</span></summary>
+<div class="cb">
+<p class="why">A catalogue of every named technique in the book, each with a short definition and a pointer to the case study that explains it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>This chapter is a reference list, not a narrative.</b> It defines the techniques in a few lines each and leaves the reasoning to later chapters. Read it once for the map, then return to it as a glossary.</li>
+<li><b>Everything starts with the four-step design process.</b> Pick the business process, declare the grain, choose the dimensions, choose the facts. The order matters because the grain decides which dimensions and facts are legal.</li>
+<li><b>Fact techniques are about grain and additivity.</b> The list covers the three fact table types, facts that can or cannot be summed, facts with no measures at all, and aggregate and consolidated tables built from the atomic ones.</li>
+<li><b>Dimension techniques are about keys and shape.</b> Surrogate keys, natural and durable keys, flattened hierarchies, date dimensions, and the special shapes: degenerate, role-playing, junk, outrigger and snowflaked dimensions.</li>
+<li><b>Integration techniques turn separate stars into one warehouse.</b> Conformed dimensions, conformed facts, drilling across and the bus matrix let independently built fact tables be combined.</li>
+<li><b>Change and hierarchy each get a family of techniques.</b> Slowly changing dimension types 0 to 7 handle attribute changes. Fixed, slightly ragged and ragged hierarchies each have a recommended structure.</li>
+<li><b>The advanced lists handle the hard cases.</b> Multivalued dimensions and bridge tables, allocated facts, multiple currencies and units, late-arriving data, step and audit dimensions, supertype and subtype schemas.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Additive fact</dt><dd>A measure that can be summed across every dimension, such as sales amount.</dd>
+<dt>Semi-additive fact</dt><dd>A measure that sums across some dimensions only, such as a balance, which does not sum over time.</dd>
+<dt>Non-additive fact</dt><dd>A measure that never sums meaningfully, such as a ratio or unit price.</dd>
+<dt>Surrogate key</dt><dd>A meaningless integer assigned by the warehouse as a dimension's primary key.</dd>
+<dt>Natural key</dt><dd>The identifier the source system uses for the same thing.</dd>
+<dt>Durable key</dt><dd>A warehouse-assigned identifier that stays fixed for an entity even when the natural key changes.</dd>
+<dt>Graceful extension</dt><dd>Adding facts, attributes or dimensions without breaking existing queries.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A way to use the chapter: turn it into a lookup from symptom to technique.
+<pre>Symptom                                   Technique         Chapter
+Two dates on one fact row                 Role-playing      6
+Ten yes/no flags cluttering the fact      Junk dimension    6
+Order number with no attributes           Degenerate dim    3, 6
+Attribute changes and history matters     SCD type 2        5
+Huge dimension with fast-changing bands   Mini-dimension    5, 10
+One fact row, many diagnoses              Bridge table      10, 14
+An event with nothing to measure          Factless fact     3, 13
+Org chart of unknown depth                Hierarchy bridge  7</pre>
+When a design problem appears, name the symptom, find the technique here, then read the case study.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading this chapter as a tutorial. The definitions are too short to learn from on their own.</li>
+<li>Applying an advanced technique because it exists. Most fact tables need only the basics.</li>
+<li>Using team-specific names for standard patterns, which makes designs harder to review.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Every later chapter expands entries from this list.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>List the four design steps in order.</summary><p>Select the business process, declare the grain, identify the dimensions, identify the facts.</p></details>
+<details class="q keep"><summary>Give one example each of an additive, semi-additive and non-additive fact.</summary><p>Additive: sales amount. Semi-additive: account balance or inventory on hand (not across time). Non-additive: unit price, margin percentage or temperature.</p></details>
+<details class="q keep"><summary>What is the difference between a natural key and a surrogate key?</summary><p>The natural key comes from the source system and has business meaning. The surrogate key is a meaningless integer assigned by the warehouse and used for all joins to fact tables.</p></details>
+<details class="q keep"><summary>What does "graceful extension" promise?</summary><p>New facts at the same grain, new dimension attributes and new dimensions can be added without changing the results of existing queries.</p></details>
+<p class="take">Takeaway: learn the names. A shared vocabulary of patterns is what makes a design quick to explain and review.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter. It gathers the techniques into one indexed list, which is why the later chapters can refer to them by a fixed name.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Retail Sales</span><span class="ed">four-step design</span></summary>
+<div class="cb">
+<p class="why">Walks the four-step design process end to end on the simplest possible case, supermarket checkout data.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Step 1: choose a business process.</b> A process is an activity the business performs that a source system records, here the sale at the till. Choosing a process, not a department, means the data is modelled once for everyone.</li>
+<li><b>Step 2: declare the grain at the atomic level.</b> Here one row is one product line on one sales transaction. Atomic data can be rolled up any way later. Summarised data can never be broken back down, so starting higher throws away questions.</li>
+<li><b>Step 3: pick dimensions that are true at that grain.</b> Ask what single value describes each line item: date, product, store, promotion, cashier, payment method. If a candidate dimension would have several values per row, it belongs to a different grain.</li>
+<li><b>Step 4: pick facts that match the grain.</b> Quantity, extended sales amount, discount and cost are all per line and all additive. Unit price and margin percentage are not additive, so store the additive parts and compute the ratio after summing.</li>
+<li><b>The date dimension is a real table.</b> One row per day with columns for weekday, fiscal period, holiday and so on. Users filter on "last fiscal quarter" or "holiday weekends" without date functions, and the logic lives in one place.</li>
+<li><b>A degenerate dimension is a key with no table.</b> The transaction number stays in the fact table as a plain column. It groups line items into a basket but has no attributes of its own, so it needs no dimension table.</li>
+<li><b>Use surrogate keys for dimensions.</b> Integer keys assigned by the warehouse protect it from source key reuse and reformatting, allow several versions of the same product over time, and allow rows for "unknown" or "not applicable" in place of nulls.</li>
+<li><b>Resist normalising.</b> Splitting product into product, brand and category tables (snowflaking) saves trivial space and makes browsing harder. Equally, do not turn every level of a hierarchy into its own fact table key; that produces a "centipede" fact table with dozens of keys.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Business process</dt><dd>An operational activity that generates measurements, such as taking orders.</dd>
+<dt>Atomic grain</dt><dd>The lowest level of detail the source captures.</dd>
+<dt>Degenerate dimension</dt><dd>A dimension key stored in the fact table with no dimension table behind it.</dd>
+<dt>Snowflake</dt><dd>A dimension normalised into several linked tables.</dd>
+<dt>Outrigger</dt><dd>A secondary dimension referenced from another dimension. Acceptable occasionally, not as a habit.</dd>
+<dt>Factless fact table</dt><dd>A fact table with keys but no numeric measures. It records that something happened or applied.</dd>
+<dt>Causal dimension</dt><dd>A dimension, such as promotion, describing something that may have caused the sale.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Which promoted products did <i>not</i> sell? The sales fact table cannot answer, because it only has rows for what sold. Add a promotion coverage table with one row per product, store and day on promotion, and no measures. Then subtract.
+<pre>SELECT product_key FROM promotion_coverage_fact
+WHERE  date_key = 20130714 AND store_key = 12
+EXCEPT
+SELECT product_key FROM sales_fact
+WHERE  date_key = 20130714 AND store_key = 12;</pre>
+The coverage table is a factless fact table. It records a condition that held, which lets you ask about events that never happened.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Listing dimensions and facts before the grain has been stated in one sentence.</li>
+<li>Storing margin percentage as a fact and then averaging it.</li>
+<li>Using null foreign keys for "no promotion" instead of a real row in the dimension.</li>
+<li>Joining facts to dimensions on source system codes.</li>
+</ul>
+<p class="links">Builds on: Ch. 1, 2. Leads to: other fact table types (Ch. 4), dimension change (Ch. 5), more factless tables (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why declare the grain before choosing dimensions?</summary><p>The grain decides which dimensions take a single value per row and which facts are valid. Without it, facts at different levels get mixed in one table.</p></details>
+<details class="q keep"><summary>Why keep a date dimension when SQL has date functions?</summary><p>It holds business attributes such as fiscal periods, holidays and seasons that functions cannot derive, and makes them available as simple filters to every tool.</p></details>
+<details class="q keep"><summary>How should a non-additive ratio such as gross margin be handled?</summary><p>Store its additive numerator and denominator, sum each, then divide. The ratio of the sums is right; the sum or average of ratios is wrong.</p></details>
+<details class="q keep"><summary>Give three reasons to use surrogate keys.</summary><p>Any three of: independence from source key changes or reuse, tracking multiple versions of a dimension row, integrating several sources, rows for unknown or not-applicable cases, and compact, fast joins.</p></details>
+<p class="take">Takeaway: process, grain, dimensions, facts, in that order, at the most detailed level the source provides.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> columnar storage compresses repeated text so well that the space argument for snowflaking has almost vanished. Some teams go further and flatten the whole star into one wide table for speed; the design steps still apply to that table.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Inventory</span><span class="ed">bus architecture</span></summary>
+<div class="cb">
+<p class="why">Introduces the three types of fact table and the bus architecture that ties many fact tables into one warehouse.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A business is a chain of processes.</b> Purchasing, receiving, stocking, selling: each step in the value chain produces its own measurements at its own grain. Each gets its own fact table.</li>
+<li><b>Transaction fact tables record events.</b> One row per event, at the moment it happens. They are the most detailed view, but rows exist only when something occurs, so they are poor at showing a level such as stock on hand.</li>
+<li><b>Periodic snapshot fact tables record levels.</b> One row per product per store per day (or week, or month), whether or not anything happened. They are dense and predictable, and they answer "how much did we have".</li>
+<li><b>Accumulating snapshot fact tables record a lifecycle.</b> One row per item moving through a process with fixed milestones. The row is created at the first milestone and updated as each later one is reached. They answer "how long between steps".</li>
+<li><b>Snapshot quantities are semi-additive.</b> Stock on hand adds up across products and stores. It does not add up across days: Monday's 10 plus Tuesday's 10 is not 20. Across time you average, or take the last value.</li>
+<li><b>The bus architecture is the integration plan.</b> Define a standard set of dimensions once, and require every fact table to plug into them, like devices on a bus. Teams can then build one process at a time and still end up with one warehouse.</li>
+<li><b>Conformed dimensions make results combinable.</b> Two dimensions conform if they are the same table, or one is a strict subset or roll-up of the other with identical column names and values. Shared labels are what allow two fact tables to appear in one report.</li>
+<li><b>The bus matrix is the one-page blueprint.</b> Rows are business processes, columns are dimensions, and a mark shows which dimensions each process uses. It scopes projects, exposes shared dimensions and is easy to explain to managers.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Value chain</dt><dd>The sequence of processes through which a business delivers its product.</dd>
+<dt>Periodic snapshot</dt><dd>A fact table with one row per entity per regular period.</dd>
+<dt>Accumulating snapshot</dt><dd>A fact table with one row per pipeline instance, updated as milestones pass.</dd>
+<dt>Conformed dimension</dt><dd>A dimension with the same keys, names and values wherever it is used.</dd>
+<dt>Shrunken dimension</dt><dd>A conformed subset of rows or columns of a base dimension, such as month from date.</dd>
+<dt>Drill across</dt><dd>Querying two fact tables separately and merging the results on shared dimension labels.</dd>
+<dt>Conformed fact</dt><dd>A measure with one definition and one name across fact tables.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A daily inventory snapshot holds quantity on hand per product, store and day. Summing a week across all stores for one product multiplies the stock by seven. The correct query sums across stores within each day, then averages over the days.
+<pre>SELECT AVG(daily_qty) FROM (
+  SELECT date_key, SUM(quantity_on_hand) AS daily_qty
+  FROM   inventory_snapshot_fact
+  WHERE  product_key = 4711
+    AND  date_key BETWEEN 20130701 AND 20130707
+  GROUP  BY date_key) d;</pre>
+A plain <code>AVG</code> over the raw rows would be wrong too: it divides by the number of store-days, not the number of days.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Summing balances or stock levels over time.</li>
+<li>Trying to rebuild levels from transactions at query time when a snapshot would be simpler.</li>
+<li>Letting each project define its own product or customer dimension "for now".</li>
+<li>Joining two fact tables directly instead of drilling across.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Leads to: accumulating snapshots in depth (Ch. 6, 13), consolidated fact tables (Ch. 7), the conforming subsystem (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Describe the three fact table types by what one row means.</summary><p>Transaction: one event. Periodic snapshot: the state of one entity at the end of one period. Accumulating snapshot: one pipeline instance from start to finish, updated over time.</p></details>
+<details class="q keep"><summary>Why is quantity on hand semi-additive?</summary><p>It is a level at a point in time. It sums across products and locations, but summing across dates counts the same stock repeatedly.</p></details>
+<details class="q keep"><summary>When do two dimensions conform?</summary><p>When they are identical, or one is a subset of the other's rows or a roll-up of its columns, with the same attribute names and the same values.</p></details>
+<details class="q keep"><summary>What does the bus matrix show?</summary><p>Business processes as rows, common dimensions as columns, and which process uses which dimension. It is the plan for building the warehouse incrementally.</p></details>
+<p class="take">Takeaway: choose the fact table type by the question (events, levels or durations) and connect every fact table through conformed dimensions.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> with many teams now publishing their own tables, missing conformed dimensions is the usual reason dashboards disagree. The bus matrix remains a cheap way to make ownership of shared dimensions explicit.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Procurement</span><span class="ed">slowly changing dimensions</span></summary>
+<div class="cb">
+<p class="why">Uses purchasing data to teach the central technique for history: what to do when a dimension attribute changes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One fact table or several is a judgment call.</b> Requisitions, purchase orders, receipts and payments could share a table with a transaction-type dimension, or have one table each. Separate tables are right when the events have different grains, dimensions or source systems, or when users see them as different things.</li>
+<li><b>Dimension attributes change, slowly and unpredictably.</b> A supplier moves, a product is reclassified. For every attribute you must decide whether old facts should be reported under the old value or the new one. That decision belongs to the business.</li>
+<li><b>Type 1 overwrites.</b> The old value is replaced. It is simple, and history is rewritten: last year's facts now appear under the new value. Use it for corrections and for attributes whose history nobody needs.</li>
+<li><b>Type 2 adds a row.</b> A new row with a new surrogate key holds the new value, and the old row is closed off with an expiry date. Old facts keep pointing at the old row, so history is preserved exactly. This is the main reason dimensions need surrogate keys.</li>
+<li><b>Type 3 adds a column.</b> Keep "current" and "prior" columns side by side. It lets users report on both the old and new arrangement at once, which suits a one-off reorganisation. It does not scale to repeated changes.</li>
+<li><b>Type 4 splits off a mini-dimension.</b> Attributes that change often in a very large dimension are moved to a small table of all their combinations, with its own key in the fact table. The big dimension stops growing with every change.</li>
+<li><b>Types 5, 6 and 7 are hybrids.</b> They combine the basics so that facts can be reported both as they were and as things are now. Type 6, for example, is a type 2 row that also carries a type 1 "current value" column updated on every version.</li>
+<li><b>Type 0 never changes.</b> Some attributes, such as an original credit score or a date's weekday, keep their first value for good.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>SCD</dt><dd>Slowly changing dimension: a dimension whose attribute values change over time.</dd>
+<dt>Effective / expiration date</dt><dd>Columns on a type 2 row marking when that version was valid.</dd>
+<dt>Current row indicator</dt><dd>A flag marking the latest version of each entity.</dd>
+<dt>Mini-dimension</dt><dd>A small dimension of banded, frequently changing attributes split from a large one.</dd>
+<dt>As-was / as-is reporting</dt><dd>Reporting facts under the attribute values in force at the time / under today's values.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Product ABC922 moves from the Education department to Strategy on 1 February. With type 2 the dimension gets a second row:
+<pre>key   sku     department  effective   expires     current
+1001  ABC922  Education   2012-01-01  2013-01-31  N
+2417  ABC922  Strategy    2013-02-01  9999-12-31  Y</pre>
+January purchases carry key 1001 and stay under Education. February purchases carry key 2417. No fact row is touched. To count distinct products, count the SKU, not the key. To report all history under today's department (as-is), add a type 1 "current department" column to both rows; that makes it type 6.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Defaulting everything to type 1 and discovering later that history is gone.</li>
+<li>Counting surrogate keys and reporting more products or customers than exist.</li>
+<li>Using type 2 on a huge customer dimension for attributes that change monthly, so it grows without limit.</li>
+<li>Forgetting that a type 1 overwrite invalidates any aggregate built on the old value.</li>
+</ul>
+<p class="links">Builds on: surrogate keys (Ch. 3). Used in: every later case study, especially Ch. 8, 9, 10. Implemented by: the SCD manager (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What happens to old facts under type 1 and under type 2?</summary><p>Type 1: they are reported under the new value, so history is restated. Type 2: they keep pointing at the old row and are reported under the old value.</p></details>
+<details class="q keep"><summary>Which extra columns does a type 2 dimension need?</summary><p>A surrogate primary key, the natural or durable key, row effective and expiration dates, and usually a current-row flag.</p></details>
+<details class="q keep"><summary>When is type 3 the right choice?</summary><p>When users want to see facts under both the old and the new value at the same time, typically after a planned reorganisation, and the change will not keep recurring.</p></details>
+<details class="q keep"><summary>What problem does a mini-dimension solve?</summary><p>Rapidly changing attributes in a very large dimension. Moving them to a small separate dimension avoids adding a new row to the big one on every change.</p></details>
+<p class="take">Takeaway: decide change handling attribute by attribute with the business; use type 2 whenever history matters.</p>
+<p class="dated"><b>New in this edition:</b> the numbering was extended beyond types 1 to 3, giving names to type 0 and to the mini-dimension and hybrid techniques as types 4 to 7. <b>In practice since:</b> transformation tools generate type 2 history automatically from snapshots of source tables, so the hard part is now choosing the policy, not coding it.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Order Management</span><span class="ed">roles, junk, pipelines</span></summary>
+<div class="cb">
+<p class="why">Orders and invoices are the heart of most businesses, and modelling them brings out a batch of everyday dimension patterns.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One dimension can play several roles.</b> An order line has an order date and a requested ship date. Both point to the same date dimension. Expose it through one view per role, with distinct column names, so SQL and users can tell them apart.</li>
+<li><b>Flags and codes go in a junk dimension.</b> Low-cardinality indicators such as payment type or order channel should not sit in the fact table as cryptic codes, nor each get a dimension. Combine them into one small dimension holding the combinations that occur.</li>
+<li><b>Do not model the header as a dimension.</b> An order header table and a line table mirror the source system. A header dimension would grow nearly as fast as the fact table. Instead, push every header attribute down to the line grain as ordinary dimension keys.</li>
+<li><b>Allocate header-level facts to the lines.</b> A shipping charge known only per order cannot be sliced by product if it sits at a different grain. Spread it across the lines by an agreed rule, so all facts share one grain.</li>
+<li><b>Do not normalise facts into rows.</b> A design with one row per measure and a "measure name" column looks flexible. It multiplies row counts and makes arithmetic between measures painful. Keep related measures as columns on one row.</li>
+<li><b>Invoice lines can carry a full profit and loss.</b> Start with list price, then subtract discounts, allowances and costs step by step to reach contribution. With every element at line grain, profitability can be sliced by customer, product or promotion.</li>
+<li><b>Track the fulfilment pipeline with an accumulating snapshot.</b> One row per order line, with a date key for each milestone and the lags between them stored as facts. Rows are revisited and updated as the order progresses.</li>
+<li><b>Store several currencies and units side by side.</b> Record amounts in both the transaction currency and a standard one, with a currency dimension. Keep unit-of-measure conversion factors on the row so nobody converts incorrectly.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Role-playing dimension</dt><dd>One physical dimension referenced several times by a fact table under different names.</dd>
+<dt>Junk dimension</dt><dd>A dimension that groups unrelated flags and low-cardinality codes.</dd>
+<dt>Allocation</dt><dd>Spreading a fact from a coarser grain down to a finer one by a business rule.</dd>
+<dt>Audit dimension</dt><dd>A dimension describing the load and data quality conditions of each fact row.</dd>
+<dt>Lag</dt><dd>The elapsed time between two milestones, stored as a fact.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Report orders by the month ordered and the month the customer asked for delivery. Joining the date dimension twice under the same name is ambiguous, so define role views.
+<pre>CREATE VIEW order_date AS
+  SELECT date_key AS order_date_key,
+         month_name AS order_month FROM date_dim;
+CREATE VIEW req_ship_date AS
+  SELECT date_key AS req_ship_date_key,
+         month_name AS req_ship_month FROM date_dim;
+
+SELECT o.order_month, r.req_ship_month, SUM(f.order_dollars)
+FROM   order_line_fact f
+JOIN   order_date    o ON o.order_date_key    = f.order_date_key
+JOIN   req_ship_date r ON r.req_ship_date_key = f.req_ship_date_key
+GROUP  BY o.order_month, r.req_ship_month;</pre>
+One table is stored and maintained. Each role has its own labels in reports.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Copying the source's header and line tables as a dimension and a fact.</li>
+<li>Leaving header-level amounts in a line-grain table, where they are counted once per line.</li>
+<li>Building a junk dimension as the full cross product of flags when only a fraction occur.</li>
+<li>Expecting an accumulating snapshot to show history of changes; it shows only the current state of each row.</li>
+</ul>
+<p class="links">Builds on: Ch. 3, 4. Leads to: pipelines in Ch. 13 and 16, audit dimension in Ch. 19.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do you implement a role-playing dimension?</summary><p>Keep one physical table and create a view (or alias) per role with uniquely named columns. Each role gets its own foreign key in the fact table.</p></details>
+<details class="q keep"><summary>What belongs in a junk dimension?</summary><p>Miscellaneous flags, indicators and short codes with few values each, which would otherwise clutter the fact table or need many tiny dimensions.</p></details>
+<details class="q keep"><summary>Why allocate header facts to the line level?</summary><p>So all facts share the line grain and can be analysed by product and every other line-level dimension without double counting.</p></details>
+<details class="q keep"><summary>How does an accumulating snapshot differ from the other fact table types in the way it is loaded?</summary><p>Its rows are updated. A row is inserted at the first milestone and revisited each time a later milestone is reached.</p></details>
+<p class="take">Takeaway: flatten the header into the line grain, give every date its own role, and sweep stray flags into a junk dimension.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> updating rows in place is awkward on append-oriented storage, so accumulating snapshots are often rebuilt each run from the event history or maintained with merge statements. The design is the same.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Accounting</span><span class="ed">hierarchies</span></summary>
+<div class="cb">
+<p class="why">General ledger data brings period balances, budgets and, above all, hierarchies of uneven depth.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The ledger has two natural fact tables.</b> A periodic snapshot holds the balance per account per accounting period. A transaction table holds the journal entries behind it. The snapshot serves most reporting; the journal explains the numbers.</li>
+<li><b>Do not store year-to-date as a fact.</b> A year-to-date column is valid only for one way of slicing and is easy to sum by mistake. Store the period amount and let the BI layer accumulate it.</li>
+<li><b>Budgeting is its own chain of processes.</b> Budgets, commitments and payments are separate fact tables that share dimensions. Budget is usually set at a coarser grain than actuals, for example by month and department.</li>
+<li><b>Fixed-depth hierarchies become columns.</b> When every branch has the same named levels, put one column per level in the dimension. This is the easiest structure to query and the one to prefer.</li>
+<li><b>Slightly ragged hierarchies can be padded.</b> When depth varies by a level or two, force a fixed number of levels and repeat a value where a level is missing. It is imperfect and keeps queries simple.</li>
+<li><b>Truly ragged hierarchies need a bridge table.</b> For an organisation chart of unknown depth, build a table with one row for every ancestor and descendant pair, including each node paired with itself. Joining through it rolls up any subtree in plain SQL, with no recursion.</li>
+<li><b>Consolidated fact tables put processes side by side.</b> Actual and budget amounts, brought to a common grain, can sit in one table for convenience. Build it from the atomic tables as an additional layer; do not load it instead of them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Chart of accounts</dt><dd>The organised list of ledger accounts, usually a hierarchy.</dd>
+<dt>Ragged hierarchy</dt><dd>A hierarchy whose branches have different, unpredictable depths.</dd>
+<dt>Hierarchy bridge table</dt><dd>A table listing every ancestor-descendant pair with the distance between them.</dd>
+<dt>Pathstring</dt><dd>An alternative: a text attribute encoding each node's full path from the root.</dd>
+<dt>Consolidated fact table</dt><dd>A fact table combining measures from several processes at a shared grain.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Total the spending of organisation 7 and everything beneath it, however many levels deep. The bridge holds one row per pair, for example (7,7), (7,12), (7,31), where 31 reports to 12 and 12 to 7.
+<pre>SELECT SUM(f.amount)
+FROM   gl_fact f
+JOIN   org_bridge b ON b.child_org_key = f.org_key
+WHERE  b.parent_org_key = 7;</pre>
+Each fact row matches exactly one bridge row for parent 7, so nothing is double counted. Remove the filter on a single parent and the same fact joins once per ancestor, which inflates totals. Always constrain the bridge to one parent, or group by the parent.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reaching for a bridge table when the hierarchy really has fixed levels.</li>
+<li>Querying through a bridge without constraining the parent side.</li>
+<li>Storing year-to-date balances next to period amounts in the same table.</li>
+<li>Comparing budget and actuals at mismatched grains.</li>
+</ul>
+<p class="links">Builds on: snapshots and drill across (Ch. 4). Leads to: employee hierarchies (Ch. 9), the hierarchy manager (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why avoid year-to-date facts?</summary><p>They are only correct for one period selection and users add them up across periods. Period amounts can be accumulated correctly for any range.</p></details>
+<details class="q keep"><summary>What rows does a hierarchy bridge table contain?</summary><p>One row for every ancestor-descendant pair, including each node with itself at depth zero, usually with the number of levels between them.</p></details>
+<details class="q keep"><summary>How do you model a hierarchy with fixed levels?</summary><p>As one column per level in the flattened dimension table.</p></details>
+<details class="q keep"><summary>What is a consolidated fact table and when is it safe?</summary><p>A table combining facts from different processes, such as actual and budget, at a common grain. It is safe as a derived layer on top of the separate atomic fact tables.</p></details>
+<p class="take">Takeaway: flatten hierarchies into columns when you can, and use a bridge table, carefully constrained, when you cannot.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> the chapter gives OLAP cubes a large role in financial reporting. In-memory columnar engines and semantic models now do much of that job, and recursive SQL is widely supported, though a bridge table is still easier for BI tools to use.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Customer Relationship Management</span><span class="ed">customer dimension</span></summary>
+<div class="cb">
+<p class="why">The customer dimension is usually the largest and messiest in the warehouse, and this chapter is a manual for building it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Break names and addresses into parts.</b> A single free-text name or address column cannot be matched, sorted or filtered reliably. Parse it into many specific elements, and plan for international formats.</li>
+<li><b>Dates on a dimension are role-playing outriggers.</b> First purchase date or birth date can be a key into a date dimension view, so customers can be filtered by fiscal period or season. This is one of the accepted uses of an outrigger.</li>
+<li><b>Aggregated facts can become dimension attributes.</b> Lifetime spend or a segment score is a number, but people use it to filter and group. Store it, preferably as a labelled band such as "high spender", in the dimension and keep it up to date in ETL.</li>
+<li><b>Multivalued attributes need a bridge.</b> A customer with several contacts or interests breaks the rule of one value per row. A bridge table between the dimension and a list of values handles it, at the cost of more complex queries.</li>
+<li><b>Behaviour can be modelled, not just described.</b> A study group is a table of customer keys captured by one query and reused as a filter in others. A step dimension labels each event with its position in a sequence, such as third page of a session.</li>
+<li><b>Type 2 rows give you timespans.</b> With effective and expiry dates on customer rows you can count customers in a given state on any date. Be careful with counts: several rows may belong to one customer.</li>
+<li><b>Integrating customer data is the hard part.</b> Ideally a master data management system produces one identity per customer. Failing that, conform a few common attributes across separate customer dimensions so results can at least be compared.</li>
+<li><b>Never join fact tables to each other.</b> Two processes for the same customer have different numbers of rows per customer. A direct join multiplies rows. Query each fact table on its own and merge the answers.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Behaviour study group</dt><dd>A stored set of customer keys defined by some past behaviour, used to filter later queries.</dd>
+<dt>Step dimension</dt><dd>A dimension giving each event's position within a sequence and the sequence length.</dd>
+<dt>Master data management</dt><dd>A system and process that maintains one agreed record for each customer or product.</dd>
+<dt>RFM</dt><dd>Recency, frequency and monetary value: common scores for segmenting customers.</dd>
+<dt>Multipass query</dt><dd>Several separate queries whose results are combined afterwards.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Compare orders and support calls per customer. A customer has 3 orders worth 100 each and 2 calls. Joining the order and call fact tables on customer yields 3 × 2 = 6 rows, so order value shows as 600 and calls as 6. The correct method drills across: one query sums orders by customer (300), a second counts calls by customer (2), and the two small result sets are joined on the customer label. Each fact table is aggregated at its own grain before anything is combined.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping names and addresses as single free-text columns.</li>
+<li>Joining two fact tables on customer key.</li>
+<li>Counting rows in a type 2 customer dimension as customers.</li>
+<li>Waiting for a perfect single customer view before delivering anything.</li>
+</ul>
+<p class="links">Builds on: SCDs and mini-dimensions (Ch. 5), conformed dimensions (Ch. 4). Leads to: bridges in Ch. 10, sequential behaviour in Ch. 15.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why store an aggregated fact as a dimension attribute?</summary><p>Because users want to filter and group by it. Banded values such as spending tier behave like any other descriptive attribute.</p></details>
+<details class="q keep"><summary>What is a behaviour study group?</summary><p>A simple table of the durable keys of customers who met some condition, saved so that later queries can be restricted to that cohort.</p></details>
+<details class="q keep"><summary>Why does joining two fact tables give wrong totals?</summary><p>Each fact table has a different number of rows per customer, so the join creates every combination and repeats the measures.</p></details>
+<details class="q keep"><summary>What is the fallback when one conformed customer dimension is out of reach?</summary><p>Conform a subset of attributes across the separate customer dimensions, so that drill-across reports on those attributes are possible.</p></details>
+<p class="take">Takeaway: invest in a rich, clean customer dimension, and combine customer facts by drilling across, never by joining facts.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> privacy laws such as the GDPR now shape this dimension. Type 2 history and study groups hold personal data, so deletion and retention rules must be designed in. Identity resolution has also become harder as browser tracking is restricted.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Human Resources Management</span><span class="ed">employee history</span></summary>
+<div class="cb">
+<p class="why">HR data is mostly about a dimension, the employee, changing over time, with few classic numeric events.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The employee dimension carries the history.</b> Track profile changes as type 2 rows with precise effective and expiry timestamps. Add a column for the reason for each change, so promotions, transfers and terminations can be counted.</li>
+<li><b>Profile changes can also be modelled as events.</b> A transaction fact table with one row per change is the alternative when a profile has many attributes that change often. Choose by which questions matter: state at a point in time, or the events themselves.</li>
+<li><b>Headcount comes from a periodic snapshot.</b> A monthly table with one row per employee holds additive measures such as salary paid and semi-additive ones such as a headcount of 1. It answers "how many people, at what cost, by department" without date-range logic.</li>
+<li><b>HR is many processes, not one.</b> Recruiting, hiring, benefits, payroll, reviews and training each get a row in the bus matrix and a fact table of their own.</li>
+<li><b>The reporting line is a ragged hierarchy.</b> A manager key on the employee row is a self-reference that plain SQL handles badly for whole subtrees. The bridge table from Chapter 7 solves it; type 2 changes on employees make keeping it current more work.</li>
+<li><b>Skills are multivalued.</b> An employee has many skills. Use a bridge to a skill dimension, or, for simple searching, one delimited text column of keywords.</li>
+<li><b>Survey answers fit a one-row-per-answer table.</b> One row per respondent per question, with a question dimension, copes with questionnaires that change. Free-text comments go in their own dimension, not in the fact table.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Change reason</dt><dd>An attribute on a type 2 row saying why that version was created.</dd>
+<dt>Headcount snapshot</dt><dd>A periodic fact table with one row per employee per period.</dd>
+<dt>Recursive relationship</dt><dd>A table that refers to itself, as an employee refers to a manager who is also an employee.</dd>
+<dt>Packaged analytics</dt><dd>Vendor-built data models and reports for a standard business function.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">How many employees did department D40 have on 15 March? With type 2 rows carrying effective and expiry dates, select the rows valid on that day.
+<pre>SELECT COUNT(*) FROM employee_dim
+WHERE  department = 'D40'
+  AND  employment_status = 'Active'
+  AND  DATE '2013-03-15'
+       BETWEEN row_effective_date AND row_expiration_date;</pre>
+Exactly one row per employee is valid on any date, so the count is right. For a trend across 36 months, the monthly headcount snapshot is simpler and faster than running this 36 times.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Overlapping or gapped effective dates, so an employee has two valid rows or none on some day.</li>
+<li>Deriving headcount trends from the dimension every time instead of building a snapshot.</li>
+<li>Putting comment text directly in a fact table.</li>
+<li>Treating a vendor's packaged model as the warehouse without conforming it to your own dimensions.</li>
+</ul>
+<p class="links">Builds on: type 2 (Ch. 5), snapshots (Ch. 4), hierarchy bridge (Ch. 7), multivalued bridge (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two designs can record employee profile changes?</summary><p>Type 2 rows in the employee dimension, or a transaction fact table with one row per change event.</p></details>
+<details class="q keep"><summary>What is the grain of the headcount snapshot?</summary><p>One row per employee per period, usually a month.</p></details>
+<details class="q keep"><summary>Why is a manager key on the employee row not enough for analysis?</summary><p>It gives only the direct manager. Rolling up everyone beneath a senior manager needs recursion or a bridge table of all ancestor-descendant pairs.</p></details>
+<details class="q keep"><summary>Name two ways to store an employee's skills.</summary><p>A bridge table between employee and a skill dimension, or a single delimited keyword column searched with pattern matching.</p></details>
+<p class="take">Takeaway: when the interesting thing is a changing entity, put careful timespans on the dimension and add a periodic snapshot for trends.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> text analysis of survey comments has become far more capable, so comment text is worth keeping accessible. HR data also sits under stricter privacy rules, which affects who may see row-level history.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Financial Services</span><span class="ed">bridges, subtypes</span></summary>
+<div class="cb">
+<p class="why">A retail bank has accounts owned by several people and products with little in common, which forces multivalued and heterogeneous designs.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Too few dimensions is also a design fault.</b> A bank could hang everything off one giant account dimension. Split out product, branch, household and status as separate dimensions when they are analysed independently, change independently, or are large.</li>
+<li><b>Household is a dimension the source does not have.</b> The bank wants to see all accounts of a family together. Households are derived by matching names and addresses, and they change as people move, so the grouping is maintained in ETL.</li>
+<li><b>Mini-dimensions carry volatile customer bands.</b> Income band, credit band and similar attributes go in a small table keyed from the monthly snapshot. Adding the current mini-dimension key to the account dimension as well gives the type 5 pattern.</li>
+<li><b>An account with several holders needs a bridge.</b> The snapshot row is per account, but an account can have several customers and a customer several accounts. A bridge table lists the customers of each account.</li>
+<li><b>Weighting factors keep totals correct.</b> Each bridge row carries a share, and the shares for one account sum to 1. Multiply balances by the share and customer-level totals add up to the true bank total. Leave it out and you get a deliberate "impact" report that overcounts.</li>
+<li><b>Band values at query time.</b> Balance ranges for reports change with the question. Keep a small band definition table and join facts to it with a range condition, so new bandings need no reload.</li>
+<li><b>Different product types get a supertype and subtypes.</b> A core fact table and dimension hold what all products share, so the whole portfolio can be analysed together. Each product line adds its own table with its special facts and attributes.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Multivalued dimension</dt><dd>A dimension with several values for one fact row, such as the holders of an account.</dd>
+<dt>Bridge table</dt><dd>A table resolving a many-to-many link between a fact or dimension and another dimension.</dd>
+<dt>Weighting factor</dt><dd>The fraction of a fact assigned to each member of a group, summing to 1.</dd>
+<dt>Supertype / subtype</dt><dd>Shared core tables / product-specific tables. Older texts say core and custom.</dd>
+<dt>Hot swappable dimension</dt><dd>One of several interchangeable versions of a dimension attached to the same fact table at query time.</dd>
+<dt>Value band</dt><dd>A named numeric range used to group facts.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Account 55 has a balance of 1,000 and two holders, Ana and Raj. The bridge has two rows for account 55, each with weight 0.5.
+<pre>Report by customer, weighted:    Ana 500   Raj 500   total 1,000
+Report by customer, unweighted:  Ana 1,000 Raj 1,000 total 2,000</pre>
+The weighted report is correctly allocated and reconciles to the ledger. The unweighted one answers a different question: how much money is each customer associated with. Both are valid if labelled. Trouble starts when the second is presented as the first.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Joining through a bridge and summing without weights or a warning.</li>
+<li>Picking a "primary" holder and silently ignoring the others.</li>
+<li>One fact table with hundreds of mostly empty product-specific columns.</li>
+<li>Hard-coding balance bands into the ETL.</li>
+</ul>
+<p class="links">Builds on: mini-dimensions (Ch. 5), snapshots (Ch. 4). Leads to: diagnoses in Ch. 14, insurance products in Ch. 16.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the weighting factor in a bridge table do?</summary><p>It splits each fact among the group members so that the pieces sum back to the original total.</p></details>
+<details class="q keep"><summary>Why split volatile bands into a mini-dimension?</summary><p>So frequent changes do not add rows to a very large customer or account dimension. The fact row records which band combination applied at the time.</p></details>
+<details class="q keep"><summary>How do supertype and subtype tables divide the work?</summary><p>The supertype holds facts and attributes common to all products for cross-product analysis. Each subtype adds the facts and attributes of one product line.</p></details>
+<details class="q keep"><summary>How do you support balance bands that keep changing?</summary><p>Store band definitions in a small table and join facts to it on a range condition at query time.</p></details>
+<p class="take">Takeaway: when one row has many owners, use a bridge with weights, and label any unweighted total for what it is.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> many warehouses now have array and nested column types, which can hold a list of holders on the row. They make storage simpler. The double-counting question is unchanged, so the weighting idea still applies.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Telecommunications</span><span class="ed">design review</span></summary>
+<div class="cb">
+<p class="why">Changes the format: instead of building a model, it hands you a flawed draft and teaches you how to review it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A review needs a checklist.</b> The chapter gives one. Does the design serve a business process? Is the grain stated and atomic? Is there one grain per fact table? Are the dimensions flat, descriptive and conformed?</li>
+<li><b>Check the grain first.</b> The draft billing schema mixes levels and is summarised. Most other faults in a design follow from this one, so fix it before debating anything else.</li>
+<li><b>Look for dates without a date dimension.</b> Raw date columns, or dates buried inside other dimensions, mean users must write date logic themselves. Replace them with role-playing date keys.</li>
+<li><b>Look for missing degenerate dimensions.</b> Operational identifiers such as the bill number should stay on the fact row. They tie rows together and link back to the source for audits.</li>
+<li><b>Look for codes without descriptions.</b> A dimension full of abbreviations is not finished. Every code needs a readable description beside it, and operational keys should be replaced by surrogate keys.</li>
+<li><b>Review existing structures with tact.</b> Someone built the draft under constraints. Record every issue, rank them by business cost, and remember that fixing a schema in use means migrating data and reports.</li>
+<li><b>Be wary of one abstract location dimension.</b> Customer address, service address and switch location are all places. Merging them into one generic table makes each harder to understand and loads badly. Keep location attributes inside the dimension they describe.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design review</dt><dd>A structured check of a draft model against dimensional modeling principles.</dd>
+<dt>Decode</dt><dd>The readable description that goes with an operational code.</dd>
+<dt>Abstract generic dimension</dt><dd>A single dimension standing for many kinds of thing, such as all locations or all parties.</dd>
+<dt>Remodeling</dt><dd>Changing an existing warehouse schema while preserving its data and users.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A draft billing fact has one row per customer per month, with a text bill date, a rate plan code, and totals for calls and data. Review notes: (1) grain is summarised; go to one row per service line per bill. (2) The bill date becomes a date dimension key. (3) Rate plan code becomes a rate plan dimension with descriptions. (4) Add the bill number as a degenerate dimension. (5) Customer, service line and sales channel join through surrogate keys and conform to the dimensions other processes use. The numbers on the monthly report do not change. The questions that can be asked multiply.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reviewing against personal taste instead of an agreed checklist.</li>
+<li>Arguing over naming while a mixed grain goes unnoticed.</li>
+<li>Ordering a redesign without costing the migration of existing reports.</li>
+</ul>
+<p class="links">Builds on: everything in Ch. 3 to 6. See also: the list of mistakes in Ch. 16 and the design process in Ch. 18.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the first thing to check in a design review?</summary><p>That each fact table has one clearly stated grain, preferably atomic.</p></details>
+<details class="q keep"><summary>Name four typical flaws a review should look for.</summary><p>Any four of: summarised or mixed grain, dates without a date dimension, missing degenerate dimensions, operational keys as join keys, codes without descriptions, snowflaked dimensions, non-conformed dimensions.</p></details>
+<details class="q keep"><summary>Why keep the bill number in the fact table?</summary><p>It groups the rows of one bill and provides a link back to the source system, even though it has no descriptive attributes.</p></details>
+<details class="q keep"><summary>What is the argument against one generic location dimension?</summary><p>Different kinds of location have different attributes and meanings. Combining them makes the table larger, vaguer and harder to query than keeping location attributes in each owning dimension.</p></details>
+<p class="take">Takeaway: review designs against a fixed checklist, grain first.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> models are now usually defined in version-controlled code, so this checklist fits naturally into code review, and parts of it (keys, nulls, uniqueness) can be automated as tests.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Transportation</span><span class="ed">multiple grains</span></summary>
+<div class="cb">
+<p class="why">Airline journeys show how one activity can be measured at several grains, and how to treat dates and times across the world.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One activity, several valid grains.</b> A journey can be measured per flight leg, per segment (one flight number), per trip (origin to true destination) or per itinerary. Each grain answers different questions, so each may deserve its own fact table.</li>
+<li><b>Never mix those grains in one table.</b> Facts such as fare belong to one level and do not divide naturally to another. Separate tables per grain keep every fact additive within its table.</li>
+<li><b>Carry the trip context on the segment row.</b> A segment from Chicago to Denver means something different as part of a trip to Los Angeles. Add trip origin and trip destination as extra role-playing airport keys.</li>
+<li><b>Combine correlated dimensions.</b> Class booked and class flown are closely related. A single small dimension of the combinations lets users ask about upgrades directly. Keep dimensions separate when they are only loosely related, or the combined table explodes.</li>
+<li><b>Date and time of day are separate.</b> A dimension with a row per minute of every day for years is huge. Keep the date as a dimension key and the time of day as a plain timestamp, or as a small separate time-of-day dimension if named periods matter.</li>
+<li><b>Store both local and standard time.</b> Events across time zones need the local time, for "morning departures", and a universal time, for ordering and durations. Store both as keys; do not make every query compute offsets.</li>
+<li><b>Country calendars hang off the date dimension.</b> Holidays and seasons differ by country. A supplementary calendar table keyed by date and country holds them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Leg / segment / trip</dt><dd>One take-off and landing / one flight number on a ticket / the whole journey from origin to destination.</dd>
+<dt>Correlated dimensions</dt><dd>Dimensions whose values usually occur together in a limited set of combinations.</dd>
+<dt>Time-of-day dimension</dt><dd>A small dimension with one row per minute or hour, independent of date.</dd>
+<dt>Localization</dt><dd>Adapting dates, currencies, languages and formats for different countries.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A passenger flies San Francisco to Minneapolis to New York on one ticket for 400. At segment grain there are two rows. Segment facts such as miles flown belong there. The 400 fare is a trip-level fact: placing 400 on both rows doubles revenue, and splitting it needs an allocation rule. With origin and destination keys on each segment row (San Francisco and New York on both), analysts can study true market demand from segment data, while a separate trip-grain table holds the fare as one clean row.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Putting trip-level and segment-level facts in the same table.</li>
+<li>Building one combined date-and-time dimension at minute level.</li>
+<li>Storing only local time, so durations across zones cannot be calculated.</li>
+<li>Combining dimensions that are barely correlated into one large table.</li>
+</ul>
+<p class="links">Builds on: role-playing and allocation (Ch. 6), grain (Ch. 3). Related: junk dimensions (Ch. 6), date dimension (Ch. 3).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why might one process need several fact tables?</summary><p>Because it can be measured at several natural grains, and facts valid at one grain are not additive at another.</p></details>
+<details class="q keep"><summary>When should two dimensions be combined into one?</summary><p>When they are strongly correlated, the number of real combinations is small, and users want to analyse the combination itself.</p></details>
+<details class="q keep"><summary>How should time of day be modelled?</summary><p>Separately from the date: as a timestamp fact or a small time-of-day dimension, not as part of the date dimension.</p></details>
+<details class="q keep"><summary>How do you handle events across time zones?</summary><p>Store both the local date and time and a standard (universal) date and time on the fact row.</p></details>
+<p class="take">Takeaway: one grain per fact table, even when that means several tables for one process.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> warehouses now have time-zone-aware timestamp types that make conversion easy. Storing both local and universal values is still worthwhile, because filters on local time are so common.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">Education</span><span class="ed">pipelines, factless facts</span></summary>
+<div class="cb">
+<p class="why">University data returns to two fact table shapes in depth: accumulating snapshots and factless fact tables.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Admissions is a pipeline.</b> An applicant moves from enquiry to application, offer, acceptance and enrolment. An accumulating snapshot with one row per applicant and one date key per milestone shows where everyone stands.</li>
+<li><b>Unreached milestones point to a placeholder date.</b> Dates not yet known use a "to be determined" row in the date dimension, not a null. Joins keep working and reports can label the state.</li>
+<li><b>Add counters and lags as facts.</b> A 0 or 1 column per milestone makes funnel totals a simple sum. Stored day counts between milestones make cycle times easy to average.</li>
+<li><b>Accumulating snapshots suit short, fixed processes.</b> They work when the milestones are known in advance and each instance has a clear end. Open-ended or looping processes fit transaction tables better.</li>
+<li><b>Some events have nothing to measure.</b> A student registering for a course is a fact with no number attached. The fact table is just keys: term, student, course, instructor. Counting rows gives the answers.</li>
+<li><b>Coverage tables record what could have happened.</b> To find students who missed a class, you need a table of who was expected. Subtract actual attendance from it. Events that did not occur can only be found against a record of what was possible.</li>
+<li><b>Or record the non-event explicitly.</b> For attendance it can be simpler to store one row per enrolled student per class with an attended flag of 1 or 0, when the volume is manageable.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Milestone</dt><dd>A fixed, named step in a pipeline, each with its own date key.</dd>
+<dt>Funnel</dt><dd>The shrinking count of instances reaching each successive milestone.</dd>
+<dt>Event table</dt><dd>A factless fact table recording that something happened.</dd>
+<dt>Coverage table</dt><dd>A factless fact table recording what was eligible, offered or expected.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An applicant row in the admissions snapshot, part way through:
+<pre>applicant  applied     offered     accepted  enrolled  n_offered  n_enrolled  days_to_offer
+A-2291     2013-01-10  2013-02-20  TBD       TBD       1          0           41</pre>
+When the applicant accepts, the ETL finds this row and updates the accepted date key and its counter. The funnel report is then a single pass: sum the counters, grouped by programme. Average <code>days_to_offer</code> gives the turnaround. Neither needs date arithmetic at query time.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using nulls for milestone dates not yet reached.</li>
+<li>Forcing a process with repeating or optional steps into an accumulating snapshot.</li>
+<li>Building an accumulating snapshot and expecting it to show how a row looked last month. It holds only the latest state.</li>
+<li>Trying to find non-events from the event table alone.</li>
+</ul>
+<p class="links">Builds on: accumulating snapshots (Ch. 4, 6), factless tables (Ch. 3). Leads to: claims pipelines (Ch. 14, 16).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the grain of the admissions accumulating snapshot?</summary><p>One row per applicant (per application), updated as each milestone is reached.</p></details>
+<details class="q keep"><summary>How are future milestone dates represented?</summary><p>By a foreign key to a special date dimension row meaning unknown or to be determined.</p></details>
+<details class="q keep"><summary>What is a factless fact table?</summary><p>A fact table containing only dimension keys. It records an event or a condition, and is analysed by counting rows.</p></details>
+<details class="q keep"><summary>How do you find what did not happen?</summary><p>Compare a coverage table of everything that was possible or expected with the table of what actually happened, and take the difference.</p></details>
+<p class="take">Takeaway: fixed pipelines get an accumulating snapshot; events without numbers still get a fact table.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> product and marketing teams usually keep funnels as raw event streams and pivot them at query time. An accumulating snapshot built from those events is still the easier table to hand to a BI tool.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Healthcare</span><span class="ed">multivalued, late data</span></summary>
+<div class="cb">
+<p class="why">Healthcare data is the stress test: several diagnoses per treatment, sparse measurements and facts that arrive or change long afterwards.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Billing is a value chain with a long tail.</b> A treatment generates charges, claims to payers, and payments that arrive weeks or months later. The claim line is often modelled as an accumulating snapshot that follows it from treatment to final payment.</li>
+<li><b>Many roles, few physical dimensions.</b> A billing line involves several dates and several organisations and clinicians (treating, referring, responsible). Role-playing keeps this to one date, one provider and one organisation dimension.</li>
+<li><b>Diagnoses are multivalued.</b> A patient commonly has several diagnoses at once. A diagnosis group bridge links each fact row to its set of diagnoses. Weighting is rarely sensible here, so reports through the bridge are impact reports.</li>
+<li><b>Sparse clinical results suit a measure type dimension.</b> Thousands of possible lab tests cannot be columns. Use one row per result with a dimension naming the test. This is the "facts as rows" pattern the book otherwise warns against, justified because the set of measures is huge and sparse.</li>
+<li><b>Free text and images stay outside the fact row.</b> Clinical notes go in a comment dimension. Images are stored elsewhere and referenced.</li>
+<li><b>Facts arrive late.</b> A charge for last month turns up today. To load it correctly you must find the dimension rows that were in force on the event date, not the current ones. This is why type 2 rows carry effective dates.</li>
+<li><b>Dimension context arrives late too.</b> If a fact arrives before its patient or provider record, insert a placeholder dimension row with a real surrogate key and fill it in later. If an old attribute value is corrected retroactively, a type 2 row must be inserted into the past and affected fact keys repointed.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Diagnosis group</dt><dd>A key standing for one distinct set of diagnoses, resolved through a bridge.</dd>
+<dt>Measure type dimension</dt><dd>A dimension naming which measurement a generic fact value represents.</dd>
+<dt>Late arriving fact</dt><dd>A fact loaded well after the event it describes.</dd>
+<dt>Late arriving dimension</dt><dd>Dimension context that reaches the warehouse after facts that refer to it.</dd>
+<dt>Impact report</dt><dd>A report through an unweighted bridge, where totals intentionally overlap.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A charge dated 3 March arrives on 20 April. The patient moved from plan A to plan B on 1 April, so the patient dimension has two type 2 rows. A naive load attaches the current row (plan B) and March revenue shifts to the wrong plan. The correct lookup uses the event date:
+<pre>SELECT patient_key FROM patient_dim
+WHERE  patient_id = 'P-88213'
+  AND  DATE '2013-03-03'
+       BETWEEN row_effective_date AND row_expiration_date;</pre>
+This returns the plan A row. Every surrogate key lookup for a late fact must be done this way.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Always looking up the current dimension row, whatever the event date.</li>
+<li>Rejecting or holding back facts whose dimension record has not arrived.</li>
+<li>Summing costs through the diagnosis bridge and presenting the result as total cost.</li>
+<li>Using a measure type design for a small, fixed set of measures that are analysed together.</li>
+</ul>
+<p class="links">Builds on: bridges (Ch. 10), accumulating snapshots (Ch. 13), type 2 (Ch. 5), supertypes (Ch. 10). Implemented by: the late arriving data handler (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How are several diagnoses attached to one fact row?</summary><p>The fact row holds a diagnosis group key. A bridge table lists the individual diagnoses in each group.</p></details>
+<details class="q keep"><summary>When is one row per measurement with a measure type dimension appropriate?</summary><p>When the possible measures are very numerous and each event has only a few of them, as with lab results.</p></details>
+<details class="q keep"><summary>How do you assign dimension keys to a late arriving fact?</summary><p>Look up the type 2 row whose effective date range contains the event date.</p></details>
+<details class="q keep"><summary>What do you do when a fact refers to a dimension member not yet loaded?</summary><p>Create a placeholder row with a new surrogate key and the natural key, load the fact against it, and update the row when the details arrive.</p></details>
+<p class="take">Takeaway: plan for data that is late and corrected, and always resolve keys as of the event date.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> the United States moved from ICD-9 to ICD-10 diagnosis codes in 2015, a reminder that code sets themselves change and diagnosis dimensions must cope. The chapter's billing detail is US-centred; the patterns carry over elsewhere.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-15" open>
+<summary><span class="n">15</span><span class="t">Electronic Commerce</span><span class="ed">clickstream</span></summary>
+<div class="cb">
+<p class="why">Web behaviour data is enormous, messy and anonymous, and still has to plug into the same warehouse as orders and customers.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Clickstream is a difficult source.</b> Logs are stateless hits. Working out who the visitor is, where they came from, and which hits form one visit takes substantial processing before any modelling.</li>
+<li><b>Identity is uncertain.</b> The same person appears under different cookies and devices, and one device may serve several people. The warehouse has to accept an imperfect visitor identity and link it to a known customer when a login or purchase allows.</li>
+<li><b>Clickstream has its own dimensions.</b> Page describes the type and content of each page. Event describes what happened on it. Session classifies the visit as a whole. Referral says how the visitor arrived.</li>
+<li><b>Model at two grains.</b> A session fact table has one row per visit with duration, pages viewed and outcome. A page event fact table has one row per page view. Sessions serve most analysis at far lower volume. Page events serve path analysis.</li>
+<li><b>A step dimension locates each page in the visit.</b> It gives each event its position from the start and its distance from the end, so you can ask what people see just before they buy or leave.</li>
+<li><b>Aggregates are essential at this volume.</b> Summary tables by day, page group and referral type answer the common questions without touching billions of rows.</li>
+<li><b>The web is one more row in the bus matrix.</b> Using conformed date, product and customer dimensions lets clickstream sit beside orders and shipments, which is what allows profitability to be compared across web and other channels.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Clickstream</dt><dd>The record of every page request and action by visitors to a site.</dd>
+<dt>Session</dt><dd>One continuous visit by one visitor, reconstructed from individual hits.</dd>
+<dt>Referral</dt><dd>The source that sent the visitor: a search, an advert, a link, an email.</dd>
+<dt>Page dimension</dt><dd>A description of page types and content, not one row per raw URL.</dd>
+<dt>Sessionization</dt><dd>The processing that groups hits into sessions.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Marketing asks which arrival sources lead to purchases. Use the session fact table: one row per visit, with keys for date, visitor or customer, entry page, referral and session type, and facts for seconds on site, pages viewed and order amount. Group by referral type and sum order amount and count sessions. The page event table is not needed. If the follow-up is "what do buyers look at immediately before checkout", go to the page event table and filter the step dimension for steps close to the end of sessions that ended in an order.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Loading raw hits and leaving sessionization to analysts.</li>
+<li>Making the page dimension one row per URL, with every query string a new member.</li>
+<li>Keeping web analytics in a separate tool with its own product and customer definitions.</li>
+<li>Trusting visitor counts as counts of people.</li>
+</ul>
+<p class="links">Builds on: step dimension and identity (Ch. 8), aggregates (Ch. 2), bus matrix (Ch. 4). Leads to: big data (Ch. 21).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is clickstream harder than transactional sources?</summary><p>Hits are stateless and anonymous. Visitor identity, session boundaries and origin must all be inferred, and the volume is very large.</p></details>
+<details class="q keep"><summary>Name the two grains of clickstream fact table.</summary><p>One row per session, and one row per page event within a session.</p></details>
+<details class="q keep"><summary>What does the step dimension let you ask?</summary><p>Questions about sequence: what happens at a given position in a visit, or just before a purchase or exit.</p></details>
+<details class="q keep"><summary>How does clickstream join the rest of the warehouse?</summary><p>By using the same conformed dimensions (date, customer, product) and taking its place as a process in the bus matrix.</p></details>
+<p class="take">Takeaway: sessionize in ETL, model at session and page grain, and conform to the enterprise dimensions.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> web analytics moved from page views in server logs to event streams from tagged pages and apps, and the analytics product the chapter discusses was replaced by an event-based version in 2023. Cookie restrictions and consent rules have made identity weaker. The session and event grains still hold.</p>
+<button class="rev" type="button" data-ch="ch-15">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-16" open>
+<summary><span class="n">16</span><span class="t">Insurance</span><span class="ed">capstone, ten mistakes</span></summary>
+<div class="cb">
+<p class="why">A capstone that reuses nearly every pattern in one business, then ends with the ten mistakes that sink dimensional models.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Start with the bus matrix.</b> An insurer's main processes are policy transactions, premium collection and claims. Laying them against policyholder, policy, coverage, covered item, agent and date shows the shared dimensions before any table is designed.</li>
+<li><b>Policy transactions are a transaction fact table.</b> One row per change to a policy (create, alter, cancel), with several role-playing dates, type 2 policyholders, mini-dimensions for volatile attributes and the policy number as a degenerate dimension.</li>
+<li><b>Premiums need a periodic snapshot.</b> Transactions cannot easily say how much premium was in force or earned in a month. A monthly snapshot per policy and coverage can, and it conforms to the same dimensions.</li>
+<li><b>Claims use all three fact table types.</b> Claim transactions record each payment or reserve change. A claim accumulating snapshot tracks each claim from report to closure. A periodic snapshot is the option for long-running claims.</li>
+<li><b>Different lines of business are supertype and subtype.</b> Car, home and life policies share core facts and each has its own attributes. The pattern is the one from banking.</li>
+<li><b>Events without numbers still matter.</b> An accident involves parties, vehicles and roles. A factless fact table records who was involved in what.</li>
+<li><b>Ten mistakes to avoid.</b> In rising order of harm, as the book ranks them: text in the fact table; skimping on descriptive attributes to save space; splitting hierarchy levels into separate dimensions; ignoring dimension change; trying to solve every performance problem with hardware; joining on operational keys; failing to declare and keep to a grain; designing from one report; expecting users to query normalised atomic data; and failing to conform facts and dimensions.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Coverage</dt><dd>One kind of protection within a policy, such as collision or theft.</dd>
+<dt>Covered item</dt><dd>The thing insured, such as a vehicle or house.</dd>
+<dt>Earned premium</dt><dd>The share of premium that belongs to the period already elapsed.</dd>
+<dt>Detailed implementation bus matrix</dt><dd>A bus matrix expanded to list each fact table, its grain and its facts.</dd>
+<dt>Timespan accumulating snapshot</dt><dd>An accumulating snapshot that keeps a dated version of the row for each change of state.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Which fact table answers which insurance question?
+<pre>How many policies were altered last week?        policy transactions
+What premium did we earn in March, by product?   premium monthly snapshot
+What did we pay out on claim 77 and when?        claim transactions
+How long do claims take from report to payment?  claim accumulating snapshot
+What is our loss ratio by agent, by month?       drill across premium and
+                                                 claim snapshots</pre>
+The last one works only because agent and month are conformed across both tables. That is the bus architecture paying off.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Expecting one fact table to serve transactions, balances and durations.</li>
+<li>Modelling each line of business as an unconnected schema.</li>
+<li>Treating the ten mistakes as trivia. The top three (non-conformance, exposing normalised data, report-driven design) account for most failed warehouses.</li>
+</ul>
+<p class="links">Builds on: all earlier case studies, especially Ch. 4, 5, 6, 10 and 13. Compare: the review checklist in Ch. 11.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does an insurer need a premium snapshot as well as policy transactions?</summary><p>Transactions show changes. Premium in force and earned premium are period measures that are far easier to report from one row per policy coverage per month.</p></details>
+<details class="q keep"><summary>Which fact table type measures claim handling time?</summary><p>The claim accumulating snapshot, with a date per milestone and lag facts between them.</p></details>
+<details class="q keep"><summary>What is the worst mistake on the book's list?</summary><p>Failing to conform facts and dimensions, which leaves separate fact tables that cannot be combined.</p></details>
+<details class="q keep"><summary>Name three more mistakes from the list.</summary><p>Any three of: text in fact tables, too few descriptive attributes, splitting hierarchies across dimensions, ignoring dimension change, relying on hardware for performance, operational join keys, undeclared grain, designing from a report, exposing normalised data.</p></details>
+<p class="take">Takeaway: a real business needs several fact tables of different types, and they work together only through conformed dimensions.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> very little. The list of mistakes reads the same today, and "expecting users to query normalised data" now has a modern form: pointing a BI tool or an AI assistant at raw source tables.</p>
+<button class="rev" type="button" data-ch="ch-16">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-17" open>
+<summary><span class="n">17</span><span class="t">Kimball DW/BI Lifecycle Overview</span><span class="ed">project lifecycle</span></summary>
+<div class="cb">
+<p class="why">Steps back from modelling to show the whole project, so you know where design sits and what else must go right.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The lifecycle is a roadmap of dependent tasks.</b> It starts with planning and requirements, splits into three parallel tracks, and comes back together for deployment. It is meant to be repeated for each new business process, not run once.</li>
+<li><b>Check readiness before starting.</b> The strongest predictor of success is a committed business sponsor with a real need. Without one, postpone. Scope each iteration around one business process, which is one row of the bus matrix.</li>
+<li><b>Requirements come from the business.</b> Interview managers and analysts about their decisions and goals, not about which columns they want. Ask the source system experts separately what the data can support. Then rank the candidate processes by business value and feasibility.</li>
+<li><b>The technology track chooses the platform.</b> Design the technical architecture from the requirements, then select products. Choosing tools first lets a vendor's feature list define the project.</li>
+<li><b>The data track builds the content.</b> Dimensional modelling, then physical design (indexes, partitions, aggregates), then ETL design and development. ETL takes the largest share of the time.</li>
+<li><b>The BI application track delivers the value.</b> Specify and build a starter set of standard reports and analytic applications. Most users will not write queries. For them, the BI application is the warehouse.</li>
+<li><b>Deployment and growth are planned work.</b> Release only when data, applications, training and support are all ready. Success then creates demand, which feeds the next iteration and needs ongoing programme management.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Kimball Lifecycle</dt><dd>The method's end-to-end sequence of project tasks.</dd>
+<dt>Business sponsor</dt><dd>A senior business person who owns the need and champions the project.</dd>
+<dt>Prioritization grid</dt><dd>A chart placing candidate processes by business impact and feasibility.</dd>
+<dt>Program / project</dt><dd>The ongoing coordination of all iterations / one iteration delivering one process.</dd>
+<dt>BI application</dt><dd>A report, dashboard or analytic tool delivered to business users.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">After interviews, a retailer has four candidate processes. Each is placed on a two-by-two grid.
+<pre>                 feasible now        hard to source
+high impact      orders  (do first)  customer profitability
+low impact       returns             web sessions</pre>
+Orders goes first: valuable, with clean data. Customer profitability matters most to executives, but it needs cost allocations and several processes that do not exist yet, so it becomes the stated goal that later iterations build toward. Business and IT make this ranking together in one meeting, so the priorities are owned by both.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Starting without a business sponsor because the technology is ready.</li>
+<li>Gathering requirements by asking users to list the reports they want.</li>
+<li>Scoping the first release as "all enterprise data".</li>
+<li>Leaving BI applications, training and support until the data is loaded.</li>
+</ul>
+<p class="links">Leads to: the modelling tasks in Ch. 18, the ETL tasks in Ch. 19 and 20. Builds on: the bus matrix (Ch. 4).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three parallel tracks of the lifecycle?</summary><p>Technology (architecture and product selection), data (dimensional model, physical design, ETL) and BI applications (specification and development).</p></details>
+<details class="q keep"><summary>What is the most important readiness factor?</summary><p>A strong, committed business sponsor with a compelling need.</p></details>
+<details class="q keep"><summary>How should the scope of one iteration be set?</summary><p>Around a single business process, chosen by ranking candidates on business impact and feasibility.</p></details>
+<details class="q keep"><summary>Why are BI applications a track of their own?</summary><p>Most users consume the warehouse through prepared reports and applications, so these decide whether the data is used.</p></details>
+<p class="take">Takeaway: let business need set the order of work, and deliver one process at a time.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> cloud services cut product selection and installation from months to days, and teams iterate in shorter cycles. Sponsorship, requirements and prioritisation have not become any easier. This chapter is a summary; the authors' Lifecycle Toolkit book has the full treatment.</p>
+<button class="rev" type="button" data-ch="ch-17">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-18" open>
+<summary><span class="n">18</span><span class="t">Dimensional Modeling Process and Tasks</span><span class="ed">design workshops</span></summary>
+<div class="cb">
+<p class="why">Describes how a modelling effort is actually run: who takes part, what gets produced and in what order.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Modelling is a group activity.</b> A modeller leads, but business experts, data stewards and source system experts must be in the sessions. They know what the data means and where it lies. A model drawn alone and handed over is usually wrong and unowned.</li>
+<li><b>Prepare before the first session.</b> Reread the requirements, set naming conventions, choose a modelling tool, and book the people and the room. Arguing over names in every session wastes the group's time.</li>
+<li><b>Profile the data early and keep profiling.</b> Look at real source data for nulls, duplicates, odd values and broken relationships. Profiling tells you whether the design can be populated, before the ETL team finds out the hard way.</li>
+<li><b>Start with a high-level picture.</b> Draw the fact table as a named grain in the middle with its dimensions around it, often called a bubble chart. Agree this with the business before any column detail.</li>
+<li><b>Then work table by table.</b> For each dimension and fact table, list every attribute with its definition, source, sample values and change handling. Keep a log of open issues and assign each one to a person.</li>
+<li><b>Expect several passes.</b> The first draft exposes questions, the answers change the design, and so on. This is normal and is the purpose of the sessions.</li>
+<li><b>Review with widening audiences.</b> Check first with IT colleagues who know the sources, then with core business users, then with the wider community. Finish with documentation the ETL and BI teams can build from.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Data steward</dt><dd>A business person responsible for the definitions and quality of some data.</dd>
+<dt>Data profiling</dt><dd>Systematic examination of source data content and structure.</dd>
+<dt>Bubble chart</dt><dd>A simple diagram of one fact table and its dimensions, without columns.</dd>
+<dt>Issues list</dt><dd>A running log of open questions, each with an owner.</dd>
+<dt>Source-to-target map</dt><dd>A document tying each warehouse column to its source and transformation.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A two-week modelling effort for the orders process. <b>Days 1 to 2:</b> the modeller reviews requirements and profiles the order tables, finding that 4% of lines have no product code. <b>Day 3:</b> a workshop agrees the bubble chart: order line grain, with dimensions date (two roles), customer, product, sales rep and promotion. <b>Days 4 to 8:</b> detailed sessions define attributes. The missing product codes are logged as an issue; the product steward rules that they map to an "unknown product" row. <b>Day 9:</b> review with source system staff, who point out that order status is updated in place. <b>Day 10:</b> review with business users and sign-off. The profiling finding and the status comment would both have become production defects if found later.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Designing in isolation and presenting a finished model for approval.</li>
+<li>Designing from documentation without looking at actual data.</li>
+<li>Letting open issues live in people's memories instead of a list with owners.</li>
+<li>Skipping the business review because the model "is technical".</li>
+</ul>
+<p class="links">Builds on: the four-step process (Ch. 3), the lifecycle (Ch. 17). Leads to: ETL design (Ch. 20). See also: the review checklist (Ch. 11).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Who should take part in dimensional modelling sessions?</summary><p>The modeller, business subject matter experts, data stewards and source system experts, with ETL and BI staff involved as the design firms up.</p></details>
+<details class="q keep"><summary>Why profile data during modelling?</summary><p>To confirm the source can populate the design and to find quality problems while they are still cheap to design around.</p></details>
+<details class="q keep"><summary>What is agreed in the high-level model?</summary><p>The business process, the grain of the fact table and the list of dimensions around it.</p></details>
+<details class="q keep"><summary>In what order are reviews held?</summary><p>First with the IT and source system team, then core business users, then the broader business community.</p></details>
+<p class="take">Takeaway: design the model in workshops with the business, with real data in front of you.</p>
+<p class="dated"><b>Changed in practice since 2013:</b> models are commonly written as version-controlled transformation code with tests and generated documentation, so sign-off often happens in pull requests. The workshop with business experts remains the part tools cannot replace.</p>
+<button class="rev" type="button" data-ch="ch-18">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-19" open>
+<summary><span class="n">19</span><span class="t">ETL Subsystems and Techniques</span><span class="ed">34 subsystems</span></summary>
+<div class="cb">
+<p class="why">Breaks the back room into 34 named subsystems, so the ETL system can be planned as a checklist instead of discovered by accident.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Gather the constraints first.</b> Before architecture, list the business needs, compliance rules, data quality, security, integration and latency requirements, archiving needs, the BI tools to be fed and the skills available. These decide the design more than any tool does.</li>
+<li><b>Extracting is three subsystems.</b> Profile the sources. Capture only what changed since the last run, through audit columns, log reading or comparison. Then pull the data out and move it into the ETL environment.</li>
+<li><b>Cleaning is driven by quality screens.</b> A screen is a test applied to the data stream: column checks, structure checks and business rule checks. Each failure is written to an error event schema, which is itself a small dimensional model, so quality can be measured and trended.</li>
+<li><b>Every fact row can carry its quality context.</b> An audit dimension row describes the conditions of the load: which run, which version of the logic, what quality problems were seen. Users can then include or exclude doubtful data.</li>
+<li><b>Conforming means deduplicating and standardising.</b> Match records for the same entity from several sources, keep the best value for each attribute (survivorship), and deliver one conformed dimension.</li>
+<li><b>Delivering is the largest group.</b> It covers the slowly changing dimension manager, surrogate key generator, hierarchy and special dimension builders, builders for each fact table type, the surrogate key pipeline, bridge table builder, late arriving data handler, and aggregate and cube builders.</li>
+<li><b>The surrogate key pipeline is the core of fact loading.</b> Each incoming fact row has its natural keys swapped for the correct surrogate keys by lookup. A missing dimension member must be handled by a rule, not by dropping the row.</li>
+<li><b>Managing subsystems keep it running.</b> Scheduling, backup, recovery and restart, version control, monitoring, lineage and dependency tracking, problem escalation, parallel processing, security, compliance and metadata. A pipeline without these works until the first bad night.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Change data capture</dt><dd>Identifying which source rows were inserted, updated or deleted since the last extract.</dd>
+<dt>Quality screen</dt><dd>A test applied to incoming data to detect a specific quality problem.</dd>
+<dt>Error event schema</dt><dd>A fact table with one row per quality failure, plus dimensions for screen, batch and date.</dd>
+<dt>Survivorship</dt><dd>Rules choosing which source's value wins when duplicates are merged.</dd>
+<dt>Surrogate key pipeline</dt><dd>The step that replaces natural keys on fact rows with surrogate keys.</dd>
+<dt>Lineage</dt><dd>The record of where a data element came from and what was done to it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A sales row arrives with product code P-9 and customer C-501, dated 3 June. The pipeline processes it in order. (1) Look up P-9 in the product key map: found, key 4410. (2) Look up C-501: not found, because the customer record has not arrived. The late arriving handler inserts a placeholder customer row and returns key 88012. (3) Had the customer existed, the lookup would have picked the type 2 version valid on 3 June, the event date. (4) The row is written with surrogate keys only, plus an audit key whose dimension row notes "customer inferred". Nothing was rejected, the total is complete, and the gap is visible and will repair itself when the customer data arrives.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing extract and load code first and adding quality checks, restart and lineage "later".</li>
+<li>Silently dropping rows that fail a check, so totals stop reconciling.</li>
+<li>Fixing source data problems in the warehouse for ever instead of reporting them back to the source owners.</li>
+<li>Reloading whole tables daily because change capture was never designed.</li>
+</ul>
+<p class="links">Builds on: SCDs (Ch. 5), bridges (Ch. 10), late data (Ch. 14), conformed dimensions (Ch. 4). Leads to: the build sequence in Ch. 20.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four groups of ETL subsystems?</summary><p>Extracting, cleaning and conforming, delivering, and managing the ETL environment.</p></details>
+<details class="q keep"><summary>What is an error event schema?</summary><p>A dimensional model in the back room with one fact row per failed quality check, used to track and analyse data quality.</p></details>
+<details class="q keep"><summary>What does the surrogate key pipeline do?</summary><p>It replaces each natural key on an incoming fact row with the right surrogate key from the dimension, handling missing and historical members by rule.</p></details>
+<details class="q keep"><summary>What does the audit dimension give users?</summary><p>Context about how each fact row was loaded and how trustworthy it is, usable as a filter or a grouping in reports.</p></details>
+<p class="take">Takeaway: treat the 34 subsystems as a requirements checklist. You will need most of them whether you plan for them or not.</p>
+<p class="dated"><b>New in this edition:</b> this chapter and the next, adapted from the authors' ETL and Lifecycle books. <b>In practice since:</b> loading raw data first and transforming in SQL inside the warehouse has become the norm, and orchestration, testing and lineage tools cover many subsystems. The list still works as a check of what your stack does not yet handle.</p>
+<button class="rev" type="button" data-ch="ch-19">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-20" open>
+<summary><span class="n">20</span><span class="t">ETL System Design and Development Process and Tasks</span><span class="ed">ten build steps</span></summary>
+<div class="cb">
+<p class="why">Turns the subsystem catalogue into a build order, from the first plan through historic load to daily running.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Plan before coding.</b> Draw a one-page diagram of sources and targets. Choose the ETL tool. Set default strategies for extraction, change capture, quality handling, auditing and restart. Then detail each target table. As I recall, the book frames the whole chapter as ten steps, and these are the first four.</li>
+<li><b>Write the specification down.</b> Source-to-target mappings, the handling of each dimension attribute, the order in which tables load, and the known data problems. The model says what to build; this says how.</li>
+<li><b>The historic load is a separate job.</b> Loading years of history happens once, with large volumes, old data quality problems and rules that changed over time. It is built and tested separately from the daily process.</li>
+<li><b>Dimensions load before facts.</b> Fact rows need surrogate keys that exist only once the dimensions are populated. For history this includes reconstructing type 2 versions with the right effective dates, so old facts attach to the right version.</li>
+<li><b>Incremental dimension processing detects change.</b> Compare incoming rows with current ones, classify each difference by the attribute's change type, then overwrite or add a version accordingly.</li>
+<li><b>Incremental fact processing is mostly key lookup.</b> Run the surrogate key pipeline, append the new rows, and handle the awkward cases: corrections to earlier facts, late arrivals and updates to accumulating snapshots.</li>
+<li><b>Aggregates load after their base tables.</b> Summary tables and cubes must be refreshed or rebuilt in step with the atomic data, particularly after a type 1 change restates history.</li>
+<li><b>Operation is part of the design.</b> Scheduling, exception handling, restart points and monitoring are designed in, so a failure at night can be recovered without hand-editing tables.</li>
+<li><b>Real time is a trade-off.</b> Ask how fresh the data must be for the decision at hand: daily, a few times a day, or within seconds. Each step up costs more and weakens quality checking. One answer is a small real-time partition holding today's rows, merged into the main fact table each night.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Historic load</dt><dd>The one-time population of the warehouse with past data.</dd>
+<dt>Incremental load</dt><dd>The recurring process that adds new and changed data.</dd>
+<dt>Source-to-target mapping</dt><dd>The specification of where each target column comes from.</dd>
+<dt>Real-time partition</dt><dd>A separate, lightly indexed table for today's data, queried together with the static fact table.</dd>
+<dt>Latency</dt><dd>The delay between a business event and its availability for analysis.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Nightly incremental load for an orders star, in order. (1) Extract changed customers, products and orders since the last run. (2) Run quality screens and write failures to the error event table. (3) Process the customer dimension: an address change (type 2) closes the current row and inserts a new one; a corrected spelling (type 1) is overwritten on all versions. (4) Do the same for product. (5) Run new order lines through the surrogate key pipeline and append them. (6) Update the fulfilment accumulating snapshot rows that reached a milestone today. (7) Refresh the monthly aggregate. (8) Record row counts and compare with the source totals. If step 5 fails, the job restarts from step 5. The earlier steps are not rerun.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using the daily job to load history, or the reverse.</li>
+<li>Loading facts before dimensions and patching keys afterwards.</li>
+<li>Promising real-time data before asking what decision needs it.</li>
+<li>No reconciliation of loaded totals against the source.</li>
+</ul>
+<p class="links">Builds on: Ch. 19 throughout, Ch. 5 (change types), Ch. 18 (the model being loaded).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why are historic and incremental loads built separately?</summary><p>History is a one-off with huge volume, old quality problems and changing rules. The incremental load is a small recurring job tuned for change detection and reliability.</p></details>
+<details class="q keep"><summary>Why must dimensions be loaded before facts?</summary><p>Fact rows are stored with surrogate keys, which can only be looked up once the dimension rows exist.</p></details>
+<details class="q keep"><summary>What happens in incremental dimension processing?</summary><p>Incoming rows are compared with existing ones, each changed attribute is handled according to its type (overwrite, new row and so on), and new members get new surrogate keys.</p></details>
+<details class="q keep"><summary>What is a real-time partition?</summary><p>A separate table holding only the current period's fact rows, loaded continuously with few indexes and merged into the main fact table periodically.</p></details>
+<p class="take">Takeaway: plan defaults first, load dimensions before facts, and design recovery and reconciliation in from the start.</p>
+<p class="dated"><b>New in this edition:</b> the chapter, as the second of the two ETL additions. <b>In practice since:</b> streaming platforms and continuous ingestion have made low latency cheaper, and orchestration tools handle dependencies and restarts. I am confident of the chapter's overall shape and less sure of the exact wording and numbering of its steps, so check those in the book.</p>
+<button class="rev" type="button" data-ch="ch-20">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-21" open>
+<summary><span class="n">21</span><span class="t">Big Data Analytics</span><span class="ed">big data</span></summary>
+<div class="cb">
+<p class="why">Places dimensional thinking in the then-new world of big data, and argues it still applies there.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Big data is defined by more than volume.</b> It also means data in many forms (text, logs, images, sensor readings), arriving fast, and analysed in ways that SQL alone does not cover, such as complex pattern detection.</li>
+<li><b>Two architectures were on offer.</b> Relational databases extended with parallel processing and new data types, and Hadoop, with a distributed file system and MapReduce jobs. The book treats them as complementary and expects them to coexist.</li>
+<li><b>Management advice: let business value drive.</b> Pick a use case with a clear payoff, expect to experiment, and build analytic sandboxes where data scientists can work freely. Sandboxes should be temporary; a result that proves valuable gets moved into the managed environment.</li>
+<li><b>Architecture advice: plan a logical highway.</b> Data flows through stages, from raw landing to refined and conformed, with different latency at each stage. Use big data tools to extract structure from raw data early, and move useful results downstream.</li>
+<li><b>Modelling advice: keep thinking dimensionally.</b> Even an unstructured source describes events with a who, what, when and where. Attaching conformed dimension keys to those events is what lets big data be analysed alongside the rest of the warehouse.</li>
+<li><b>Delay structure when it helps.</b> Raw data can be kept as it arrived and given a structure at query time, which suits exploration. The price is slower queries and repeated effort, so settled, heavily used data should still be loaded into a designed schema.</li>
+<li><b>Governance covers big data too.</b> Quality, privacy, security and lineage are not suspended because the data is large or experimental. There should be one governance approach across all data.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Hadoop</dt><dd>An open source framework for storing and processing data across many commodity machines.</dd>
+<dt>MapReduce</dt><dd>A programming model that splits a job into parallel map and reduce steps.</dd>
+<dt>Analytic sandbox</dt><dd>A separate area where analysts can load and experiment with data under light controls.</dd>
+<dt>Schema on read</dt><dd>Applying structure to data when it is queried, not when it is stored.</dd>
+<dt>Data virtualization</dt><dd>Presenting data through a defined view without physically restructuring it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A manufacturer collects sensor readings from machines as semi-structured log lines. Dimensional thinking applies directly. The grain is one reading. The dimensions are machine, sensor type, plant, date and time. The fact is the reading value. The raw logs stay in cheap storage. A processing job extracts readings, swaps the machine serial number for the conformed machine key used by the maintenance fact table, and writes a fact table. Now sensor anomalies can be compared with maintenance costs per machine, which neither data set could show alone.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a big data platform first and looking for a use afterwards.</li>
+<li>Leaving sandboxes to become permanent, ungoverned production systems.</li>
+<li>Keeping big data in a silo with its own identifiers for customers and products.</li>
+<li>Assuming raw storage removes the need to model.</li>
+</ul>
+<p class="links">Builds on: conformed dimensions (Ch. 4), clickstream (Ch. 15), ETL (Ch. 19, 20).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What characterises big data besides size?</summary><p>Variety of formats, speed of arrival, and the need for analyses beyond ordinary SQL.</p></details>
+<details class="q keep"><summary>What is an analytic sandbox and what rule should govern it?</summary><p>A lightly controlled area for exploration. It should be time-limited, with valuable results moved into the managed warehouse.</p></details>
+<details class="q keep"><summary>How does dimensional modelling apply to unstructured sources?</summary><p>Events in the data still have a grain and descriptive context. Extracting them and attaching conformed dimension keys integrates them with the rest of the warehouse.</p></details>
+<details class="q keep"><summary>What is the trade-off of schema on read?</summary><p>Fast, flexible loading and exploration, in exchange for slower queries and structure being re-derived each time.</p></details>
+<p class="take">Takeaway: new platforms change where and when you impose structure, not whether you need conformed, well-understood data.</p>
+<p class="dated"><b>New in this edition, and the most dated chapter:</b> Hadoop and MapReduce have largely given way to cloud warehouses, object-storage lakehouses and engines such as Spark, and most of them speak SQL. I am less sure of the fine detail of the chapter's best-practice lists than of other chapters. Its principles (value first, conformed dimensions, one governance) have aged well.</p>
+<button class="rev" type="button" data-ch="ch-21">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Record each business event</td><td>Transaction fact table</td><td>No rows when nothing happens; poor for levels</td></tr>
+    <tr><td>Report balances or levels over time</td><td>Periodic snapshot</td><td>Many rows; measures are semi-additive</td></tr>
+    <tr><td>Measure time between process steps</td><td>Accumulating snapshot</td><td>Rows must be updated; shows current state only</td></tr>
+    <tr><td>An event with no number</td><td>Factless fact table</td><td>Analysis is by counting rows</td></tr>
+    <tr><td>Find what did not happen</td><td>Coverage table minus events</td><td>An extra table to build and keep current</td></tr>
+    <tr><td>Several dates or parties on one row</td><td>Role-playing dimension views</td><td>A view and naming discipline per role</td></tr>
+    <tr><td>Many small flags and codes</td><td>Junk dimension</td><td>Loosely related attributes share a table</td></tr>
+    <tr><td>Transaction number with no attributes</td><td>Degenerate dimension</td><td>None worth worrying about</td></tr>
+    <tr><td>History of an attribute matters</td><td>SCD type 2</td><td>Dimension grows; counts need the durable key</td></tr>
+    <tr><td>Fast-changing bands on a huge dimension</td><td>Mini-dimension</td><td>An extra key on the fact; bands not continuous</td></tr>
+    <tr><td>Many values per fact row</td><td>Bridge table with weights</td><td>Harder queries; risk of double counting</td></tr>
+    <tr><td>Hierarchy of unknown depth</td><td>Hierarchy bridge table</td><td>Must constrain the parent; upkeep on change</td></tr>
+    <tr><td>Product lines with different attributes</td><td>Supertype and subtype tables</td><td>More tables to load and explain</td></tr>
+    <tr><td>Combine two processes in a report</td><td>Drill across on conformed dimensions</td><td>Two queries and a merge; conformance effort up front</td></tr>
+    <tr><td>Faster common queries</td><td>Aggregate fact tables</td><td>Must be kept in step with the atomic data</td></tr>
+    <tr><td>Fresher data than nightly</td><td>Real-time partition or streaming load</td><td>Higher cost; weaker quality checks</td></tr>
+  </table></div>
+  <h3>Slowly changing dimension types</h3>
+  <div class="tbl"><table>
+    <tr><th>Type</th><th>What you do</th><th>Old facts appear under</th><th>Use when</th></tr>
+    <tr><td>0</td><td>Keep the original value</td><td>Original value</td><td>The value is fixed by definition</td></tr>
+    <tr><td>1</td><td>Overwrite</td><td>New value</td><td>Corrections; history not needed</td></tr>
+    <tr><td>2</td><td>Add a row with a new key</td><td>Old value</td><td>History must be accurate (the default choice)</td></tr>
+    <tr><td>3</td><td>Add a "prior value" column</td><td>Either, by choice of column</td><td>One-off reorganisation, both views wanted</td></tr>
+    <tr><td>4</td><td>Move attributes to a mini-dimension</td><td>Old band (via fact key)</td><td>Frequent changes in a very large dimension</td></tr>
+    <tr><td>5</td><td>Type 4 plus current mini-dimension key on the base dimension</td><td>Old or current</td><td>You also need today's bands without a fact join</td></tr>
+    <tr><td>6</td><td>Type 2 rows plus a type 1 "current" column</td><td>Old or current</td><td>As-was and as-is in one dimension</td></tr>
+    <tr><td>7</td><td>Fact carries surrogate key and durable key</td><td>Old or current, by join</td><td>As-was and as-is through two views</td></tr>
+  </table></div>
+  <h3>Additivity</h3>
+  <div class="tbl"><table>
+    <tr><th>Kind</th><th>Example</th><th>How to aggregate</th></tr>
+    <tr><td>Additive</td><td>Sales amount, quantity sold</td><td>Sum across any dimension</td></tr>
+    <tr><td>Semi-additive</td><td>Balance, stock on hand, headcount</td><td>Sum across everything except time; average or last value over time</td></tr>
+    <tr><td>Non-additive</td><td>Unit price, margin %, ratio</td><td>Sum the components, then calculate</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Write the grain as one sentence before adding any column.</li>
+    <li>One grain per fact table. If two facts need different grains, make two tables.</li>
+    <li>Go to the atomic level. You can always sum up; you can never split down.</li>
+    <li>If a number is used to filter or group, it is a dimension attribute. If it is used in arithmetic, it is a fact.</li>
+    <li>No nulls in fact table foreign keys. Use an "unknown" or "not applicable" dimension row.</li>
+    <li>Every code gets a description next to it.</li>
+    <li>Never join two fact tables to each other. Aggregate each, then merge.</li>
+    <li>Count the durable key, not the surrogate key, in a type 2 dimension.</li>
+    <li>Constrain a bridge table to one parent or group, or label the total as overlapping.</li>
+    <li>Resolve surrogate keys as of the event date, not the load date.</li>
+    <li>Load dimensions before facts, and reconcile totals to the source after every load.</li>
+    <li>A dimension that only one fact table can use is a warning sign.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick your three most used fact tables. Write the grain of each in one sentence. If you cannot, or if some columns belong to a different grain, note what would have to be split out.</li>
+    <li>Draw a bus matrix for your area: business processes down the side, dimensions across the top. Mark where two processes use different versions of the "same" dimension, and who owns each shared one.</li>
+    <li>Take your customer or product dimension and list its ten most used attributes. For each, record whether a change currently overwrites or keeps history, and ask one business user whether that is what they expect.</li>
+    <li>Find a report that combines two fact tables. Check whether the query joins them directly. If it does, rewrite it as two aggregations merged on shared dimension attributes and compare the totals.</li>
+    <li>Trace one fact table load against Chapter 19. What happens to a row whose dimension member is missing? To a row that arrives a month late? Is any quality failure recorded anywhere a user could see?</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the third edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='dwtk3e-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
