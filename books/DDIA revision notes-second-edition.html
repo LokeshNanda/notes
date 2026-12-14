@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDIA revision notes</title>
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the second edition of Designing Data-Intensive Applications by Martin Kleppmann and Chris Riccomini. Each of the 14 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Designing Data-Intensive Applications, 2nd edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Foundations</div>
+    <a href="#ch-1"><span class="n">01</span>Architecture trade-offs</a>
+    <a href="#ch-2"><span class="n">02</span>Nonfunctional requirements</a>
+    <a href="#ch-3"><span class="n">03</span>Data models</a>
+    <a href="#ch-4"><span class="n">04</span>Storage and retrieval</a>
+    <a href="#ch-5"><span class="n">05</span>Encoding and evolution</a>
+    <div class="part">Distributed data</div>
+    <a href="#ch-6"><span class="n">06</span>Replication</a>
+    <a href="#ch-7"><span class="n">07</span>Sharding</a>
+    <a href="#ch-8"><span class="n">08</span>Transactions</a>
+    <a href="#ch-9"><span class="n">09</span>Trouble with distributed systems</a>
+    <a href="#ch-10"><span class="n">10</span>Consistency and consensus</a>
+    <div class="part">Derived data</div>
+    <a href="#ch-11"><span class="n">11</span>Batch processing</a>
+    <a href="#ch-12"><span class="n">12</span>Stream processing</a>
+    <a href="#ch-13"><span class="n">13</span>Philosophy of streaming systems</a>
+    <a href="#ch-14"><span class="n">14</span>Doing the right thing</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Martin Kleppmann and Chris Riccomini · O'Reilly · second edition, 2026</div>
+  <h1>Designing Data-Intensive Applications</h1>
+  <p>The book explains the principles underneath databases and distributed data systems: how data is modelled, stored, encoded, replicated, sharded, kept consistent, and processed in batches and streams. Its argument is that no tool is best at everything. Each one makes trade-offs, and an engineer who understands those trade-offs can choose tools well and combine them safely. It is written for backend engineers and architects who build or operate systems where data, not CPU, is the hard part.</p>
+  <p class="note">The chapter order and topics follow the second edition's table of contents. The explanations are written fresh from general knowledge of the subject and were not checked line by line against the book, so use the book for detail and exact wording. The tag on each chapter shows where the material sat in the first edition.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Everything is a trade-off.</b> Operational or analytical, cloud or self-hosted, one node or many: start by naming what you are optimising for.</li>
+    <li><b>State requirements in numbers.</b> Reliability, scalability and maintainability only mean something once you describe load and target response-time percentiles.</li>
+    <li><b>The data model shapes your thinking.</b> Documents suit tree-shaped data, relational suits many-to-many joins, graphs suit data where anything can link to anything.</li>
+    <li><b>Storage engines pick a side.</b> Log-structured engines favour writes, B-trees favour reads, column stores favour analytics.</li>
+    <li><b>Data outlives code.</b> Encode it so old and new versions of your software can read each other's data.</li>
+    <li><b>Replication has three shapes:</b> single-leader, multi-leader and leaderless. Each creates lag or conflicts that the application must handle.</li>
+    <li><b>Isolation levels are weaker than their names suggest.</b> Know what read committed, snapshot isolation and serializable each prevent.</li>
+    <li><b>In a distributed system, networks, clocks and processes all mislead you.</b> Partial failure is normal, and truth is whatever a quorum agrees on.</li>
+    <li><b>Linearizability, shared logs and consensus are the same problem.</b> It is solvable but costly, so use it only where you need a single decision.</li>
+    <li><b>Keep one source of truth and derive the rest,</b> and remember that the data describes people you are responsible to.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Trade-Offs in Data Systems Architecture</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Lays out the big architectural choices you face before picking any particular database.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Operational and analytical systems serve different people.</b> Operational systems handle small reads and writes for end users. Analytical systems scan large amounts of history for analysts and reports. Their access patterns clash, so they are usually kept apart.</li>
+<li><b>Warehouses and lakes hold a copy for analysis.</b> Data is extracted from operational systems, transformed and loaded into a store built for big queries, so analytics cannot slow down user-facing traffic.</li>
+<li><b>Know which copy is the system of record.</b> One store holds the authoritative version of each fact. Caches, indexes, warehouses and views are derived from it and can be rebuilt.</li>
+<li><b>Cloud versus self-hosting is a buy-or-build decision.</b> A managed service saves operational effort and scales elastically. You give up control, visibility when things break, and some freedom to leave.</li>
+<li><b>Cloud-native systems are assembled from cloud building blocks.</b> They separate storage from compute, put data in object storage and share hardware between tenants, which changes their cost and performance profile.</li>
+<li><b>Distribute only when you have a reason.</b> Good reasons include fault tolerance, more load than one machine handles, users in several regions and legal requirements. Every extra node adds failure modes, and a single machine goes a long way.</li>
+<li><b>Law and society are design constraints.</b> Privacy rules such as the right to have data deleted affect storage choices, for example when your design depends on logs that are never changed.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>OLTP / OLAP</dt><dd>Transaction processing for live requests / analytical processing over history.</dd>
+<dt>Data warehouse</dt><dd>A separate database organised for analytical queries.</dd>
+<dt>Data lake</dt><dd>A central store of raw files in many formats, processed later.</dd>
+<dt>System of record</dt><dd>The authoritative source for a piece of data.</dd>
+<dt>Derived data</dt><dd>Data computed from another source and reproducible from it.</dd>
+<dt>Multitenancy</dt><dd>Several customers sharing the same hardware or service.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An online shop keeps orders in a transactional database. Finance wants revenue by region for each of the last eight quarters. Run on the orders database, that query scans years of rows and competes with customers trying to check out. Copy the orders into a warehouse each night instead: the orders database remains the system of record, the warehouse is derived data, and the heavy query touches nothing a customer depends on. The cost is that the report is up to a day old.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a distributed system for data that fits on one well-specified machine.</li>
+<li>Letting a derived store quietly become the only place some data exists.</li>
+<li>Assuming a managed service removes operations work. It changes the work to capacity, cost and integration.</li>
+<li>Leaving legal requirements such as deletion and data residency until after the design is fixed.</li>
+</ul>
+<p class="links">Leads to: requirements in Ch. 2, analytical storage in Ch. 4, distribution in Ch. 6 to 10, derived data in Ch. 11 to 13, ethics in Ch. 14.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do operational and analytical workloads differ?</summary><p>Operational: many small lookups and writes by key, for end users, on current state. Analytical: fewer, larger queries that scan and aggregate history, for analysts.</p></details>
+<details class="q keep"><summary>What is the difference between a system of record and derived data?</summary><p>The system of record is the authoritative copy written first. Derived data is computed from it and can be thrown away and rebuilt.</p></details>
+<details class="q keep"><summary>Give three legitimate reasons to distribute a system.</summary><p>Any three of: tolerating machine failure, load beyond one machine, lower latency for users in several regions, elastic scaling, and legal or data-residency requirements.</p></details>
+<details class="q keep"><summary>What do you give up by using a managed cloud service?</summary><p>Control over configuration and upgrades, the ability to inspect and debug the internals, and some portability.</p></details>
+<p class="take">Takeaway: name the trade-off you are making before you name a product.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter. It gathers the operational-versus-analytical material that used to sit in the storage chapter and adds cloud, microservices, serverless and legal context.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Defining Nonfunctional Requirements</span><span class="ed">1st ed. Ch. 1</span></summary>
+<div class="cb">
+<p class="why">Gives you precise words and numbers for performance, reliability, scalability and maintainability.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Measure response time with percentiles.</b> The average hides slow requests. The median shows the typical case, and p95 and p99 show what your unluckiest users see. Measure from the client side, since queueing delay is invisible to the server.</li>
+<li><b>Tail latency compounds.</b> When one user request fans out to many backend calls, the chance that at least one is slow rises quickly, so the slow tail of a backend becomes the normal case for the user.</li>
+<li><b>Reliability means working correctly when things go wrong.</b> A fault is one part misbehaving; a failure is the whole system letting the user down. The aim is to tolerate faults in hardware, software and human operation.</li>
+<li><b>Scalability starts with describing load.</b> A system does not "scale" in general. Name the quantity that grows, such as requests per second or followers per user, and ask what happens when it doubles.</li>
+<li><b>Three hardware architectures.</b> Shared-memory means one bigger machine. Shared-disk means several machines over common storage. Shared-nothing means independent nodes coordinating over the network, which scales furthest and is hardest to get right.</li>
+<li><b>Maintainability has three parts:</b> operability (easy to run), simplicity (easy to understand) and evolvability (easy to change).</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Response time</dt><dd>What the client observes, including network and queueing delays.</dd>
+<dt>Percentile</dt><dd>The value below which a given share of measurements fall (p99: 99%).</dd>
+<dt>Fault / failure</dt><dd>A component deviating from spec / the system as a whole not delivering its service.</dd>
+<dt>Fan-out</dt><dd>The number of downstream writes or requests triggered by one incoming request.</dd>
+<dt>Shared-nothing</dt><dd>Nodes with their own CPU, memory and disk, coordinating only by network.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A social network home timeline can be built two ways. <b>Compute on read:</b> store each post once, and join against the follow list when someone opens their timeline. Cheap writes, expensive reads. <b>Compute on write:</b> when someone posts, copy the post into every follower's precomputed timeline. Cheap reads, but one post by an account with millions of followers becomes millions of writes. The practical answer is a hybrid: fan out for ordinary accounts and merge celebrity posts in at read time. The number that decides the design is how followers are distributed across users.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reporting average latency and missing a terrible p99.</li>
+<li>Saying a system scales without stating which load grows and by how much.</li>
+<li>Designing for hardware faults while ignoring configuration and operator errors.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: replication (Ch. 6), sharding (Ch. 7), evolvability (Ch. 5).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why are high percentiles more useful than the mean?</summary><p>The mean says nothing about how many users had a slow request. p99 shows the worst experience for 1 in 100 requests, and requests that make many backend calls are likely to hit a slow one.</p></details>
+<details class="q keep"><summary>What is the difference between a fault and a failure?</summary><p>A fault is one component deviating from its spec. A failure is the whole system stopping its service. Fault tolerance keeps the first from causing the second.</p></details>
+<details class="q keep"><summary>When does fan-out on write beat computing on read?</summary><p>When reads far outnumber writes and each write reaches a modest number of recipients. It breaks for accounts with huge follower counts.</p></details>
+<details class="q keep"><summary>Name the three parts of maintainability.</summary><p>Operability, simplicity and evolvability.</p></details>
+<p class="take">Takeaway: describe your load and your target percentiles before arguing about architecture.</p>
+<p class="dated"><b>New in this edition:</b> the chapter now opens with the timeline case study, treats performance measurement first, and adds the shared-memory, shared-disk and shared-nothing comparison.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Data Models and Query Languages</span><span class="ed">1st ed. Ch. 2</span></summary>
+<div class="cb">
+<p class="why">The data model you choose decides which questions are easy to ask and which are painful.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Relational and document models differ in how they treat relationships.</b> Documents are natural for one-to-many trees loaded as a unit. Relational handles many-to-one and many-to-many through joins.</li>
+<li><b>Normalisation stores each fact once.</b> Reference shared things by ID and join to them. Denormalising copies the value for faster reads and makes updates harder to keep consistent.</li>
+<li><b>Analytics has its own schemas.</b> A star schema puts events in a central fact table that points to dimension tables describing the who, what, where and when. A snowflake schema breaks dimensions into further tables.</li>
+<li><b>Graph models fit highly connected data.</b> Property graphs and triple stores let you follow relationships an unknown number of hops. Cypher, SPARQL and Datalog express such queries far more simply than recursive SQL.</li>
+<li><b>GraphQL lets the client shape the response.</b> The client states exactly which fields it wants, and the server returns that structure. It is a query language for APIs, deliberately restricted so that untrusted clients cannot run arbitrary expensive queries.</li>
+<li><b>Event sourcing and CQRS separate writing from reading.</b> Store what happened as an append-only list of events, and build one or more read-optimised views from them. The views can be rebuilt or redesigned at any time.</li>
+<li><b>DataFrames and arrays serve analysis and machine learning.</b> They model data as tables or matrices manipulated step by step in code, which suits transformation and numerical work.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Schema-on-read</dt><dd>Structure is interpreted when data is read, not enforced when written.</dd>
+<dt>Fact table</dt><dd>One row per event, with references to dimension tables.</dd>
+<dt>Property graph</dt><dd>Vertices and edges, each with a label and key-value properties.</dd>
+<dt>Event sourcing</dt><dd>Storing every state change as an immutable event.</dd>
+<dt>CQRS</dt><dd>Keeping the write model separate from the read models derived from it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A professional profile looks like a document: one person with a list of jobs and a list of schools. Stored as JSON, it loads in one read. Then product asks for company pages, and for recommendations from other users. Now a company is shared by many profiles and a recommendation links two people. The data has become many-to-many, and you need references and joins, which is where the relational or graph model fits better.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Calling a document database "schemaless" and letting every reader guess the structure.</li>
+<li>Choosing documents, then rebuilding joins by hand in application code.</li>
+<li>Adopting event sourcing without planning how views are rebuilt or how personal data in events gets deleted.</li>
+</ul>
+<p class="links">Leads to: how these models are stored (Ch. 4), schema change (Ch. 5), event logs in streams (Ch. 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Which kind of relationship is the document model worst at?</summary><p>Many-to-many. Documents suit self-contained trees; shared entities need references and joins.</p></details>
+<details class="q keep"><summary>What is in a fact table and what is in a dimension table?</summary><p>The fact table has one row per event with measures and foreign keys. Dimension tables describe the things those keys point to, such as product, customer, date and store.</p></details>
+<details class="q keep"><summary>What does CQRS buy you?</summary><p>Writes go to a simple log of events, and reads come from views shaped for each query. You can add or rebuild a view without touching the write side.</p></details>
+<details class="q keep"><summary>When would you reach for a graph model?</summary><p>When relationships are the core of the data and queries walk a variable number of hops.</p></details>
+<p class="take">Takeaway: choose the model by the shape of the relationships in your data and by who will query it.</p>
+<p class="dated"><b>New in this edition:</b> star and snowflake schemas moved here, plus new sections on GraphQL, event sourcing and CQRS, and DataFrames, matrices and arrays.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Storage and Retrieval</span><span class="ed">1st ed. Ch. 3</span></summary>
+<div class="cb">
+<p class="why">Shows what the database does on disk, so you can pick and tune an engine for your workload.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An index trades write speed for read speed.</b> The fastest write is an append to a log. Every index is extra structure updated on each write, so add indexes for the queries you actually run.</li>
+<li><b>Log-structured engines (LSM-trees) turn random writes into sequential ones.</b> Writes go to an in-memory sorted table, which is flushed to immutable sorted files. Background compaction merges files and drops overwritten values. Bloom filters skip files that cannot contain a key.</li>
+<li><b>B-trees update fixed-size pages in place.</b> A wide tree of pages finds any key in a few steps. A write-ahead log protects against crashes mid-update. Read latency is predictable.</li>
+<li><b>The two families trade off differently.</b> LSM-trees usually write faster and compress better, but compaction competes with live traffic. B-trees keep each key in one place and give steadier reads.</li>
+<li><b>Analytical storage is column-oriented.</b> Storing each column together means a query reads only the columns it needs, and similar values compress very well. Cloud warehouses add separate scaling of storage and compute.</li>
+<li><b>Analytical queries run in bulk.</b> Engines either compile a query into tight machine code or process columns in batches of values at a time, both to make best use of the CPU.</li>
+<li><b>Some searches need special indexes.</b> Full-text search uses an inverted index from terms to documents. Semantic search turns content into vectors and uses an index that finds approximately nearest vectors quickly.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Memtable</dt><dd>The in-memory sorted structure that receives writes in an LSM engine.</dd>
+<dt>SSTable</dt><dd>An immutable file of key-value pairs sorted by key.</dd>
+<dt>Compaction</dt><dd>Merging files and discarding overwritten or deleted values.</dd>
+<dt>Write-ahead log</dt><dd>An append-only record of changes, written first, for crash recovery.</dd>
+<dt>Inverted index</dt><dd>A map from each term to the documents containing it.</dd>
+<dt>Vector embedding</dt><dd>A list of numbers representing meaning, so that similar items lie close together.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The smallest possible database is two shell functions: one appends a line to a file, the other searches the file for the latest line with a given key.
+<pre>set: echo "$key,$value" &gt;&gt; db
+get: grep "^$key," db | tail -n 1</pre>
+Writes are as fast as they can be. Reads get slower with every record. Everything else in the chapter is a way of fixing the read side without giving up too much of the write side.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adding an index for every query and wondering why writes slowed down.</li>
+<li>Assuming one engine family always wins instead of testing with your own workload.</li>
+<li>Expecting exact results from a vector index. Most trade a little accuracy for speed.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (operational versus analytical), Ch. 3. Leads to: replication logs (Ch. 6), transaction internals (Ch. 8), batch processing (Ch. 11).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Describe the write path of an LSM-tree.</summary><p>Append to a log for durability, insert into the in-memory memtable, flush the memtable to a sorted file when full, then merge files in the background.</p></details>
+<details class="q keep"><summary>Why does a B-tree need a write-ahead log?</summary><p>It overwrites pages in place, and some updates touch several pages. A crash halfway would corrupt the tree, so the change is logged first and replayed on recovery.</p></details>
+<details class="q keep"><summary>Why is column storage good for analytics?</summary><p>Queries read a few columns across many rows. Storing columns separately avoids reading the rest and allows heavy compression.</p></details>
+<details class="q keep"><summary>How does a full-text index differ from a vector index?</summary><p>A full-text index matches the words in the query to documents containing them. A vector index finds items whose embeddings are close, so it can match on meaning without shared words.</p></details>
+<p class="take">Takeaway: know whether your workload is write-heavy, read-heavy, analytical or search, and pick the engine built for it.</p>
+<p class="dated"><b>New in this edition:</b> cloud data warehouses, query compilation and vectorisation, and a section on full-text search and vector embeddings.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Encoding and Evolution</span><span class="ed">1st ed. Ch. 4</span></summary>
+<div class="cb">
+<p class="why">Systems change while they run, so old and new code must be able to read each other's data.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>You need compatibility in both directions.</b> Backward compatibility: new code reads data written by old code. Forward compatibility: old code reads data written by new code. Rolling upgrades need both at once.</li>
+<li><b>Avoid language-specific serialisation.</b> Built-in formats tie you to one language, version badly and can run arbitrary code when decoding untrusted input.</li>
+<li><b>Text formats are convenient and loose.</b> JSON and XML are readable and universal, but vague about numbers and binary data, and their schemas are optional.</li>
+<li><b>Protocol Buffers identifies fields by number.</b> You can rename a field freely and add new fields with new numbers. You must never reuse or change a number.</li>
+<li><b>Avro matches fields by name using two schemas.</b> The reader compares the schema the data was written with to the schema it expects and translates between them.</li>
+<li><b>Data flows through databases, services and events.</b> Stored data may be read years later. Service calls cross a network and fail in ways local calls do not. Events pass through a broker to consumers the sender never sees.</li>
+<li><b>Durable execution makes multi-step workflows survive crashes.</b> A workflow engine records the result of every completed step. After a failure it replays the record and continues from where it stopped, provided steps are safe to retry.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Schema evolution</dt><dd>Changing a schema over time while old data and old code still work.</dd>
+<dt>Field tag</dt><dd>The number that identifies a field in the encoded bytes.</dd>
+<dt>Writer's / reader's schema</dt><dd>The schema used to encode data / the schema the decoding code expects.</dd>
+<dt>RPC</dt><dd>A network request made to look like a local function call.</dd>
+<dt>Durable execution</dt><dd>Running a workflow so that its progress is persisted and resumed after failure.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You add a field to a Protocol Buffers message during a rolling deploy.
+<pre>message User {
+  string name  = 1;
+  string email = 2;
+  string phone = 3;   // new
+}</pre>
+Old servers see tag 3, do not recognise it and skip it: forward compatible. New servers reading old messages find no tag 3 and use the default: backward compatible. If new code refused messages without a phone number, it would reject everything written before the deploy.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a remote call like a local one. It can time out, be retried, and succeed without you hearing back.</li>
+<li>Old code reading a record, updating it and writing it back without the fields it did not understand.</li>
+<li>Reusing a field number or changing a field's type.</li>
+<li>Putting non-repeatable actions in a durable workflow step without an idempotency key.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Applied in: replication logs (Ch. 6), exactly-once processing (Ch. 8), event streams (Ch. 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Define forward compatibility.</summary><p>Old code can read data written by newer code, normally by ignoring what it does not recognise.</p></details>
+<details class="q keep"><summary>Why can you rename a Protocol Buffers field but not change its tag?</summary><p>The encoded bytes carry only the tag number. The name exists only in the schema.</p></details>
+<details class="q keep"><summary>How does Avro decode without field tags?</summary><p>It needs the exact schema the writer used and resolves differences against the reader's schema by field name.</p></details>
+<details class="q keep"><summary>How does a durable execution engine recover a half-finished workflow?</summary><p>It reloads the saved results of the steps already completed, skips re-running them, and continues with the next step.</p></details>
+<p class="take">Takeaway: only add fields that old code can ignore, never reuse identifiers, and assume every version of your code is running at once.</p>
+<p class="dated"><b>New in this edition:</b> sections on durable execution and workflows and on event-driven architectures. Thrift no longer has its own section.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Replication</span><span class="ed">1st ed. Ch. 5</span></summary>
+<div class="cb">
+<p class="why">Keeping copies on several machines gives availability, read capacity and low latency, and creates the problem of keeping the copies in step.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Single-leader replication is the default.</b> One node accepts writes and streams a log of changes to followers. Synchronous followers never lose data but can block writes; asynchronous followers are fast but may be behind.</li>
+<li><b>Failover is where things break.</b> Deciding the leader is dead, picking a replacement and redirecting clients can lose recent writes or produce two leaders at once.</li>
+<li><b>Replication lag causes visible anomalies.</b> The fixes have names: read-your-writes (you see your own update), monotonic reads (time does not go backwards), consistent prefix reads (causes appear before effects).</li>
+<li><b>Multi-leader replication accepts writes in several places.</b> It suits several regions, and it is what an offline-capable app does: each device is a leader.</li>
+<li><b>Sync engines power local-first software.</b> The app reads and writes a local copy instantly and syncs in the background. Conflicting edits are merged automatically, often with data types designed to converge whatever the order of arrival.</li>
+<li><b>Leaderless replication uses quorums.</b> A client writes to and reads from several nodes. If write count plus read count exceeds the number of replicas, at least one node read has the latest value.</li>
+<li><b>Concurrent writes must be detected, not guessed.</b> "Last write wins" silently discards data. Version vectors tell you whether two writes are ordered or concurrent, so they can be merged.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Replication lag</dt><dd>The delay between a write on the leader and its arrival on a follower.</dd>
+<dt>Split brain</dt><dd>Two nodes both believing they are the leader.</dd>
+<dt>Quorum</dt><dd>The minimum number of nodes that must confirm a read or write.</dd>
+<dt>CRDT</dt><dd>A data type whose replicas converge to the same state after merging in any order.</dd>
+<dt>Local-first</dt><dd>Software where the user's device holds the primary working copy.</dd>
+<dt>Version vector</dt><dd>A set of per-replica counters used to detect concurrent writes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A user posts a comment, and the write goes to the leader. The page reloads and the read goes to a follower that is two seconds behind. The comment is missing and the user posts it again. The fix is read-your-writes consistency: for a short time after a user writes, serve that user's reads from the leader, or from a follower known to have caught up to the write's position.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Believing a quorum setting gives strong consistency. Concurrent writes and partially failed writes break it.</li>
+<li>Using last-write-wins with clocks that are not perfectly in sync.</li>
+<li>Assuming an acknowledged write is durable under asynchronous replication.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (logs). Combined with: sharding (Ch. 7). Formalised in: Ch. 10.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three guarantees address replication lag?</summary><p>Read-your-writes, monotonic reads and consistent prefix reads.</p></details>
+<details class="q keep"><summary>What does w + r &gt; n ensure, and what does it not?</summary><p>That the nodes read overlap the nodes last written, so a read usually sees the newest value. It does not give linearizability.</p></details>
+<details class="q keep"><summary>Why is last-write-wins dangerous?</summary><p>It keeps one of several concurrent writes by timestamp and discards the rest without error, and clock skew can make the "last" one wrong.</p></details>
+<details class="q keep"><summary>Why is an offline-capable app a form of multi-leader replication?</summary><p>Every device accepts writes on its own copy while disconnected, so each is a leader and their changes must be merged on sync.</p></details>
+<p class="take">Takeaway: pick the replication model by where writes must be accepted, then design for the lag or conflicts it brings.</p>
+<p class="dated"><b>New in this edition:</b> sync engines and local-first software, and a comparison of single-leader and leaderless performance.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Sharding</span><span class="ed">1st ed. Ch. 6, "Partitioning"</span></summary>
+<div class="cb">
+<p class="why">When data or write load outgrows one machine, you split it, and how you split it decides what stays fast.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Sharding is a cost you accept for scale.</b> Each record lives in exactly one shard. You gain capacity, and you pay with harder cross-shard queries and transactions and more operational work. If one node is enough, do not shard.</li>
+<li><b>Sharding by tenant is a special case.</b> Giving each customer its own shard isolates load, allows per-customer backup, restore and placement, and helps with data-residency rules. Very large and very small tenants complicate it.</li>
+<li><b>Sharding by key range keeps keys sorted.</b> Range scans are efficient. The risk is a hot spot when keys arrive in order, such as timestamps.</li>
+<li><b>Sharding by hash spreads keys evenly.</b> You lose efficient range queries. Assign keys to many fixed shards or hash ranges; taking the hash modulo the node count reshuffles nearly everything when a node is added.</li>
+<li><b>Hashing does not remove hot keys.</b> If one key receives a huge share of traffic, all of it still lands on one shard. The application has to split that key itself.</li>
+<li><b>Rebalancing and routing need care.</b> Fully automatic rebalancing can pile work onto a struggling cluster. Clients need a reliable way to find which node holds which shard, usually a coordination service.</li>
+<li><b>Secondary indexes come in two kinds.</b> A local index lives with its shard, so writes are cheap and reads must ask every shard. A global index is itself sharded, so reads are fast and writes are slower and often asynchronous.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Shard / partition</dt><dd>A subset of the data assigned to a node. The words are used interchangeably.</dd>
+<dt>Skew</dt><dd>Some shards holding more data or traffic than others.</dd>
+<dt>Hot spot</dt><dd>A shard with disproportionately high load.</dd>
+<dt>Scatter/gather</dt><dd>Sending a query to every shard and merging the answers.</dd>
+<dt>Rebalancing</dt><dd>Moving shards between nodes as the cluster changes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Sensor readings are keyed by timestamp with range sharding. Every write for "now" goes to the same shard while the others sit idle. Change the key to sensor ID followed by timestamp. Writes now spread across sensors, and you can still scan one sensor's readings over a time range. The cost: a query across all sensors for one time range must ask every shard.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Sharding before a single node has been outgrown.</li>
+<li>Using hash mod N to assign keys to nodes.</li>
+<li>Forgetting that a query on a local secondary index hits every shard, with tail latency to match.</li>
+</ul>
+<p class="links">Builds on: Ch. 6. Leads to: distributed transactions (Ch. 8), coordination services (Ch. 10), batch and stream partitioning (Ch. 11, 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What do you give up with hash sharding?</summary><p>Efficient range queries, because adjacent keys are scattered across shards.</p></details>
+<details class="q keep"><summary>What are the benefits of one shard per tenant?</summary><p>Load and fault isolation between customers, per-tenant backup and restore, control over where each tenant's data lives, and staged rollouts.</p></details>
+<details class="q keep"><summary>Local versus global secondary index: which is faster to read?</summary><p>Global. A local index needs scatter/gather across all shards; a global index is read from one place but costs more to update.</p></details>
+<details class="q keep"><summary>How do you deal with one extremely hot key?</summary><p>Split it in the application, for example by adding a small suffix on write and reading all suffixes back.</p></details>
+<p class="take">Takeaway: shard only when you must, choose the key by your most important query, and check where the hot keys will land.</p>
+<p class="dated"><b>New in this edition:</b> the chapter was renamed from Partitioning, and gained an upfront discussion of pros and cons and a section on sharding for multitenancy.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Transactions</span><span class="ed">1st ed. Ch. 7 + part of Ch. 9</span></summary>
+<div class="cb">
+<p class="why">Transactions let application code ignore whole classes of failure and concurrency bugs, if you know which classes your isolation level covers.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A transaction is a safety abstraction.</b> It groups reads and writes so they all happen or none do. Atomicity is really "abortability": you can retry safely. Consistency in ACID is a property of your application, not of the database.</li>
+<li><b>Read committed stops dirty reads and dirty writes.</b> You never see uncommitted data and never overwrite it. Many databases default to this level, and it still allows several race conditions.</li>
+<li><b>Snapshot isolation gives each transaction a frozen view.</b> The database keeps several versions of rows, so readers and writers do not block each other.</li>
+<li><b>Lost updates come from read-modify-write cycles.</b> Two transactions read a value, both change it, and one overwrites the other. Use atomic update operations, explicit row locks or compare-and-set.</li>
+<li><b>Write skew is the subtle one.</b> Two transactions read the same rows, make a decision, then write to different rows, and together break a rule. Snapshot isolation does not catch it.</li>
+<li><b>Serializable isolation can be built three ways.</b> Run transactions one at a time on a single thread; two-phase locking (pessimistic); or serializable snapshot isolation (optimistic, abort on conflict at commit).</li>
+<li><b>Distributed transactions need atomic commit.</b> Two-phase commit asks every participant to promise it can commit, then tells them all to do so. If the coordinator dies in between, participants are stuck holding locks. It works far better inside one database, where the coordinator is itself replicated, than across unrelated systems.</li>
+<li><b>Exactly-once processing is a transaction problem.</b> Consuming a message and writing its effect must succeed or fail together. Either commit both atomically, or record the message ID with the write so a redelivery is recognised and skipped.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Dirty read</dt><dd>Seeing another transaction's uncommitted write.</dd>
+<dt>Lost update</dt><dd>Two read-modify-write cycles where one silently overwrites the other.</dd>
+<dt>Write skew</dt><dd>Two transactions read overlapping data and write different rows, violating an invariant.</dd>
+<dt>Phantom</dt><dd>A write in one transaction changing the result of a search in another.</dd>
+<dt>MVCC</dt><dd>Keeping several versions of each row so each transaction sees a consistent snapshot.</dd>
+<dt>Two-phase commit</dt><dd>A prepare round then a commit round, so all nodes commit or all abort.</dd>
+<dt>In doubt</dt><dd>A participant that has promised to commit and has not heard the outcome.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A hospital requires at least one doctor on call. Two doctors are on call, and both click "go off call" at the same moment. Each transaction checks the count, sees 2, and updates its own row. Both commit. Nobody is on call. Neither transaction overwrote the other, so lost-update detection does not fire. Fixes: serializable isolation, or lock the rows the decision depended on (<code>SELECT … FOR UPDATE</code>).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Assuming your database's default isolation level is serializable. It rarely is.</li>
+<li>Trusting isolation level names. "Repeatable read" means different things in different products.</li>
+<li>Mixing up two-phase locking (isolation) with two-phase commit (atomic commit across nodes).</li>
+<li>Retrying an aborted transaction that had side effects outside the database.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (WAL, versions), Ch. 7 (shards). Leads to: consensus (Ch. 10), end-to-end correctness (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Which anomalies does read committed prevent?</summary><p>Dirty reads and dirty writes only.</p></details>
+<details class="q keep"><summary>Why does snapshot isolation not prevent write skew?</summary><p>Each transaction writes a different row based on a snapshot that was true when it read. There is no write-write conflict to detect.</p></details>
+<details class="q keep"><summary>What is the weak point of two-phase commit?</summary><p>If the coordinator fails after participants have promised to commit, they cannot decide alone and must wait, holding locks.</p></details>
+<details class="q keep"><summary>How do you process a message exactly once without a distributed transaction?</summary><p>Store the message's unique ID in the same database transaction as its effect, and skip any message whose ID is already recorded.</p></details>
+<p class="take">Takeaway: look up your database's actual isolation level and know which races it leaves open.</p>
+<p class="dated"><b>New in this edition:</b> distributed transactions and two-phase commit moved here from the consensus chapter, with new material on database-internal distributed transactions and exactly-once message processing.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">The Trouble with Distributed Systems</span><span class="ed">1st ed. Ch. 8</span></summary>
+<div class="cb">
+<p class="why">A catalogue of everything that can go wrong, so you stop assuming it will not.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Partial failure is the defining problem.</b> On one machine things either work or crash. Across machines, some parts fail while others carry on, and you often cannot tell which.</li>
+<li><b>Networks give no guarantees.</b> A message may be lost, delayed or delivered after you gave up. TCP hides some of this and cannot tell you whether the other side processed your request. A timeout is a guess.</li>
+<li><b>Clocks cannot be trusted across machines.</b> Time-of-day clocks drift and jump when synchronised. Use monotonic clocks for durations, and never order events from different nodes by wall-clock timestamp.</li>
+<li><b>A process can pause at any moment.</b> Garbage collection, virtual machine suspension or disk waits can freeze a thread for seconds. When it resumes, it does not know time has passed.</li>
+<li><b>Truth is decided by the majority.</b> A node cannot rely on its own view of whether it is the leader or holds a lock. Decisions need a quorum, and resources must reject stale holders using fencing tokens.</li>
+<li><b>Reason with a system model.</b> State your assumptions about timing and failures, then separate safety (nothing bad ever happens) from liveness (something good eventually happens).</li>
+<li><b>Test what you cannot reason through.</b> Model checking explores a design's states for violations. Fault injection and deterministic simulation run the real code under randomly generated failures to find the bugs reviews miss.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Partial failure</dt><dd>Some components broken while others work, unpredictably.</dd>
+<dt>Monotonic clock</dt><dd>A clock that only moves forward, for measuring elapsed time.</dd>
+<dt>Lease</dt><dd>A lock with an expiry time.</dd>
+<dt>Fencing token</dt><dd>An increasing number issued with each lock grant; the resource rejects older numbers.</dd>
+<dt>Byzantine fault</dt><dd>A node that sends wrong or malicious messages.</dd>
+<dt>Deterministic simulation</dt><dd>Running a system with controlled time, network and randomness so any failure can be replayed.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Client A takes a lease on a file, valid for 10 seconds, and then stalls in a 15-second pause. The lease expires and client B takes it and writes. Client A wakes up, still believes it holds the lease, and writes too. The file is corrupted. Fix: the lock service returns a token that goes up with every grant (A gets 33, B gets 34). The storage service remembers the highest token seen and rejects A's write with 33.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a timeout as proof that the other side is dead or that the request did not happen.</li>
+<li>Resolving conflicts with timestamps from different machines.</li>
+<li>Checking "do I hold the lock?" and then acting, with nothing to stop a pause in between.</li>
+</ul>
+<p class="links">Builds on: Ch. 6 (failover, last-write-wins). Answered by: Ch. 10.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>If a request times out, what do you know?</summary><p>Only that no reply arrived in time. The request may have been lost, be queued, have succeeded with the reply lost, or the node may be dead.</p></details>
+<details class="q keep"><summary>When should you use a monotonic clock?</summary><p>For measuring durations and timeouts, because it never jumps backwards.</p></details>
+<details class="q keep"><summary>What problem do fencing tokens solve?</summary><p>A paused or cut-off client that still thinks it holds a lock. The resource rejects any request carrying an older token.</p></details>
+<details class="q keep"><summary>Why use randomised fault testing as well as code review?</summary><p>Distributed bugs depend on rare timings and failure combinations that people do not think of. Generated failures explore those combinations automatically.</p></details>
+<p class="take">Takeaway: assume messages, clocks and processes can all stall or mislead you, and design so a wrong belief cannot cause damage.</p>
+<p class="dated"><b>New in this edition:</b> a section on the limits of TCP and a closing section on formal methods and randomised testing.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Consistency and Consensus</span><span class="ed">1st ed. Ch. 9</span></summary>
+<div class="cb">
+<p class="why">Shows which guarantees can be built on top of the unreliable parts from Chapter 9, and what they cost.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Linearizability makes replicated data look like one copy.</b> Once a write completes, every later read sees it. You need this for locks, leader election and uniqueness rules.</li>
+<li><b>Linearizability has a price.</b> During a network partition a linearizable system must refuse some requests, which is the real content of the CAP theorem. It is also slower even when the network is healthy.</li>
+<li><b>Generating IDs is an ordering problem.</b> A single counter gives correctly ordered IDs and does not scale. Random IDs and timestamp-based schemes scale but their order may contradict what actually happened first.</li>
+<li><b>Logical clocks capture cause and effect.</b> A Lamport clock is a counter that each node advances past any value it sees, so an effect always gets a higher number than its cause. Hybrid logical clocks stay close to real time as well.</li>
+<li><b>Logical clocks cannot make a decision now.</b> They order events after the fact. Knowing immediately that a username is free, or that an ID is the latest, needs agreement among nodes.</li>
+<li><b>Consensus has many equivalent forms.</b> Agreeing on a single value, a compare-and-set register, a shared log in one agreed order, atomic commit and a lock service can each be built from any other.</li>
+<li><b>Use consensus through a proven system.</b> Raft, Paxos and similar algorithms elect a leader per numbered term and need a majority for each decision. Coordination services such as ZooKeeper and etcd package this as locks, leases, membership and change notifications.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Linearizability</dt><dd>A recency guarantee: operations appear to take effect atomically on a single copy.</dd>
+<dt>Serializability</dt><dd>An isolation guarantee for transactions. A different idea.</dd>
+<dt>Lamport clock</dt><dd>A logical counter that orders events consistently with causality.</dd>
+<dt>Shared log</dt><dd>An append-only sequence every node reads in the same order; also called total order broadcast.</dd>
+<dt>Epoch / term</dt><dd>A numbered period with at most one leader.</dd>
+<dt>Coordination service</dt><dd>A small consensus-backed store for locks, leader election and configuration.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two users try to register the name "alice" at the same instant on different nodes. Each node could attach a logical timestamp and let the lower one win, but a node cannot answer its user until it knows no other node has a lower timestamp still in flight. The system needs to decide once, for everyone, now. That is consensus: append both requests to a shared log, and the first one in the agreed order wins.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Confusing linearizability (recency of single operations) with serializability (isolation of transactions).</li>
+<li>Reading CAP as "pick any two of three". Partitions happen; the choice is what to do during one.</li>
+<li>Assuming IDs that contain a timestamp reflect the true order of events.</li>
+<li>Using a coordination service for high-volume application data instead of small, rare decisions.</li>
+</ul>
+<p class="links">Builds on: Ch. 6, 8, 9. Leads to: logs as the backbone of derived data (Ch. 12, 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Give two situations that require linearizability.</summary><p>Any two of: distributed locks and leader election, uniqueness constraints such as usernames, and cases where two communication paths must agree on what is current.</p></details>
+<details class="q keep"><summary>What does CAP actually say?</summary><p>When a network partition occurs, a system must either stay linearizable and refuse some requests, or stay available and give up linearizability.</p></details>
+<details class="q keep"><summary>Why is a Lamport clock insufficient for a uniqueness check?</summary><p>It orders operations only after they are all known. A node cannot be sure the order is final until it has heard from every other node.</p></details>
+<details class="q keep"><summary>Name three problems equivalent to consensus.</summary><p>Any three of: linearizable compare-and-set, a shared log with a total order, atomic commit, and distributed locks or leader election.</p></details>
+<p class="take">Takeaway: ask for linearizability only where a single agreed decision is required, and get it from a proven consensus system.</p>
+<p class="dated"><b>New in this edition:</b> the ordering material is reframed around ID generators and logical clocks, consensus is presented through its equivalent forms, and two-phase commit moved to the transactions chapter.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Batch Processing</span><span class="ed">1st ed. Ch. 10</span></summary>
+<div class="cb">
+<p class="why">Introduces derived data: taking a large fixed input and computing new datasets from it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The Unix tools are the model.</b> Small programs, a uniform interface, input that is never modified and explicit output. You can inspect any stage and rerun anything safely.</li>
+<li><b>Distributed batch runs on shared storage.</b> Distributed filesystems and, increasingly, object stores hold the files. Object stores are cheap and durable and keep storage separate from the machines doing the computing.</li>
+<li><b>Orchestration decides what runs where and when.</b> A cluster scheduler assigns tasks to machines and restarts failures. A workflow scheduler runs jobs in dependency order and reruns what a failure invalidated.</li>
+<li><b>Dataflow engines replaced MapReduce.</b> MapReduce wrote every intermediate result to disk between a map step and a reduce step. Engines such as Spark and Flink chain many operators and recompute only what was lost after a failure.</li>
+<li><b>Shuffle and join are the expensive steps.</b> Bringing records with the same key together means sorting or hashing across the cluster. Joins use a sort-merge when both sides are large, or load the small side into memory. Hot keys need special handling.</li>
+<li><b>Most people write SQL or DataFrame code.</b> A declarative layer lets the engine choose join strategies and execution plans.</li>
+<li><b>Batch output is derived data.</b> Typical uses are loading warehouses, analytics, preparing features and training data for machine learning, and building indexes or tables that are swapped into a serving system in bulk.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Object store</dt><dd>A service that stores whole files by key over the network, such as S3.</dd>
+<dt>Shuffle</dt><dd>Redistributing records so equal keys reach the same worker.</dd>
+<dt>Broadcast hash join</dt><dd>Loading a small dataset into memory on every worker to join against a large one.</dd>
+<dt>Workflow scheduler</dt><dd>A tool that runs jobs in dependency order on a schedule.</dd>
+<dt>ETL</dt><dd>Extract, transform, load: moving data from source systems into an analytical store.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Find the five most requested URLs in a web server log.
+<pre>awk '{print $7}' access.log | sort | uniq -c | sort -rn | head -n 5</pre>
+Extract the key, sort so equal keys are adjacent, count each group, then rank. A distributed batch job has the same shape, with the sort replaced by a shuffle across many machines.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing to a production database row by row from inside a batch job.</li>
+<li>Ignoring skew, so one worker gets most of the data.</li>
+<li>Modifying input data, which makes reruns unsafe.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (sorted files, column storage), Ch. 7 (sharding). Leads to: Ch. 12, 13.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What makes Unix tools composable?</summary><p>A uniform interface, programs that each do one thing, and input that is left unmodified.</p></details>
+<details class="q keep"><summary>Why did dataflow engines displace MapReduce?</summary><p>They chain arbitrary operators without writing every intermediate result to durable storage, so they are faster and more flexible.</p></details>
+<details class="q keep"><summary>When can you use a broadcast hash join?</summary><p>When one of the two datasets is small enough to fit in memory on each worker.</p></details>
+<details class="q keep"><summary>Why should batch output be written as new files and swapped in?</summary><p>A bad or failed job can simply be rerun, and no partial writes reach the serving system.</p></details>
+<p class="take">Takeaway: treat inputs as immutable and outputs as derived, so any result can be rebuilt.</p>
+<p class="dated"><b>New in this edition:</b> object stores, job orchestration, DataFrames as a query interface, and a use-case section covering ETL, analytics and machine learning. MapReduce is now one model among several.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Stream Processing</span><span class="ed">1st ed. Ch. 11</span></summary>
+<div class="cb">
+<p class="why">The same derived-data idea as batch, applied to input that never ends.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A stream is an unbounded sequence of events.</b> Producers write events to a topic and consumers process them soon after, instead of waiting for a file to be complete.</li>
+<li><b>There are two kinds of message broker.</b> Traditional brokers hand each message to a consumer and delete it once acknowledged. Log-based brokers such as Kafka append to a sharded log; consumers track an offset and can replay.</li>
+<li><b>Dual writes drift apart.</b> If the application writes to the database and to a search index separately, races and partial failures leave them inconsistent. Have one system of record and feed the others from its change log.</li>
+<li><b>Change data capture turns a database into a stream.</b> Every committed change is published in order, so downstream stores apply the same changes in the same sequence.</li>
+<li><b>Current state is the sum of past events.</b> Keep the immutable events and you can build several views from them, fix a bug by reprocessing, and see how any state came about.</li>
+<li><b>Time is hard in streams.</b> The time an event happened and the time it is processed differ, sometimes by hours. Windows should use event time, and you need a policy for late arrivals.</li>
+<li><b>Streams can be joined.</b> Stream to stream within a time window, stream to table for enrichment, and table to table to keep a materialised view updated.</li>
+<li><b>Fault tolerance means reprocessing safely.</b> Messages may be redelivered after a failure. Checkpoints plus idempotent or atomically committed output make the result the same as if each was processed once.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Offset</dt><dd>A consumer's position in a log.</dd>
+<dt>Change data capture</dt><dd>Publishing every change made to a database as a stream.</dd>
+<dt>Log compaction</dt><dd>Keeping only the latest event per key.</dd>
+<dt>Event time</dt><dd>When the event occurred at its source.</dd>
+<dt>Idempotent</dt><dd>Safe to apply more than once with the same result.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two clients update the same item. Client 1 sets it to A, client 2 to B. The application writes each change to the database and then to the search index. Due to timing, the database receives A then B, and the index receives B then A. The database says B, the index says A, and no error was raised. With change data capture, the index consumes the database's own log, so it applies the same changes in the same order.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing to two systems from application code and hoping they stay in sync.</li>
+<li>Windowing by processing time, so a backlog or restart distorts the results.</li>
+<li>Expecting ordering across the shards of a topic. Order holds only within one.</li>
+<li>Relying on exactly-once delivery when a consumer has side effects outside the framework.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (event sourcing), Ch. 6 (replication logs), Ch. 8 (exactly-once), Ch. 10 (shared logs), Ch. 11.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does a log-based broker differ from a traditional one?</summary><p>It keeps messages in an append-only log after delivery. Consumers track their own offset, can replay, and get ordering within a shard.</p></details>
+<details class="q keep"><summary>Why are dual writes unsafe?</summary><p>Concurrent writes can reach the two systems in different orders, and one write can fail while the other succeeds.</p></details>
+<details class="q keep"><summary>Event time versus processing time?</summary><p>Event time is when it happened at the source. Processing time is when the stream processor handled it. Delays make them diverge.</p></details>
+<details class="q keep"><summary>Name the three kinds of stream join.</summary><p>Stream-stream within a window, stream-table for enrichment, and table-table for maintaining a materialised view.</p></details>
+<p class="take">Takeaway: let one ordered log be the source and make every other store a consumer of it.</p>
+<p class="dated"><b>Compared with the first edition:</b> the structure is largely the same: transmitting streams, databases and streams, and processing streams.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">A Philosophy of Streaming Systems</span><span class="ed">1st ed. Ch. 12, first part</span></summary>
+<div class="cb">
+<p class="why">Pulls the book together into one way of building whole systems out of flows of derived data.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Integration is the real job.</b> No single product serves every access pattern. You combine specialised stores, and the important question is how data flows between them and who decides the order of writes.</li>
+<li><b>Batch and stream are one idea.</b> A derived view is a function of an event log. Reprocessing history with a new function is how you evolve a system without risky in-place migrations.</li>
+<li><b>Think of your whole organisation as one unbundled database.</b> Inside a database, indexes and materialised views are kept in sync automatically. Across systems, logs and stream processors do that job.</li>
+<li><b>Design applications around dataflow.</b> Application code becomes the function that turns one dataset into another. State changes flow outward to whoever needs them, all the way to the user's screen, instead of each reader polling for them.</li>
+<li><b>Correctness needs end-to-end thinking.</b> A database transaction cannot stop a user's double-click or a client retry. Give each request a unique ID at its origin and carry it through every stage so repeats are discarded.</li>
+<li><b>Integrity matters more than timeliness.</b> Being briefly out of date is usually tolerable; losing or corrupting data is not. Many rules can be checked after the fact, with a correction when one is broken.</li>
+<li><b>Trust, but verify.</b> Hardware and software corrupt data now and then. Audit, test your backups, and design so that integrity can be checked from outside.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Unbundling</dt><dd>Providing database features across separate systems joined by logs.</dd>
+<dt>Write path / read path</dt><dd>Work done when data is written / work done when it is queried. A derived view moves work from the second to the first.</dd>
+<dt>End-to-end argument</dt><dd>Some guarantees can only be provided by the endpoints of a flow, not by a layer in the middle.</dd>
+<dt>Timeliness / integrity</dt><dd>Users seeing an up-to-date state / the data being free of loss and contradiction.</dd>
+<dt>Compensating transaction</dt><dd>A later action that corrects an earlier mistake.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A payment request crosses several systems. The client creates a unique request ID before sending. The first service writes a single event containing that ID to a log. Downstream processors that debit one account and credit another each record which IDs they have applied and skip repeats. A retry at any point is harmless, and the result is correct without a distributed transaction.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Assuming that because each component is reliable, the end-to-end flow is correct.</li>
+<li>Reaching for distributed transactions across different technologies by default.</li>
+<li>Never checking that derived stores still match their source.</li>
+</ul>
+<p class="links">Builds on: everything, especially Ch. 8, 10, 11 and 12.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does "unbundling the database" mean?</summary><p>Providing features such as indexes, views and replication across separate specialised systems, connected by logs and stream processing.</p></details>
+<details class="q keep"><summary>How do you stop duplicate requests end to end?</summary><p>Generate a unique operation ID at the client and have every stage use it to detect and drop repeats.</p></details>
+<details class="q keep"><summary>Timeliness or integrity: which can be relaxed, and why?</summary><p>Timeliness. Staleness fixes itself as systems catch up, while lost or corrupted data stays wrong until someone repairs it.</p></details>
+<details class="q keep"><summary>Why is reprocessing a safer way to change a system than migrating in place?</summary><p>You build the new view alongside the old one from the same events, compare them, and switch over when satisfied. The old view remains as a fallback.</p></details>
+<p class="take">Takeaway: build systems as flows of derived data from an ordered log, and verify them end to end.</p>
+<p class="dated"><b>New in this edition:</b> the first edition's final chapter was split in two. This chapter keeps the architecture and correctness material under a new title.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Doing the Right Thing</span><span class="ed">1st ed. Ch. 12, last part</span></summary>
+<div class="cb">
+<p class="why">Asks what engineers owe the people whose lives are recorded in the data.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Predictions about people have consequences.</b> A model that decides on loans, jobs or insurance affects real lives, and those excluded often have no way to appeal or even find out why.</li>
+<li><b>Models learn the bias in their data.</b> Training on past decisions reproduces past discrimination. Removing a sensitive attribute is not enough when other fields stand in for it.</li>
+<li><b>Someone must be accountable.</b> "The algorithm decided" is not an answer. Decisions need to be explainable, and errors need a route to correction by a person.</li>
+<li><b>Feedback loops amplify harm.</b> A system's output can change the world in a way that confirms the output, such as a low score making someone's situation worse, which lowers the score further.</li>
+<li><b>Tracking can become surveillance.</b> Collecting behaviour for a service is one thing; collecting it to serve advertisers or other third parties is another. A useful test is to reread your design with the word "data" replaced by "surveillance".</li>
+<li><b>Consent is often not meaningful.</b> People cannot assess what they agree to, and may have no realistic alternative to the service. Privacy means the person, not the company, decides what is revealed to whom.</li>
+<li><b>Data is power and liability.</b> It can be breached, sold, subpoenaed or repurposed by a future owner. Collect less, keep it for less time, and expect regulation and professional norms to tighten, as they did for earlier industries.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Proxy variable</dt><dd>A field that correlates with a protected attribute and so reintroduces it.</dd>
+<dt>Feedback loop</dt><dd>Output influencing future input in a self-reinforcing way.</dd>
+<dt>Data minimisation</dt><dd>Collecting and keeping only what the stated purpose needs.</dd>
+<dt>Purpose limitation</dt><dd>Using data only for the reason it was collected.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A lender trains a model on ten years of its own approvals. The model is not given ethnicity. It is given postcode, and in that city postcode tracks ethnicity closely because of historic housing patterns. The model learns to reject applicants from certain areas, which reproduces the old pattern while appearing neutral. Rejected applicants cannot build a credit history, so next year's data looks the same. Dropping the sensitive column did nothing; the bias has to be measured in the outcomes and corrected there.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a model's output as objective because a computer produced it.</li>
+<li>Keeping every piece of personal data in case it is useful one day.</li>
+<li>Regarding ethics as a legal or policy team's concern, separate from system design.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (law and society), Ch. 13.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does removing a sensitive attribute not remove bias?</summary><p>Other fields correlated with it act as proxies, so the model can still learn the same discriminatory pattern.</p></details>
+<details class="q keep"><summary>Describe a harmful feedback loop in automated decisions.</summary><p>A poor score leads to worse treatment, which worsens the person's circumstances, which lowers their score again, confirming the original prediction.</p></details>
+<details class="q keep"><summary>Why is stored personal data a liability?</summary><p>It can leak, be misused or be demanded by others, and the harm falls on people who had little say in its collection.</p></details>
+<details class="q keep"><summary>Why is clicking "I agree" often not meaningful consent?</summary><p>People cannot foresee how the data will be used or combined, and frequently have no practical alternative to the service.</p></details>
+<p class="take">Takeaway: treat the people in your data as people, collect less than you could, and be answerable for what your system decides.</p>
+<p class="dated"><b>New in this edition:</b> ethics now has a chapter of its own.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Heavy reports over history</td><td>Separate warehouse or lake</td><td>Data is slightly stale</td></tr>
+    <tr><td>Self-contained records loaded whole</td><td>Document model</td><td>Weak joins</td></tr>
+    <tr><td>Many-to-many relationships</td><td>Relational model</td><td>Object mapping overhead</td></tr>
+    <tr><td>Deeply connected data, variable-depth queries</td><td>Graph model</td><td>Less familiar tooling</td></tr>
+    <tr><td>Write-heavy workload</td><td>LSM-tree engine</td><td>Compaction load</td></tr>
+    <tr><td>Read-heavy, steady latency</td><td>B-tree engine</td><td>More write overhead</td></tr>
+    <tr><td>Aggregations over huge tables</td><td>Column store</td><td>Slow single-row writes</td></tr>
+    <tr><td>Search by meaning</td><td>Vector index</td><td>Approximate results</td></tr>
+    <tr><td>More read capacity</td><td>Single leader with followers</td><td>Replication lag</td></tr>
+    <tr><td>Writes in several regions or offline</td><td>Multi-leader, sync engine or leaderless</td><td>Conflict resolution</td></tr>
+    <tr><td>Even load across nodes</td><td>Hash sharding</td><td>No range scans</td></tr>
+    <tr><td>Range scans</td><td>Key-range sharding</td><td>Hot spots</td></tr>
+    <tr><td>One agreed decision (leader, lock, unique name)</td><td>Coordination service</td><td>Needs a majority; slower</td></tr>
+    <tr><td>Long multi-step process that must finish</td><td>Durable execution</td><td>Steps must be retry-safe</td></tr>
+    <tr><td>Several stores kept in sync</td><td>Change log feeding consumers</td><td>Consumers lag slightly</td></tr>
+  </table></div>
+  <h3>Which isolation level stops which anomaly</h3>
+  <div class="tbl"><table>
+    <tr><th>Anomaly</th><th>Read committed</th><th>Snapshot isolation</th><th>Serializable</th></tr>
+    <tr><td>Dirty read, dirty write</td><td>Prevented</td><td>Prevented</td><td>Prevented</td></tr>
+    <tr><td>Read skew</td><td>Possible</td><td>Prevented</td><td>Prevented</td></tr>
+    <tr><td>Lost update</td><td>Possible</td><td>Depends on the database</td><td>Prevented</td></tr>
+    <tr><td>Write skew, phantoms</td><td>Possible</td><td>Possible</td><td>Prevented</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Do not distribute or shard until one machine is demonstrably not enough.</li>
+    <li>State load and target percentiles before choosing an architecture.</li>
+    <li>Only add fields old code can ignore. Never reuse a field number.</li>
+    <li>A timeout tells you nothing about what happened on the other side.</li>
+    <li>Never order events from different machines by wall-clock time.</li>
+    <li>A lock without a fencing token is a hint, not protection.</li>
+    <li>A quorum setting is not strong consistency.</li>
+    <li>Never write to two systems from application code and expect them to agree.</li>
+    <li>Make every operation safe to retry, using a unique ID from the client.</li>
+    <li>Keep inputs immutable so derived data can always be rebuilt.</li>
+    <li>Collect the least personal data that does the job.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Look up the default isolation level of your main database. Find one read-then-update sequence in your code and decide whether two concurrent requests could lose an update.</li>
+    <li>For one important endpoint, measure p50, p95 and p99 from the client side. Compare them with the average you normally report.</li>
+    <li>Find a place where your code writes to two stores (database and cache, database and search index, database and queue). Sketch how a change log or outbox table would replace it.</li>
+    <li>Pick one lock, lease or leader election in your system. What happens if the holder pauses for 30 seconds? Is there anything like a fencing token?</li>
+    <li>List the personal data your system stores. For each field, write down the purpose it serves and when it is deleted. Mark any field with no answer.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the second edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='ddia2e-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
