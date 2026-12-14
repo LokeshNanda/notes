@@ -24,11 +24,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history, so each note gets the date it was first added
-      - name: Build index
+      - name: Build site
         run: python3 tools/build.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5

@@ -60,9 +60,19 @@ The date shown is the date the file was first committed.
 
 ```
 python tools/build.py
+python -m http.server -d _site
 ```
 
-This writes `index.html` (git-ignored, since CI regenerates it). Open it in a browser.
+This writes the whole site to `_site/` (git-ignored, since CI regenerates it) and serves it at http://localhost:8000. Opening `_site/index.html` directly also works, but without the offline support.
+
+## Reading offline (installing as an app)
+
+The published site is a PWA. Open it once while online and every note is stored on the device; after that it works with no connection.
+
+- **Android / desktop Chrome or Edge:** use "Install app" (or "Add to Home screen") from the browser menu.
+- **iPhone / iPad:** in Safari, Share > Add to Home Screen.
+
+New notes show up the next time you open the app while online. Each published note gets a small "← Notes" link back to the index; the files in this repo are not modified.
 
 ## One-time setup
 

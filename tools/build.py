@@ -1,21 +1,36 @@
-"""Generate index.html listing every HTML note in the repo.
+"""Build the notes site into _site/: a searchable index plus offline (PWA) support.
 
 Layout it expects:
     <category>/<note>.html            single-file note
     <category>/<note>/index.html      note with its own assets (images, css, js)
 
+What it writes to _site/:
+    index.html              searchable list of every note
+    <category>/...          a copy of each note, with a "back to Notes" link added
+    manifest.webmanifest    makes the site installable as an app
+    icons/                  generated app icons
+    sw.js                   service worker that stores every file for offline reading
+
+The notes in the repo are never modified; only the copies in _site/ are.
+
 Run from anywhere: python tools/build.py
 No dependencies beyond the Python standard library.
 """
 
+import hashlib
 import html
 import json
 import re
+import shutil
+import struct
 import subprocess
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "_site"
 SKIP_DIRS = {"tools", "node_modules"}
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
@@ -51,11 +66,14 @@ def added_date(path):
     return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d")
 
 
+def category_dirs():
+    return [p for p in sorted(ROOT.iterdir()) if p.is_dir()
+            and not p.name.startswith((".", "_")) and p.name not in SKIP_DIRS]
+
+
 def collect():
     notes = []
-    for category_dir in sorted(p for p in ROOT.iterdir() if p.is_dir()):
-        if category_dir.name.startswith((".", "_")) or category_dir.name in SKIP_DIRS:
-            continue
+    for category_dir in category_dirs():
         for path in sorted(category_dir.rglob("*.html")):
             rel = path.relative_to(ROOT)
             is_bundle = path.name.lower() == "index.html"
@@ -91,6 +109,13 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notes</title>
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
 <style>
   :root { color-scheme: light dark; --bg:#fafaf8; --fg:#1c1c1a; --muted:#6b6b66; --line:#e4e4de; --card:#fff; --accent:#2f5d50; }
   @media (prefers-color-scheme: dark) {
@@ -114,12 +139,23 @@ PAGE = """<!DOCTYPE html>
   .d { color:var(--muted); font-size:14px; margin-top:2px; }
   .m { color:var(--muted); font-size:13px; margin-top:4px; }
   .empty { color:var(--muted); padding:24px 0; }
+  .install { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:0 0 20px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:15px; }
+  .install[hidden] { display:none; }
+  .install-actions { display:flex; gap:8px; }
+  #install-go { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600; }
 </style>
 </head>
 <body>
 <main>
   <h1>Notes</h1>
   <p class="count" id="count"></p>
+  <div class="install" id="install" hidden>
+    <span id="install-text">Install Notes as an app to read offline.</span>
+    <span class="install-actions">
+      <button id="install-go" type="button">Install</button>
+      <button id="install-no" type="button">Not now</button>
+    </span>
+  </div>
   <input id="q" type="search" placeholder="Search titles, descriptions, tags" aria-label="Search notes" autofocus>
   <div class="chips" id="chips"></div>
   <ul id="list"></ul>
@@ -170,17 +206,211 @@ cats.forEach(c => {
 });
 q.addEventListener("input", render);
 render();
+
+// Install box: shown only in a browser tab, never inside the installed app.
+const box = document.getElementById("install"), go = document.getElementById("install-go");
+const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let dismissed = false, installPrompt = null;
+try { dismissed = localStorage.getItem("install-dismissed") === "1"; } catch (e) {}
+if (!installed && !dismissed) {
+  // Chrome, Edge and Android fire this when the site can be installed.
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; go.hidden = false; box.hidden = false; });
+  // iPhone and iPad have no install prompt, so show the manual steps instead.
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) {
+    document.getElementById("install-text").textContent = "To install Notes: tap Share, then Add to Home Screen.";
+    go.hidden = true;
+    box.hidden = false;
+  }
+}
+go.onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  box.hidden = true;
+};
+document.getElementById("install-no").onclick = () => {
+  box.hidden = true;
+  try { localStorage.setItem("install-dismissed", "1"); } catch (e) {}
+};
+addEventListener("appinstalled", () => { box.hidden = true; });
+
+if ("serviceWorker" in navigator) {
+  // When a newer version of the site takes over, reload once to show it.
+  const hadWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadWorker) location.reload(); });
+  navigator.serviceWorker.register("sw.js");
+}
 </script>
 </body>
 </html>
 """
 
 
+# Added to the copy of every note in _site/: a link back to the index, and the
+# service worker registration (so a note opened directly also works offline later).
+NOTE_EXTRA = """
+<a id="notes-home" href="__ROOT__index.html" aria-label="Back to all notes">&larr; Notes</a>
+<style>
+#notes-home { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:2147483000; padding:7px 13px; border-radius:999px; border:1px solid rgba(255,255,255,.25); background:rgba(28,28,26,.86); color:#fff; font:500 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration:none; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+#notes-home:hover { background:#2f5d50; }
+#notes-home:focus-visible { outline:2px solid #8fc7b3; outline-offset:2px; }
+@media print { #notes-home { display:none; } }
+</style>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("__ROOT__sw.js");</script>
+"""
+
+MANIFEST = {
+    "name": "Notes",
+    "short_name": "Notes",
+    "description": "Reading material I generate while learning.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#fafaf8",
+    "theme_color": "#fafaf8",
+    "icons": [
+        {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+
+SERVICE_WORKER = """// Generated by tools/build.py. Do not edit.
+const CACHE = "notes-__VERSION__";
+const FONT_CACHE = "notes-fonts";
+const FILES = __FILES__;
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+
+// Download every file up front, so all notes are readable offline straight away.
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+// Drop the caches of older versions of this site (other sites on the same origin are left alone).
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith("notes-") && key !== CACHE && key !== FONT_CACHE)
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+async function fromSite(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  if (hit) return hit;
+  try {
+    return await fetch(request);
+  } catch (err) {
+    const home = request.mode === "navigate" && await cache.match("./");
+    if (home) return home;
+    throw err;
+  }
+}
+
+async function fromFonts(request) {
+  const cache = await caches.open(FONT_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok || response.type === "opaque") cache.put(request, response.clone());
+  return response;
+}
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin) event.respondWith(fromSite(request));
+  else if (FONT_HOSTS.includes(url.hostname)) event.respondWith(fromFonts(request));
+});
+"""
+
+
+def inject(page, prefix):
+    """Insert NOTE_EXTRA just before </body> (or at the end if there is none)."""
+    extra = NOTE_EXTRA.replace("__ROOT__", prefix).encode("utf-8")
+    at = page.lower().rfind(b"</body")
+    return page + extra if at < 0 else page[:at] + extra + page[at:]
+
+
+def copy_notes():
+    for category_dir in category_dirs():
+        for path in sorted(category_dir.rglob("*")):
+            rel = path.relative_to(ROOT)
+            if not path.is_file() or any(part.startswith(".") or part == "__pycache__" for part in rel.parts):
+                continue
+            dest = OUT / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if path.suffix.lower() == ".html":
+                dest.write_bytes(inject(path.read_bytes(), "../" * (len(rel.parts) - 1)))
+            else:
+                shutil.copy2(path, dest)
+
+
+def icon_pixel(x, y):
+    """Colour at (x, y), both 0..1: a white page with three lines of text on green."""
+    green, paper = (47, 93, 80), (250, 250, 248)
+    if not (0.30 <= x < 0.70 and 0.24 <= y < 0.76):
+        return green
+    for top, right in ((0.35, 0.63), (0.46, 0.63), (0.57, 0.54)):
+        if top <= y < top + 0.05 and 0.37 <= x < right:
+            return green
+    return paper
+
+
+def png(size):
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    rows = b"".join(
+        b"\x00" + bytes(c for x in range(size) for c in icon_pixel((x + 0.5) / size, (y + 0.5) / size))
+        for y in range(size))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9))
+            + chunk(b"IEND", b""))
+
+
+def write_service_worker():
+    """Write sw.js listing every file in _site/, versioned by a hash of their contents."""
+    digest, urls = hashlib.sha256(), []
+    for path in sorted(p for p in OUT.rglob("*") if p.is_file() and p.name != "sw.js"):
+        rel = path.relative_to(OUT).as_posix()
+        digest.update(rel.encode("utf-8") + b"\0" + path.read_bytes())
+        urls.append(quote(rel))
+        if path.name == "index.html":  # also reachable as its folder URL
+            urls.append(quote(rel[:-len("index.html")]) or "./")
+    (OUT / "sw.js").write_text(
+        SERVICE_WORKER.replace("__VERSION__", digest.hexdigest()[:16])
+                      .replace("__FILES__", json.dumps(urls, indent=1)),
+        encoding="utf-8", newline="\n")
+    return len(urls)
+
+
 def main():
     notes = collect()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    copy_notes()
     data = json.dumps(notes, ensure_ascii=False, indent=1).replace("<", "\\u003c")
-    (ROOT / "index.html").write_text(PAGE.replace("__NOTES__", data), encoding="utf-8")
-    print(f"index.html written with {len(notes)} notes")
+    (OUT / "index.html").write_text(PAGE.replace("__NOTES__", data), encoding="utf-8", newline="\n")
+    (OUT / "manifest.webmanifest").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8", newline="\n")
+    (OUT / "icons").mkdir()
+    for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
+        (OUT / "icons" / name).write_bytes(png(size))
+    cached = write_service_worker()
+    print(f"_site/ written: {len(notes)} notes, {cached} URLs stored for offline use")
 
 
 if __name__ == "__main__":
