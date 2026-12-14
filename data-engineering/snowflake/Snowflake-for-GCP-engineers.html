@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake for GCP engineers</title>
+<meta name="claude:search" content="An in-depth Snowflake tutorial for data engineers who know Google Cloud and BigQuery. Fifteen modules cover architecture, virtual warehouses, loading, semi-structured data, streams, tasks, dynamic tables, Time Travel, performance, security, sharing, Snowpark, Cortex AI and cost control, each with runnable SQL labs and self-check questions. A long reading page with a module sidebar, code blocks with copy buttons and a progress tracker. Also a Snowflake course, study guide or BigQuery to Snowflake migration primer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: sticky module rail on the left, one 70ch reading column, code and tables may run wider inside their own scrollers */
+:root{--paper:#f3f6f9;--surface:#ffffff;--ink:#0e2233;--muted:#52677a;--line:#d5dee7;--ice:#0f6fb8;--ice-soft:#e2f0fa;--bridge:#9a5b00;--bridge-soft:#fbf1dc;--code-bg:#0f2536;--code-ink:#dbe9f4;--ok:#19794a;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0b1822;--surface:#12232f;--ink:#e4eef6;--muted:#94a9ba;--line:#24394a;--ice:#5cb8f2;--ice-soft:#143246;--bridge:#f0b95a;--bridge-soft:#33280f;--code-bg:#07121a;--code-ink:#d3e3ef;--ok:#5fd09a}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0b1822;--surface:#12232f;--ink:#e4eef6;--muted:#94a9ba;--line:#24394a;--ice:#5cb8f2;--ice-soft:#143246;--bridge:#f0b95a;--bridge-soft:#33280f;--code-bg:#07121a;--code-ink:#d3e3ef;--ok:#5fd09a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--body)}
+a{color:var(--ice)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.rail{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 16px 24px 20px;border-right:1px solid var(--line)}
+.rail .brand{font:700 18px/1.2 var(--display);margin:0 0 4px}
+.rail .sub{font-size:13px;color:var(--muted);margin:0 0 16px}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.meter i{display:block;height:100%;width:0;background:var(--ice);transition:width .3s}
+.meter-label{font-size:12px;color:var(--muted);margin-bottom:16px;font-variant-numeric:tabular-nums}
+.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:m -1}
+.rail li{counter-increment:m}
+.rail li a{display:flex;gap:8px;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.35}
+.rail li a::before{content:counter(m,decimal-leading-zero);font:500 12px/1.6 var(--mono);color:var(--muted)}
+.rail li a:hover{background:var(--ice-soft)}
+.rail li.done a::before{content:"\2713";color:var(--ok);font-weight:700;width:1.25em}
+main{padding:32px 32px 96px;min-width:0}
+main>section,main>header{max-width:74ch}
+@media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}.rail ol{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}.rail li a{white-space:nowrap}main{padding:24px 16px 72px}}
+
+h1{font:700 clamp(30px,5vw,44px)/1.08 var(--display);margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 28px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:600 18px/1.3 var(--body);margin:28px 0 6px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin-bottom:4px}
+section{padding-top:56px}
+.num{font:500 13px var(--mono);color:var(--ice);letter-spacing:.04em}
+.lede{font-size:18px;color:var(--muted)}
+code{font:.9em var(--mono);background:var(--ice-soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:0 0 18px;border-radius:8px;background:var(--code-bg);max-width:860px;width:calc(100vw - 32px)}
+.code{width:auto}
+.code pre{margin:0;padding:16px 16px 16px;overflow-x:auto;color:var(--code-ink);font:13.5px/1.6 var(--mono);tab-size:2}
+.code pre code{background:none;padding:0;font:inherit;color:inherit}
+.code .lab{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 0 16px;font:500 12px var(--mono);color:#8fb0c8}
+.code button{font:500 12px var(--mono);color:#cfe3f2;background:#1d3a50;border:1px solid #2e5069;border-radius:5px;padding:3px 10px;cursor:pointer}
+.code button:hover{background:#27506e}
+.c{color:#7f9db3}
+.bridge{background:var(--bridge-soft);border-left:4px solid var(--bridge);border-radius:0 8px 8px 0;padding:12px 16px;margin:0 0 18px}
+.bridge b:first-child{color:var(--bridge);font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
+.bridge p:last-child{margin:0}
+.trap{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 16px;margin:0 0 18px}
+.trap>b{display:block;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.trap ul{margin:0}
+.tbl{overflow-x:auto;margin:0 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:860px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+details.check{border:1px dashed var(--line);border-radius:8px;padding:10px 16px;margin:0 0 10px;background:var(--surface)}
+details.check summary{cursor:pointer;font-weight:500}
+details.check p{margin:8px 0 2px;color:var(--muted)}
+.donebox{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:14px;cursor:pointer}
+.donebox input{width:16px;height:16px;accent-color:var(--ice)}
+</style>
+
+<div class="shell">
+<nav class="rail" aria-label="Modules">
+  <p class="brand">Snowflake for GCP engineers</p>
+  <p class="sub">15 modules, about 20 hours with labs</p>
+  <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+  <div class="meter-label" id="barLabel">0 of 15 modules done</div>
+  <ol id="toc">
+    <li><a href="#start">Start here</a></li>
+    <li data-m="map"><a href="#map">BigQuery to Snowflake map</a></li>
+    <li data-m="arch"><a href="#arch">Architecture</a></li>
+    <li data-m="wh"><a href="#wh">Virtual warehouses</a></li>
+    <li data-m="objects"><a href="#objects">Objects and tables</a></li>
+    <li data-m="load"><a href="#load">Loading data</a></li>
+    <li data-m="semi"><a href="#semi">Semi-structured data</a></li>
+    <li data-m="pipe"><a href="#pipe">Pipelines</a></li>
+    <li data-m="tt"><a href="#tt">Time Travel and cloning</a></li>
+    <li data-m="perf"><a href="#perf">Performance tuning</a></li>
+    <li data-m="sec"><a href="#sec">Security and governance</a></li>
+    <li data-m="share"><a href="#share">Sharing and replication</a></li>
+    <li data-m="prog"><a href="#prog">Snowpark and code</a></li>
+    <li data-m="lake"><a href="#lake">Iceberg and AI</a></li>
+    <li data-m="cost"><a href="#cost">Cost control</a></li>
+    <li data-m="dialect"><a href="#dialect">SQL dialect traps</a></li>
+    <li><a href="#capstone">Capstone and next steps</a></li>
+  </ol>
+</nav>
+
+<main>
+<header id="start">
+  <p class="num">A HANDS-ON COURSE</p>
+  <h1>Snowflake, taught through what you already know from BigQuery</h1>
+  <p class="lede">You already understand columnar storage, ELT and cloud IAM. This course skips the basics and spends its time on where Snowflake thinks differently: compute you size and pay for by the second, roles instead of IAM bindings, and pipelines built from streams, tasks and dynamic tables.</p>
+
+  <h3>How to work through it</h3>
+  <ol>
+    <li>Open a free trial at <a href="https://signup.snowflake.com/">signup.snowflake.com</a>. Choose <b>Enterprise</b> edition so multi-cluster warehouses, masking policies and 90-day Time Travel are available. Choosing Google Cloud as the provider keeps your GCS buckets in the same cloud.</li>
+    <li>Run every lab in Snowsight (the web UI). The labs build on each other and use the built-in <code>SNOWFLAKE_SAMPLE_DATA</code> database, so you need no files of your own.</li>
+    <li>Answer the self-checks before opening them, then tick the module off. Progress is saved in this browser only.</li>
+  </ol>
+
+  <h3>Suggested pace</h3>
+  <div class="tbl"><table>
+    <tr><th>Week</th><th>Modules</th><th>You can then</th></tr>
+    <tr><td>1</td><td>01 to 05</td><td>Explain the architecture, size a warehouse, load files from a stage</td></tr>
+    <tr><td>2</td><td>06 to 09</td><td>Query JSON, build an incremental pipeline, recover dropped data, read a query profile</td></tr>
+    <tr><td>3</td><td>10 to 15 and the capstone</td><td>Design roles and policies, share data, write Snowpark, keep spend under control</td></tr>
+  </table></div>
+  <p style="font-size:14px;color:var(--muted)">Feature notes were checked against Snowflake documentation in December 2026. Snowflake ships weekly, so confirm edition and region availability in the docs before you rely on a feature at work.</p>
+</header>
+
+<!-- 01 -->
+<section id="map">
+  <p class="num">MODULE 01</p>
+  <h2>The BigQuery to Snowflake map</h2>
+  <p class="lede">Most concepts translate one to one. Learn the translations first, then spend your effort on the rows marked as different.</p>
+  <div class="tbl"><table>
+    <tr><th>On GCP</th><th>In Snowflake</th><th>What changes</th></tr>
+    <tr><td>Organization, project</td><td>Organization, account</td><td>An account lives in one cloud region. Companies often run several accounts (prod, dev, per region).</td></tr>
+    <tr><td>Project.dataset.table</td><td>Database.schema.table</td><td>Same three-part naming. A database is a logical container, not a billing boundary.</td></tr>
+    <tr><td>Slots, reservations</td><td>Virtual warehouses</td><td><b>Different.</b> You create named clusters, pick a size, and pay per second while they run.</td></tr>
+    <tr><td>On-demand pricing per TiB scanned</td><td>Credits per warehouse-second</td><td><b>Different.</b> A badly written query costs time on a warehouse, not bytes scanned. An idle running warehouse still costs money.</td></tr>
+    <tr><td>Partitioned and clustered tables</td><td>Micro-partitions, optional clustering keys</td><td><b>Different.</b> No partition column to declare. Pruning uses per-file metadata automatically.</td></tr>
+    <tr><td>Cloud IAM roles and bindings</td><td>Role-based access control inside Snowflake</td><td><b>Different.</b> Privileges go to roles, roles go to users and to other roles. Your active role decides what you can do.</td></tr>
+    <tr><td>GCS load jobs, <code>LOAD DATA</code></td><td>Stages and <code>COPY INTO</code></td><td>A stage is a named pointer to a bucket path or to Snowflake-managed file storage.</td></tr>
+    <tr><td>Storage Write API, Pub/Sub subscriptions</td><td>Snowpipe and Snowpipe Streaming</td><td>Snowpipe loads files as they land. Snowpipe Streaming takes rows through an SDK or Kafka.</td></tr>
+    <tr><td>STRUCT, ARRAY, JSON</td><td>VARIANT, OBJECT, ARRAY</td><td>VARIANT holds any JSON shape. Path syntax is <code>col:a.b</code>, and <code>UNNEST</code> becomes <code>FLATTEN</code>.</td></tr>
+    <tr><td>Scheduled queries, Dataform, Composer</td><td>Tasks, dynamic tables, dbt Projects on Snowflake</td><td>Dynamic tables are declarative: you write the SELECT and a freshness target.</td></tr>
+    <tr><td>Time travel (7 days), snapshots, clones</td><td>Time Travel (up to 90 days), Fail-safe, zero-copy clone</td><td>You can clone a whole database or schema in seconds, and <code>UNDROP</code> objects.</td></tr>
+    <tr><td>Column policy tags, row-level security</td><td>Masking policies, row access policies, tags</td><td>Policies are schema objects written in SQL and attached to columns or tables.</td></tr>
+    <tr><td>Analytics Hub, authorized views</td><td>Secure Data Sharing, Marketplace, secure views</td><td>Shares expose live data to another account with no copy.</td></tr>
+    <tr><td>BigLake, BigQuery tables for Apache Iceberg</td><td>External tables, Apache Iceberg tables</td><td>Iceberg tables keep data in your bucket in an open format.</td></tr>
+    <tr><td>BigQuery ML, Gemini in BigQuery</td><td>Snowflake ML, Cortex AI functions</td><td>LLM functions are called from SQL, such as <code>AI_CLASSIFY</code>.</td></tr>
+    <tr><td>BigQuery DataFrames, Spark on Dataproc</td><td>Snowpark</td><td>DataFrame code in Python, Java or Scala that compiles to SQL and runs on a warehouse.</td></tr>
+    <tr><td><code>INFORMATION_SCHEMA.JOBS</code></td><td><code>SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY</code></td><td>Account Usage views lag real time, by up to 45 minutes for query history.</td></tr>
+  </table></div>
+  <div class="bridge"><b>The one shift to make</b><p>In BigQuery you optimise bytes scanned. In Snowflake you optimise seconds of warehouse time: right size, short auto-suspend, and queries that prune well.</p></div>
+  <details class="check"><summary>Self-check: a colleague leaves a Large warehouse running all weekend with no queries. What does it cost in BigQuery terms and in Snowflake terms?</summary><p>BigQuery on-demand would charge nothing because nothing was scanned. Snowflake charges for every second the warehouse is running, used or not. That is why auto-suspend matters; module 03 covers it.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="map"> Module 01 done</label>
+</section>
+
+<!-- 02 -->
+<section id="arch">
+  <p class="num">MODULE 02</p>
+  <h2>Architecture: three layers that scale separately</h2>
+  <p class="lede">Snowflake is a managed service that runs on AWS, Azure or Google Cloud. Its design separates storage, compute and coordination.</p>
+<style>
+.layers{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;max-width:720px}
+.layer{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 16px}
+.layer h4{margin:0 0 2px;font:600 15px var(--body)}
+.layer p{margin:0;font-size:14px;color:var(--muted)}
+.layer .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.layer .chips span{font:500 12px var(--mono);background:var(--ice-soft);color:var(--ink);border-radius:4px;padding:2px 8px}
+.layer.mid{border-color:var(--ice);border-width:2px}
+</style>
+  <div class="layers">
+    <div class="layer"><h4>Cloud services</h4><p>The always-on brain, shared across the region and managed by Snowflake.</p><div class="chips"><span>authentication</span><span>optimizer</span><span>metadata</span><span>transactions</span><span>access control</span><span>result cache</span></div></div>
+    <div class="layer mid"><h4>Compute: virtual warehouses</h4><p>Independent clusters you create. Each reads the same storage, and none shares CPU or memory with another.</p><div class="chips"><span>LOAD_WH</span><span>TRANSFORM_WH</span><span>BI_WH</span><span>local SSD cache</span></div></div>
+    <div class="layer"><h4>Storage</h4><p>Compressed columnar files in the cloud provider's object store (GCS when your account is on Google Cloud).</p><div class="chips"><span>micro-partitions</span><span>immutable</span><span>encrypted</span><span>per-column min/max metadata</span></div></div>
+  </div>
+
+  <h3>Micro-partitions</h3>
+  <p>Every table is stored as many micro-partitions. Each holds 50 to 500 MB of uncompressed data, stored column by column and compressed. They are immutable: an <code>UPDATE</code> writes new micro-partitions and retires the old ones. That one fact explains three features you will meet later.</p>
+  <ul>
+    <li><b>Pruning.</b> The services layer records the min and max value of every column in every micro-partition. A filter on <code>order_date</code> skips files whose range cannot match, with no partition declared.</li>
+    <li><b>Time Travel.</b> Retired micro-partitions are kept for the retention period, so old versions of a table remain queryable.</li>
+    <li><b>Zero-copy cloning.</b> A clone is a new set of metadata pointers to the same files.</li>
+  </ul>
+
+  <h3>Three caches</h3>
+  <div class="tbl"><table>
+    <tr><th>Cache</th><th>Lives in</th><th>Behaviour</th></tr>
+    <tr><td>Result cache</td><td>Cloud services</td><td>An identical query on unchanged data returns the stored result with no warehouse. Results persist for 24 hours, extended each time they are reused, up to 31 days.</td></tr>
+    <tr><td>Metadata cache</td><td>Cloud services</td><td><code>COUNT(*)</code>, <code>MIN</code> and <code>MAX</code> on a whole table can be answered from metadata alone.</td></tr>
+    <tr><td>Warehouse cache</td><td>Warehouse SSD</td><td>Recently read micro-partitions stay on local disk. Suspending the warehouse clears it.</td></tr>
+  </table></div>
+  <div class="bridge"><b>From BigQuery</b><p>BigQuery hides compute behind slots that a shared pool hands out. Snowflake makes compute a named object you own. Two teams on two warehouses can never slow each other down, even on the same table.</p></div>
+  <details class="check"><summary>Self-check: why does Snowflake not ask you to choose a partition column?</summary><p>Data is split into micro-partitions automatically in load order, and min/max metadata for every column allows pruning on any of them. Pruning is only effective when values are naturally grouped, which is what clustering keys improve (module 09).</p></details>
+  <details class="check"><summary>Self-check: a dashboard query ran in 40 ms and the profile shows no warehouse work. Why?</summary><p>It hit the result cache: same query text, same role-visible data, no underlying change.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="arch"> Module 02 done</label>
+</section>
+
+<!-- 03 -->
+<section id="wh">
+  <p class="num">MODULE 03</p>
+  <h2>Virtual warehouses</h2>
+  <p class="lede">A warehouse is a cluster of compute. You choose its size, and Snowflake bills credits per second while it runs, with a 60-second minimum each time it starts.</p>
+  <div class="tbl"><table>
+    <tr><th>Size</th><th>XS</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>2XL</th><th>3XL</th><th>4XL</th></tr>
+    <tr><td>Credits per hour (Gen1 standard)</td><td class="n">1</td><td class="n">2</td><td class="n">4</td><td class="n">8</td><td class="n">16</td><td class="n">32</td><td class="n">64</td><td class="n">128</td></tr>
+  </table></div>
+  <p>Each size doubles the compute and the price. If a query runs twice as fast on the next size, it costs the same and finishes sooner. On-demand list price for a credit in US regions is about $2 on Standard edition, $3 on Enterprise and $4 on Business Critical; other regions differ.</p>
+
+  <h3>Two ways to scale</h3>
+  <ul>
+    <li><b>Scale up</b> (bigger size) for slow, heavy queries: large joins, sorts, or a profile showing bytes spilled to disk.</li>
+    <li><b>Scale out</b> (multi-cluster warehouse, Enterprise edition) for many concurrent users. Snowflake adds clusters when queries queue and removes them when load drops.</li>
+  </ul>
+
+  <h3>Warehouse flavours today</h3>
+  <div class="tbl"><table>
+    <tr><th>Type</th><th>Use it for</th></tr>
+    <tr><td>Standard, Gen2</td><td>The default for new standard warehouses in most regions. Newer hardware and faster DML and scans, at a higher credit rate per hour than Gen1. Set with <code>GENERATION = '2'</code>.</td></tr>
+    <tr><td>Standard, Gen1</td><td>The original engine. The credit table above applies.</td></tr>
+    <tr><td>Snowpark-optimized</td><td>Memory-hungry Python and ML workloads.</td></tr>
+    <tr><td>Adaptive</td><td>No size to pick. Snowflake routes each query to suitable resources and bills per query. Enterprise edition, in selected regions.</td></tr>
+  </table></div>
+
+  <div class="code"><div class="lab"><span>Lab 3 · create your warehouse</span><button type="button">Copy</button></div><pre><code>USE ROLE SYSADMIN;
+
+CREATE WAREHOUSE IF NOT EXISTS learn_wh
+  WAREHOUSE_SIZE      = XSMALL
+  AUTO_SUSPEND        = 60        <span class="c">-- seconds of idle time before it stops</span>
+  AUTO_RESUME         = TRUE      <span class="c">-- starts again when a query arrives</span>
+  INITIALLY_SUSPENDED = TRUE;
+
+USE WAREHOUSE learn_wh;
+
+<span class="c">-- First run uses the warehouse. Run it twice and compare times.</span>
+SELECT l_returnflag, COUNT(*), SUM(l_extendedprice)
+FROM snowflake_sample_data.tpch_sf10.lineitem
+GROUP BY 1;
+
+<span class="c">-- Resize on the fly, then put it back.</span>
+ALTER WAREHOUSE learn_wh SET WAREHOUSE_SIZE = MEDIUM;
+ALTER WAREHOUSE learn_wh SET WAREHOUSE_SIZE = XSMALL;
+
+<span class="c">-- Multi-cluster (Enterprise): scale out for concurrency.</span>
+ALTER WAREHOUSE learn_wh SET
+  MIN_CLUSTER_COUNT = 1
+  MAX_CLUSTER_COUNT = 3
+  SCALING_POLICY    = 'STANDARD';</code></pre></div>
+
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>One giant warehouse for everything. Separate loading, transformation and BI so each can be sized and tracked on its own.</li>
+    <li>Auto-suspend of 10 minutes on a warehouse that runs a 20-second job every hour. You pay for 10 idle minutes each time.</li>
+    <li>Auto-suspend of 60 seconds on a BI warehouse. Each suspend drops the SSD cache, so dashboards feel slow. A few minutes is a better fit there.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: queries are queuing at 9 am but each one is fast when it runs. Scale up or out?</summary><p>Out. Queuing with fast individual queries is a concurrency problem, which more clusters solve. A bigger size would mostly add unused power per query.</p></details>
+  <details class="check"><summary>Self-check: a job runs 3 minutes on a Small. On a Large it takes 50 seconds. Which is cheaper?</summary><p>Small: 2 credits/hour × 180 s = 0.10 credits. Large: 8 credits/hour × 50 s = 0.11 credits. Nearly the same cost for a result more than three times sooner, so Large is usually the better choice here.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="wh"> Module 03 done</label>
+</section>
+
+<!-- 04 -->
+<section id="objects">
+  <p class="num">MODULE 04</p>
+  <h2>Objects, table types and your lab database</h2>
+  <p class="lede">Everything in Snowflake is an object in a hierarchy: organization, account, database, schema, then tables, views, stages, pipes, streams, tasks, functions and policies.</p>
+  <div class="tbl"><table>
+    <tr><th>Table type</th><th>Time Travel</th><th>Fail-safe</th><th>Use it for</th></tr>
+    <tr><td>Permanent</td><td>0 to 90 days (1 on Standard edition)</td><td>7 days</td><td>Data you cannot recreate</td></tr>
+    <tr><td>Transient</td><td>0 or 1 day</td><td>None</td><td>Staging and intermediate tables you can rebuild; lower storage cost</td></tr>
+    <tr><td>Temporary</td><td>0 or 1 day</td><td>None</td><td>Scratch data that disappears with your session</td></tr>
+    <tr><td>External</td><td colspan="2">Not applicable</td><td>Read-only queries over files in your bucket</td></tr>
+    <tr><td>Iceberg</td><td colspan="2">Depends on catalog</td><td>Open-format tables stored in your bucket (module 13)</td></tr>
+    <tr><td>Dynamic</td><td colspan="2">Like permanent or transient</td><td>Declarative pipelines (module 07)</td></tr>
+    <tr><td>Hybrid</td><td colspan="2">Row store</td><td>Low-latency point lookups and writes, with enforced primary keys</td></tr>
+  </table></div>
+  <p>Views come in three kinds: standard, <b>secure</b> (definition hidden and optimizer shortcuts disabled so data cannot leak through, required for sharing) and <b>materialized</b> (Enterprise, single table only, maintained automatically).</p>
+
+  <div class="code"><div class="lab"><span>Lab 4 · build the lab database</span><button type="button">Copy</button></div><pre><code>USE ROLE SYSADMIN;
+
+CREATE DATABASE IF NOT EXISTS learn_db;
+CREATE SCHEMA   IF NOT EXISTS learn_db.raw;   <span class="c">-- landed as-is</span>
+CREATE SCHEMA   IF NOT EXISTS learn_db.core;  <span class="c">-- cleaned and modelled</span>
+
+CREATE OR REPLACE TABLE learn_db.core.orders_clean (
+  o_orderkey    NUMBER       NOT NULL,
+  o_custkey     NUMBER,
+  o_orderstatus STRING,
+  o_totalprice  NUMBER(12,2),
+  o_orderdate   DATE,
+  o_clerk       STRING,
+  loaded_at     TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+  CONSTRAINT pk_orders PRIMARY KEY (o_orderkey)   <span class="c">-- informational only</span>
+);
+
+CREATE TRANSIENT TABLE IF NOT EXISTS learn_db.raw.scratch (id NUMBER, note STRING);
+
+SHOW TABLES IN DATABASE learn_db;
+DESCRIBE TABLE learn_db.core.orders_clean;</code></pre></div>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Trusting constraints. On standard tables only <code>NOT NULL</code> is enforced. Primary, unique and foreign keys are metadata; duplicates load without error.</li>
+    <li>Quoting identifiers. Unquoted names are stored in upper case and match any case. <code>"orderId"</code> in quotes is case-sensitive forever after.</li>
+    <li><code>CREATE OR REPLACE TABLE</code> drops the old table and its grants. Use <code>ALTER</code> or <code>CREATE OR ALTER</code> for changes in place.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: which table type suits a nightly staging table that is fully reloaded each run?</summary><p>Transient. It can be rebuilt from source, so paying for 7 days of Fail-safe storage on every reloaded version is waste.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="objects"> Module 04 done</label>
+</section>
+
+<!-- 05 -->
+<section id="load">
+  <p class="num">MODULE 05</p>
+  <h2>Loading data: stages, COPY, Snowpipe</h2>
+  <p class="lede">All file loading goes through a stage. The command is always <code>COPY INTO</code>; what varies is who runs it and when.</p>
+  <div class="tbl"><table>
+    <tr><th>Method</th><th>Latency</th><th>Compute</th><th>Typical source</th></tr>
+    <tr><td><code>COPY INTO</code> in a job</td><td>Batch</td><td>Your warehouse</td><td>Scheduled file drops, backfills</td></tr>
+    <tr><td>Snowpipe</td><td>About a minute</td><td>Serverless, billed by volume ingested</td><td>Files landing in GCS, triggered by Pub/Sub notifications</td></tr>
+    <tr><td>Snowpipe Streaming</td><td>Seconds</td><td>Serverless, billed by throughput</td><td>Rows from Kafka or an SDK client, no files</td></tr>
+    <tr><td>Openflow and partner connectors</td><td>Varies</td><td>Varies</td><td>Databases (CDC), SaaS apps, BigQuery</td></tr>
+  </table></div>
+
+  <h3>Stage types</h3>
+  <ul>
+    <li><b>Internal stage</b>: file storage managed by Snowflake. Every user (<code>@~</code>) and table (<code>@%table</code>) has one, and you can create named ones.</li>
+    <li><b>External stage</b>: a pointer to <code>gcs://</code>, <code>s3://</code> or <code>azure://</code>, authenticated through a storage integration.</li>
+  </ul>
+
+  <div class="code"><div class="lab"><span>Lab 5a · round trip through an internal stage (runs in Snowsight)</span><button type="button">Copy</button></div><pre><code>USE ROLE SYSADMIN; USE WAREHOUSE learn_wh; USE SCHEMA learn_db.raw;
+
+CREATE STAGE IF NOT EXISTS lab_stage;
+CREATE FILE FORMAT IF NOT EXISTS pq TYPE = PARQUET;
+
+<span class="c">-- Unload sample data to files, so we have something to load.</span>
+COPY INTO @lab_stage/orders/
+FROM (SELECT * FROM snowflake_sample_data.tpch_sf1.orders)
+FILE_FORMAT = (FORMAT_NAME = 'pq') HEADER = TRUE;
+
+LIST @lab_stage/orders/;
+
+<span class="c">-- Query files in place, before loading.</span>
+SELECT $1:O_ORDERKEY, $1:O_TOTALPRICE
+FROM @lab_stage/orders/ (FILE_FORMAT =&gt; 'pq') LIMIT 5;
+
+<span class="c">-- Let Snowflake read the schema from the files.</span>
+CREATE OR REPLACE TABLE orders USING TEMPLATE (
+  SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*))
+  FROM TABLE(INFER_SCHEMA(LOCATION =&gt; '@lab_stage/orders/', FILE_FORMAT =&gt; 'pq'))
+);
+
+COPY INTO orders
+FROM @lab_stage/orders/
+FILE_FORMAT = (FORMAT_NAME = 'pq')
+MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+
+<span class="c">-- Run the COPY again: 0 files loaded. Load metadata prevents duplicates.</span>
+SELECT COUNT(*) FROM orders;   <span class="c">-- 1,500,000</span></code></pre></div>
+
+  <div class="code"><div class="lab"><span>Lab 5b · external stage on GCS with auto-ingest (needs your bucket)</span><button type="button">Copy</button></div><pre><code>USE ROLE ACCOUNTADMIN;
+
+CREATE STORAGE INTEGRATION gcs_int
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'GCS'
+  ENABLED = TRUE
+  STORAGE_ALLOWED_LOCATIONS = ('gcs://my-bucket/landing/');
+
+<span class="c">-- Shows the Google service account Snowflake created for you.
+-- Grant it Storage Object Viewer on the bucket in GCP IAM.</span>
+DESC STORAGE INTEGRATION gcs_int;
+
+CREATE NOTIFICATION INTEGRATION gcs_notify
+  TYPE = QUEUE
+  NOTIFICATION_PROVIDER = GCP_PUBSUB
+  ENABLED = TRUE
+  GCP_PUBSUB_SUBSCRIPTION_NAME = 'projects/my-project/subscriptions/landing-sub';
+
+GRANT USAGE ON INTEGRATION gcs_int    TO ROLE SYSADMIN;
+GRANT USAGE ON INTEGRATION gcs_notify TO ROLE SYSADMIN;
+
+USE ROLE SYSADMIN; USE SCHEMA learn_db.raw;
+
+CREATE STAGE gcs_landing
+  URL = 'gcs://my-bucket/landing/'
+  STORAGE_INTEGRATION = gcs_int
+  FILE_FORMAT = (TYPE = JSON);
+
+CREATE TABLE landing_events (payload VARIANT, file_name STRING, loaded_at TIMESTAMP_NTZ);
+
+CREATE PIPE landing_pipe
+  AUTO_INGEST = TRUE
+  INTEGRATION = 'GCS_NOTIFY'
+AS
+COPY INTO landing_events
+FROM (SELECT $1, METADATA$FILENAME, CURRENT_TIMESTAMP() FROM @gcs_landing);
+
+SELECT SYSTEM$PIPE_STATUS('landing_pipe');</code></pre></div>
+  <div class="bridge"><b>From GCP</b><p>The pattern is the one you know: a GCS bucket notification publishes to a Pub/Sub topic, and Snowflake pulls from a subscription. The storage integration plays the role of a service account binding, so no keys are stored in Snowflake.</p></div>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Thousands of tiny files or a few huge ones. Aim for roughly 100 to 250 MB compressed per file so loads parallelise well.</li>
+    <li>Ignoring <code>ON_ERROR</code>. The default for bulk <code>COPY</code> aborts the statement on the first bad row. Use <code>VALIDATION_MODE</code> to test, and check <code>COPY_HISTORY</code> afterwards.</li>
+    <li>Modifying a file and reloading it under the same name. <code>COPY</code> skips files it has already loaded unless you set <code>FORCE = TRUE</code>.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: files arrive in GCS every few minutes and analysts want them within two minutes. Which method?</summary><p>Snowpipe with auto-ingest. A scheduled <code>COPY</code> would need a warehouse waking up constantly, and Snowpipe Streaming is for row producers, not files.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="load"> Module 05 done</label>
+</section>
+
+<!-- 06 -->
+<section id="semi">
+  <p class="num">MODULE 06</p>
+  <h2>Semi-structured data</h2>
+  <p class="lede">Load JSON, Avro, Parquet or XML into a <code>VARIANT</code> column and query it with path syntax. Snowflake stores common paths in columnar form behind the scenes, so filters on them still prune.</p>
+  <div class="code"><div class="lab"><span>Lab 6 · VARIANT and FLATTEN</span><button type="button">Copy</button></div><pre><code>USE SCHEMA learn_db.raw;
+
+CREATE OR REPLACE TABLE events (payload VARIANT);
+
+INSERT INTO events
+SELECT PARSE_JSON($$
+{ "user":  {"id": 42, "city": "Pune"},
+  "items": [{"sku": "A1", "qty": 2}, {"sku": "B7", "qty": 1}],
+  "ts":    "2026-12-01T10:15:00Z" }
+$$);
+
+<span class="c">-- Colon enters the document, dots walk it, :: casts.</span>
+SELECT payload:user.id::NUMBER      AS user_id,
+       payload:user.city::STRING    AS city,
+       payload:items[0].sku::STRING AS first_sku,
+       payload:ts::TIMESTAMP_NTZ    AS ts
+FROM events;
+
+<span class="c">-- One row per array element (BigQuery: CROSS JOIN UNNEST).</span>
+SELECT payload:user.id::NUMBER AS user_id,
+       i.index                 AS pos,
+       i.value:sku::STRING     AS sku,
+       i.value:qty::NUMBER     AS qty
+FROM events,
+     LATERAL FLATTEN(input =&gt; payload:items) i;
+
+<span class="c">-- Build JSON from rows.</span>
+SELECT OBJECT_CONSTRUCT('order', o_orderkey, 'total', o_totalprice) AS doc
+FROM orders LIMIT 3;</code></pre></div>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Forgetting the cast. <code>payload:user.city</code> returns a VARIANT that prints with quotes and compares oddly. Always add <code>::STRING</code>, <code>::NUMBER</code> and so on.</li>
+    <li>Path keys are case-sensitive: <code>payload:User</code> is not <code>payload:user</code>.</li>
+    <li>Leaving everything in VARIANT forever. Keep the raw document in the raw layer, then project typed columns in the core layer for speed and clarity.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: a missing key and a JSON null look the same in a query result. How do they differ?</summary><p>A missing path returns SQL <code>NULL</code>. A JSON <code>null</code> is a VARIANT null value, which is not SQL NULL until cast. <code>IS_NULL_VALUE()</code> detects it, and casting to a typed column converts it to SQL NULL.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="semi"> Module 06 done</label>
+</section>
+
+<!-- 07 -->
+<section id="pipe">
+  <p class="num">MODULE 07</p>
+  <h2>Pipelines: streams, tasks and dynamic tables</h2>
+  <p class="lede">Snowflake offers two styles for transformation inside the platform. Imperative: you track changes with a stream and run DML on a schedule with a task. Declarative: you write a SELECT and a freshness target, and a dynamic table keeps itself up to date.</p>
+
+  <h3>Streams: change tracking</h3>
+  <p>A stream is a bookmark on a table. Selecting from it returns rows changed since the bookmark, with <code>METADATA$ACTION</code> (INSERT or DELETE) and <code>METADATA$ISUPDATE</code>. An update appears as a DELETE and INSERT pair. The bookmark advances only when the stream is read inside a DML statement that commits.</p>
+
+  <h3>Tasks: scheduled SQL</h3>
+  <p>A task runs one statement or procedure call on a schedule, after another task, or when a stream has data. Tasks chain into a graph with <code>AFTER</code>. They run on a named warehouse or on serverless compute, and are created suspended.</p>
+
+  <div class="code"><div class="lab"><span>Lab 7a · incremental merge with a stream and a task</span><button type="button">Copy</button></div><pre><code>USE ROLE ACCOUNTADMIN;
+GRANT EXECUTE TASK ON ACCOUNT TO ROLE SYSADMIN;
+USE ROLE SYSADMIN; USE WAREHOUSE learn_wh;
+
+CREATE OR REPLACE STREAM learn_db.raw.orders_stream
+  ON TABLE learn_db.raw.orders
+  SHOW_INITIAL_ROWS = TRUE;      <span class="c">-- first read returns existing rows too</span>
+
+CREATE OR REPLACE TASK learn_db.core.merge_orders
+  WAREHOUSE = learn_wh
+  SCHEDULE  = '5 MINUTE'
+  WHEN SYSTEM$STREAM_HAS_DATA('learn_db.raw.orders_stream')
+AS
+MERGE INTO learn_db.core.orders_clean t
+USING (
+  SELECT * FROM learn_db.raw.orders_stream
+  WHERE METADATA$ACTION = 'INSERT'
+) s
+ON t.o_orderkey = s.o_orderkey
+WHEN MATCHED THEN UPDATE SET
+  t.o_orderstatus = s.o_orderstatus,
+  t.o_totalprice  = s.o_totalprice
+WHEN NOT MATCHED THEN INSERT
+  (o_orderkey, o_custkey, o_orderstatus, o_totalprice, o_orderdate, o_clerk)
+VALUES
+  (s.o_orderkey, s.o_custkey, s.o_orderstatus, s.o_totalprice, s.o_orderdate, s.o_clerk);
+
+ALTER TASK learn_db.core.merge_orders RESUME;
+EXECUTE TASK learn_db.core.merge_orders;      <span class="c">-- run now instead of waiting</span>
+
+<span class="c">-- Watch it, then make a change and watch again.</span>
+SELECT name, state, scheduled_time, error_message
+FROM TABLE(learn_db.information_schema.task_history())
+ORDER BY scheduled_time DESC LIMIT 5;
+
+UPDATE learn_db.raw.orders SET o_orderstatus = 'X' WHERE o_orderkey = 1;
+SELECT * FROM learn_db.raw.orders_stream;     <span class="c">-- one DELETE and one INSERT row</span>
+
+ALTER TASK learn_db.core.merge_orders SUSPEND; <span class="c">-- stop paying when done</span></code></pre></div>
+
+  <h3>Dynamic tables: declare the result</h3>
+  <div class="code"><div class="lab"><span>Lab 7b · the same idea, declaratively</span><button type="button">Copy</button></div><pre><code>CREATE OR REPLACE DYNAMIC TABLE learn_db.core.daily_revenue
+  TARGET_LAG = '10 minutes'
+  WAREHOUSE  = learn_wh
+AS
+SELECT o_orderdate,
+       COUNT(*)          AS orders,
+       SUM(o_totalprice) AS revenue
+FROM learn_db.raw.orders
+GROUP BY o_orderdate;
+
+<span class="c">-- Was each refresh incremental or full? How long did it take?</span>
+SELECT name, refresh_action, state, refresh_start_time, refresh_end_time
+FROM TABLE(learn_db.information_schema.dynamic_table_refresh_history())
+ORDER BY refresh_start_time DESC LIMIT 5;
+
+ALTER DYNAMIC TABLE learn_db.core.daily_revenue SUSPEND;</code></pre></div>
+  <p>In a chain of dynamic tables, set <code>TARGET_LAG = DOWNSTREAM</code> on the intermediate ones and put the real freshness target on the last. Snowflake orders the refreshes for you.</p>
+
+  <h3>Which one to use</h3>
+  <div class="tbl"><table>
+    <tr><th>Need</th><th>Choose</th></tr>
+    <tr><td>Multi-step SQL transformations with joins, aggregations, window functions</td><td>Dynamic tables, the recommended default for new SQL pipelines</td></tr>
+    <tr><td>Upserts with custom logic, or deletes on the output table (for example erasure requests)</td><td>Streams and tasks on a standard table</td></tr>
+    <tr><td>Stored procedures, branching, calls to external services</td><td>Streams and tasks</td></tr>
+    <tr><td>Freshness under a minute</td><td>Streams and triggered tasks, or Snowpipe Streaming into the final table</td></tr>
+    <tr><td>You already orchestrate with Airflow or dbt</td><td>Keep them. Dynamic tables can have their scheduler disabled and be refreshed by your orchestrator.</td></tr>
+  </table></div>
+  <div class="bridge"><b>From GCP</b><p>Streams and tasks resemble a scheduled query reading a change feed. Dynamic tables are closest to incremental materialized views with a freshness setting, though unlike BigQuery materialized views the optimizer never rewrites queries to use them. You query them by name.</p></div>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Letting a stream go stale. If it is not consumed within the source table's retention window, it can no longer be read and must be recreated.</li>
+    <li>Selecting from a stream to debug and expecting it to empty. A plain SELECT never advances the offset.</li>
+    <li>Non-deterministic functions or unsupported constructs in a dynamic table force full refreshes. Check <code>refresh_action</code>.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: two tasks read the same stream. What goes wrong?</summary><p>Whichever commits first advances the offset, and the other sees nothing. Create one stream per consumer; streams are cheap because they store only an offset.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="pipe"> Module 07 done</label>
+</section>
+
+<!-- 08 -->
+<section id="tt">
+  <p class="num">MODULE 08</p>
+  <h2>Time Travel, Fail-safe and zero-copy cloning</h2>
+  <p class="lede">Because micro-partitions are immutable, old versions of data cost only storage to keep. Snowflake turns that into three recovery tools.</p>
+  <ul>
+    <li><b>Time Travel</b>: query, clone or restore data as of a past moment, within <code>DATA_RETENTION_TIME_IN_DAYS</code> (default 1, up to 90 on Enterprise).</li>
+    <li><b>Fail-safe</b>: 7 further days for permanent tables. Only Snowflake support can recover from it. Treat it as insurance, not a feature you operate.</li>
+    <li><b>Cloning</b>: an instant, writable copy of a table, schema or database that shares storage until either side changes.</li>
+  </ul>
+  <div class="code"><div class="lab"><span>Lab 8 · break things and recover</span><button type="button">Copy</button></div><pre><code>USE SCHEMA learn_db.core;
+
+<span class="c">-- An accident.</span>
+DELETE FROM orders_clean WHERE o_orderdate &lt; '1995-01-01';
+
+<span class="c">-- Look at the past three ways.</span>
+SELECT COUNT(*) FROM orders_clean AT(OFFSET =&gt; -120);                 <span class="c">-- 2 min ago</span>
+SELECT COUNT(*) FROM orders_clean AT(TIMESTAMP =&gt; DATEADD(minute, -2, CURRENT_TIMESTAMP()));
+SELECT COUNT(*) FROM orders_clean BEFORE(STATEMENT =&gt; LAST_QUERY_ID(-3)); <span class="c">-- before the DELETE</span>
+
+<span class="c">-- Restore by cloning the past, then swapping names atomically.</span>
+CREATE TABLE orders_restored CLONE orders_clean AT(OFFSET =&gt; -120);
+ALTER TABLE orders_restored SWAP WITH orders_clean;
+DROP TABLE orders_restored;
+
+<span class="c">-- Dropped objects come back.</span>
+DROP TABLE orders_clean;
+UNDROP TABLE orders_clean;
+
+<span class="c">-- A full dev environment in seconds, at no initial storage cost.</span>
+CREATE DATABASE learn_dev CLONE learn_db;
+SHOW TABLES IN DATABASE learn_dev;
+DROP DATABASE learn_dev;</code></pre></div>
+  <p style="font-size:14px;color:var(--muted)">Adjust the offsets if you paused between statements. <code>LAST_QUERY_ID(-3)</code> counts back from the most recent query in your session; pasting the DELETE's query ID from Query History is the dependable way.</p>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Setting 90 days of retention on a table that is rewritten daily. Every rewritten version is stored for 90 days plus 7 of Fail-safe.</li>
+    <li>Assuming clones copy grants. A cloned table keeps its privileges only with <code>COPY GRANTS</code>; child objects in a cloned schema or database do keep theirs.</li>
+    <li>Using <code>CREATE OR REPLACE</code> and then <code>UNDROP</code> expecting the old one. The current table must be renamed first, because a name can hold only one live object.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: you clone a 2 TB table and update 1% of rows in the clone. How much new storage do you pay for?</summary><p>Only the micro-partitions rewritten by the update, which is at least the 1% of data touched and possibly more if those rows are spread across many partitions. The untouched partitions remain shared.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="tt"> Module 08 done</label>
+</section>
+
+<!-- 09 -->
+<section id="perf">
+  <p class="num">MODULE 09</p>
+  <h2>Performance tuning</h2>
+  <p class="lede">There are no indexes to build and no vacuum to run. Tuning means reading the Query Profile and acting on four signals.</p>
+  <div class="tbl"><table>
+    <tr><th>Signal in Query Profile</th><th>Meaning</th><th>Fix</th></tr>
+    <tr><td>Partitions scanned close to partitions total</td><td>Poor pruning</td><td>Filter on columns that follow load order, add a clustering key, avoid functions wrapped around the filter column</td></tr>
+    <tr><td>Bytes spilled to local or remote storage</td><td>Not enough memory for a join, sort or aggregate</td><td>Larger warehouse, or reduce rows and columns earlier in the query</td></tr>
+    <tr><td>A join outputs far more rows than it reads</td><td>Exploding join</td><td>Fix join keys, deduplicate first</td></tr>
+    <tr><td>Long queued time</td><td>Concurrency limit reached</td><td>Multi-cluster warehouse or separate workloads</td></tr>
+  </table></div>
+
+  <h3>Tools beyond warehouse size</h3>
+  <ul>
+    <li><b>Clustering key</b>: asks Snowflake to keep rows with similar key values in the same micro-partitions. Worth it on multi-terabyte tables filtered on a few columns. Maintenance is a serverless background cost.</li>
+    <li><b>Search optimization service</b> (Enterprise): speeds up selective point lookups, substring and VARIANT path searches on large tables.</li>
+    <li><b>Query acceleration service</b> (Enterprise): lends extra serverless compute to outlier scans so you need not size the warehouse for the worst query.</li>
+    <li><b>Materialized views</b> (Enterprise): pre-computed results on one table, used automatically by the optimizer.</li>
+  </ul>
+  <div class="code"><div class="lab"><span>Lab 9 · see pruning for yourself</span><button type="button">Copy</button></div><pre><code>USE SCHEMA learn_db.raw; USE WAREHOUSE learn_wh;
+ALTER SESSION SET USE_CACHED_RESULT = FALSE;   <span class="c">-- so timings are honest</span>
+
+<span class="c">-- A larger copy, deliberately shuffled so it prunes badly.</span>
+CREATE OR REPLACE TABLE li_shuffled AS
+SELECT * FROM snowflake_sample_data.tpch_sf10.lineitem ORDER BY RANDOM();
+
+SELECT SUM(l_extendedprice) FROM li_shuffled
+WHERE l_shipdate BETWEEN '1995-03-01' AND '1995-03-07';
+<span class="c">-- Open Query Profile: note partitions scanned vs total.</span>
+
+SELECT SYSTEM$CLUSTERING_INFORMATION('li_shuffled', '(l_shipdate)');
+
+<span class="c">-- The same data, sorted on the filter column.</span>
+CREATE OR REPLACE TABLE li_sorted AS
+SELECT * FROM li_shuffled ORDER BY l_shipdate;
+
+SELECT SUM(l_extendedprice) FROM li_sorted
+WHERE l_shipdate BETWEEN '1995-03-01' AND '1995-03-07';
+<span class="c">-- Profile again: a small fraction of partitions scanned.</span>
+
+<span class="c">-- For a table that keeps changing, declare the key instead of re-sorting.</span>
+ALTER TABLE li_sorted CLUSTER BY (l_shipdate);
+
+<span class="c">-- Find your slowest recent queries.</span>
+SELECT query_id, total_elapsed_time/1000 AS secs,
+       partitions_scanned, partitions_total,
+       bytes_spilled_to_remote_storage, LEFT(query_text, 80) AS q
+FROM TABLE(information_schema.query_history_by_warehouse('LEARN_WH'))
+ORDER BY total_elapsed_time DESC LIMIT 10;
+
+DROP TABLE li_shuffled; DROP TABLE li_sorted;
+ALTER SESSION UNSET USE_CACHED_RESULT;</code></pre></div>
+  <div class="bridge"><b>From BigQuery</b><p>BigQuery partitioning is a hard boundary you declare. A Snowflake clustering key is a soft preference maintained in the background. You get pruning on any column whose values happen to be grouped, and the dry-run habit is replaced by reading the profile after a run.</p></div>
+  <details class="check"><summary>Self-check: <code>WHERE TO_CHAR(order_date,'YYYY-MM') = '2026-11'</code> scans every partition. Why, and what is the fix?</summary><p>The function hides the column from min/max comparison. Write a range on the raw column: <code>order_date &gt;= '2026-11-01' AND order_date &lt; '2026-12-01'</code>.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="perf"> Module 09 done</label>
+</section>
+
+<!-- 10 -->
+<section id="sec">
+  <p class="num">MODULE 10</p>
+  <h2>Security and governance</h2>
+  <p class="lede">Access control is the area where GCP habits transfer least. There is no resource-level IAM policy. Every privilege is granted to a role, and a session acts as one primary role at a time.</p>
+  <div class="tbl"><table>
+    <tr><th>System role</th><th>Purpose</th></tr>
+    <tr><td>ACCOUNTADMIN</td><td>Everything, including billing and integrations. Keep it to a few people with MFA; never make it a default role.</td></tr>
+    <tr><td>SECURITYADMIN</td><td>Manages grants across the account.</td></tr>
+    <tr><td>USERADMIN</td><td>Creates users and roles.</td></tr>
+    <tr><td>SYSADMIN</td><td>Creates warehouses and databases. Custom roles should roll up to it.</td></tr>
+    <tr><td>PUBLIC</td><td>Granted to everyone automatically.</td></tr>
+  </table></div>
+  <p>A common design uses two kinds of custom role. <b>Access roles</b> hold object privileges (read on a schema, write on a schema). <b>Functional roles</b> match jobs (analyst, engineer) and are granted the access roles they need. Users receive functional roles only.</p>
+  <div class="code"><div class="lab"><span>Lab 10 · roles, masking and row filtering</span><button type="button">Copy</button></div><pre><code>USE ROLE USERADMIN;
+CREATE ROLE IF NOT EXISTS analyst;
+CREATE ROLE IF NOT EXISTS engineer;
+
+USE ROLE SECURITYADMIN;
+GRANT ROLE analyst  TO ROLE SYSADMIN;      <span class="c">-- keep the hierarchy connected</span>
+GRANT ROLE engineer TO ROLE SYSADMIN;
+SET me = CURRENT_USER();
+GRANT ROLE analyst  TO USER IDENTIFIER($me);
+GRANT ROLE engineer TO USER IDENTIFIER($me);
+
+GRANT USAGE  ON WAREHOUSE learn_wh               TO ROLE analyst;
+GRANT USAGE  ON DATABASE  learn_db               TO ROLE analyst;
+GRANT USAGE  ON SCHEMA    learn_db.core          TO ROLE analyst;
+GRANT SELECT ON ALL TABLES    IN SCHEMA learn_db.core TO ROLE analyst;
+GRANT SELECT ON FUTURE TABLES IN SCHEMA learn_db.core TO ROLE analyst;
+
+<span class="c">-- Column masking (Enterprise).</span>
+USE ROLE SYSADMIN; USE SCHEMA learn_db.core;
+
+CREATE OR REPLACE MASKING POLICY mask_clerk AS (val STRING) RETURNS STRING -&gt;
+  CASE WHEN IS_ROLE_IN_SESSION('ENGINEER') THEN val ELSE '*** masked ***' END;
+
+ALTER TABLE orders_clean MODIFY COLUMN o_clerk SET MASKING POLICY mask_clerk;
+
+<span class="c">-- Row filtering (Enterprise): analysts see only finished orders.</span>
+CREATE OR REPLACE ROW ACCESS POLICY finished_only AS (status STRING) RETURNS BOOLEAN -&gt;
+  IS_ROLE_IN_SESSION('ENGINEER') OR status = 'F';
+
+ALTER TABLE orders_clean ADD ROW ACCESS POLICY finished_only ON (o_orderstatus);
+
+<span class="c">-- Compare the two views of the same table.</span>
+USE ROLE analyst;  USE WAREHOUSE learn_wh;
+SELECT o_orderstatus, o_clerk, COUNT(*) FROM learn_db.core.orders_clean GROUP BY 1,2 LIMIT 5;
+USE ROLE engineer;
+<span class="c">-- engineer has no grants yet: this fails. Fix it as an exercise.</span></code></pre></div>
+  <h3>The rest of the toolbox</h3>
+  <ul>
+    <li><b>Authentication</b>: SSO through SAML or OAuth, key pairs and workload identity federation for services, programmatic access tokens. Snowflake is retiring password-only sign-in, so plan for MFA for people and key pairs or federation for service users.</li>
+    <li><b>Network policies</b>: allow-lists of IP ranges; private connectivity on Business Critical.</li>
+    <li><b>Tags and classification</b>: tag columns as PII and attach a masking policy to the tag so every tagged column is protected.</li>
+    <li><b>Audit</b>: <code>ACCOUNT_USAGE.ACCESS_HISTORY</code> records which columns each query read and wrote.</li>
+    <li><b>Encryption</b>: always on, at rest and in transit, with automatic key rotation.</li>
+  </ul>
+  <div class="trap"><b>Common mistakes</b><ul>
+    <li>Creating objects as ACCOUNTADMIN. The creating role owns the object, and other roles then cannot manage it.</li>
+    <li>Granting on existing tables only. Add <code>FUTURE</code> grants or new tables will be invisible to readers.</li>
+    <li>Forgetting <code>USAGE</code> on the database and schema. <code>SELECT</code> on a table alone is not enough to reach it.</li>
+  </ul></div>
+  <details class="check"><summary>Self-check: the engineer role fails to query in the lab. Which three grants does it need at minimum?</summary><p><code>USAGE</code> on the warehouse, <code>USAGE</code> on the database and schema, and <code>SELECT</code> on the table. Granting the <code>analyst</code> role to <code>engineer</code> would supply all of them through inheritance.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="sec"> Module 10 done</label>
+</section>
+
+<!-- 11 -->
+<section id="share">
+  <p class="num">MODULE 11</p>
+  <h2>Sharing, Marketplace and replication</h2>
+  <p class="lede">A share gives another Snowflake account live, read-only access to objects in yours. No data moves. The consumer pays for their own compute and you pay for storage.</p>
+  <div class="code"><div class="lab"><span>Provider and consumer sides</span><button type="button">Copy</button></div><pre><code><span class="c">-- Provider</span>
+USE ROLE ACCOUNTADMIN;
+CREATE SECURE VIEW learn_db.core.v_revenue AS
+  SELECT o_orderdate, SUM(o_totalprice) AS revenue
+  FROM learn_db.core.orders_clean GROUP BY 1;
+
+CREATE SHARE revenue_share;
+GRANT USAGE  ON DATABASE learn_db                 TO SHARE revenue_share;
+GRANT USAGE  ON SCHEMA   learn_db.core            TO SHARE revenue_share;
+GRANT SELECT ON VIEW     learn_db.core.v_revenue  TO SHARE revenue_share;
+ALTER SHARE revenue_share ADD ACCOUNTS = partner_org.partner_account;
+
+<span class="c">-- Consumer</span>
+CREATE DATABASE partner_revenue FROM SHARE provider_org.provider_account.revenue_share;
+GRANT IMPORTED PRIVILEGES ON DATABASE partner_revenue TO ROLE analyst;</code></pre></div>
+  <ul>
+    <li><b>Direct shares</b> work within one region. <b>Listings</b> (private or on the Marketplace) handle other regions and clouds by replicating for you.</li>
+    <li><b>Replication and failover groups</b> copy databases and account objects to another account for disaster recovery or migration. Failover needs Business Critical.</li>
+    <li><b>Data clean rooms</b> let two parties run approved analyses over combined data without seeing each other's rows.</li>
+  </ul>
+  <div class="bridge"><b>From GCP</b><p>Shares are the counterpart of Analytics Hub listings over linked datasets. Snowflake's sample data in your trial account is itself a share, which is why it occupies no storage of yours.</p></div>
+  <details class="check"><summary>Self-check: why must shared views be secure views?</summary><p>A standard view can leak underlying data through optimizer behaviour and exposes its definition. Secure views hide the definition and give up some optimizations to guarantee that only the rows the view returns can be inferred.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="share"> Module 11 done</label>
+</section>
+
+<!-- 12 -->
+<section id="prog">
+  <p class="num">MODULE 12</p>
+  <h2>Snowpark, procedures and developer tooling</h2>
+  <p class="lede">SQL covers most pipelines. When you need loops, libraries or tests, code runs inside Snowflake next to the data.</p>
+  <div class="tbl"><table>
+    <tr><th>Tool</th><th>What it is</th></tr>
+    <tr><td>Snowflake Scripting</td><td>Procedural SQL: variables, loops, exceptions, cursors</td></tr>
+    <tr><td>UDFs and UDTFs</td><td>Functions in SQL, Python, Java, Scala or JavaScript, called from queries</td></tr>
+    <tr><td>Stored procedures</td><td>Multi-statement programs, called with <code>CALL</code>, often from tasks</td></tr>
+    <tr><td>Snowpark</td><td>DataFrame API that builds SQL lazily and runs it on a warehouse</td></tr>
+    <tr><td>Snowpark Container Services</td><td>Run your own containers, with GPUs if needed, inside the account</td></tr>
+    <tr><td>Snowflake CLI (<code>snow</code>)</td><td>The current command-line tool for SQL, deployments and Git-based projects. SnowSQL is the older client.</td></tr>
+    <tr><td>Workspaces and Notebooks</td><td>File-based SQL and Python editing in Snowsight, with Git integration</td></tr>
+    <tr><td>dbt Projects on Snowflake</td><td>Run dbt Core projects natively, scheduled by tasks</td></tr>
+  </table></div>
+  <div class="code"><div class="lab"><span>Lab 12a · Python UDF and a scripted procedure</span><button type="button">Copy</button></div><pre><code>USE SCHEMA learn_db.core;
+
+CREATE OR REPLACE FUNCTION price_band(p FLOAT)
+RETURNS STRING
+LANGUAGE PYTHON
+RUNTIME_VERSION = '3.11'
+HANDLER = 'band'
+AS $$
+def band(p):
+    if p is None: return None
+    return 'high' if p &gt;= 200000 else 'mid' if p &gt;= 50000 else 'low'
+$$;
+
+SELECT price_band(o_totalprice) AS band, COUNT(*)
+FROM orders_clean GROUP BY 1;
+
+CREATE OR REPLACE PROCEDURE purge_before(cutoff DATE)
+RETURNS STRING
+LANGUAGE SQL
+AS
+$$
+DECLARE
+  n INTEGER;
+BEGIN
+  DELETE FROM learn_db.core.orders_clean WHERE o_orderdate &lt; :cutoff;
+  n := SQLROWCOUNT;
+  RETURN 'Deleted ' || n || ' rows';
+EXCEPTION
+  WHEN OTHER THEN RETURN 'Failed: ' || SQLERRM;
+END;
+$$;
+
+CALL purge_before('1992-02-01');</code></pre></div>
+  <div class="code"><div class="lab"><span>Lab 12b · Snowpark Python (run in a Snowsight notebook or locally)</span><button type="button">Copy</button></div><pre><code>from snowflake.snowpark import Session
+from snowflake.snowpark.functions import col, sum as sum_, count
+
+<span class="c"># In a Snowflake notebook: session = get_active_session()</span>
+session = Session.builder.config("connection_name", "default").create()
+
+orders = session.table("learn_db.raw.orders")
+
+daily = (orders
+         .filter(col("O_ORDERSTATUS") == "F")
+         .group_by("O_ORDERDATE")
+         .agg(count("*").alias("ORDERS"), sum_("O_TOTALPRICE").alias("REVENUE")))
+
+daily.explain()                      <span class="c"># nothing has run yet; this shows the SQL</span>
+daily.write.save_as_table("learn_db.core.revenue_finished", mode="overwrite")</code></pre></div>
+  <div class="bridge"><b>From GCP</b><p>Snowpark is closer to BigQuery DataFrames than to Dataproc: there is no Spark cluster, and your DataFrame calls become SQL pushed down to the warehouse. Python UDF code runs in a sandbox on the warehouse nodes.</p></div>
+  <details class="check"><summary>Self-check: owner's rights or caller's rights for a procedure that lets analysts purge old rows from a table they cannot modify?</summary><p>Owner's rights, the default. The procedure runs with the privileges of the role that owns it, so analysts need only <code>USAGE</code> on the procedure. Caller's rights (<code>EXECUTE AS CALLER</code>) would fail because analysts lack <code>DELETE</code>.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="prog"> Module 12 done</label>
+</section>
+
+<!-- 13 -->
+<section id="lake">
+  <p class="num">MODULE 13</p>
+  <h2>Open lakehouse and AI features</h2>
+  <p class="lede">Two areas where Snowflake has grown fastest. Know what exists and when to reach for it; go deep when a project needs it.</p>
+  <h3>Apache Iceberg tables</h3>
+  <p>An Iceberg table stores Parquet data and Iceberg metadata in your own bucket through an <b>external volume</b>. Snowflake can be the catalog (full read and write, most platform features) or read tables managed by an external catalog. Other engines such as Spark or BigQuery can read the same files. Choose Iceberg when several engines must share one copy of the data; choose native tables otherwise, since they need no bucket management.</p>
+  <div class="code"><div class="lab"><span>Snowflake-managed Iceberg table (needs an external volume on your bucket)</span><button type="button">Copy</button></div><pre><code>CREATE ICEBERG TABLE learn_db.core.orders_iceberg (
+  o_orderkey   NUMBER(38,0),
+  o_orderdate  DATE,
+  o_totalprice NUMBER(12,2)
+)
+  CATALOG         = 'SNOWFLAKE'
+  EXTERNAL_VOLUME = 'my_gcs_volume'
+  BASE_LOCATION   = 'orders_iceberg/';</code></pre></div>
+  <h3>Cortex AI</h3>
+  <ul>
+    <li><b>AI functions in SQL</b>: <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_EXTRACT</code>, <code>AI_SENTIMENT</code>, <code>AI_PARSE_DOCUMENT</code> and others run hosted models over your rows. Billing is by tokens, so test on a sample first.</li>
+    <li><b>Cortex Search</b>: managed hybrid search over text, used for retrieval.</li>
+    <li><b>Cortex Analyst and semantic views</b>: natural-language questions answered through a governed semantic model.</li>
+    <li><b>Cortex Agents and Snowflake Intelligence</b>: agents that combine those tools over your data.</li>
+    <li><b>Cortex Code</b>: an AI coding assistant in Snowsight and on the desktop.</li>
+  </ul>
+  <div class="code"><div class="lab"><span>Lab 13 · classify text from SQL (uses AI credits; model availability varies by region)</span><button type="button">Copy</button></div><pre><code>SELECT o_comment,
+       AI_CLASSIFY(o_comment, ['complaint', 'request', 'neutral']):labels[0]::STRING AS label
+FROM learn_db.raw.orders
+LIMIT 10;</code></pre></div>
+  <details class="check"><summary>Self-check: a team wants Spark on Dataproc and Snowflake to read and write the same tables. What do you propose?</summary><p>Iceberg tables in GCS with a shared catalog that both engines support, such as Snowflake Open Catalog (managed Apache Polaris) or Snowflake's Horizon catalog exposed through the Iceberg REST API. Native Snowflake tables would force exports.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="lake"> Module 13 done</label>
+</section>
+
+<!-- 14 -->
+<section id="cost">
+  <p class="num">MODULE 14</p>
+  <h2>Cost control</h2>
+  <p class="lede">The bill has three parts: compute credits (warehouses and serverless features), storage per terabyte per month, and data transfer out of the region.</p>
+  <div class="tbl"><table>
+    <tr><th>Line item</th><th>What drives it</th><th>Lever</th></tr>
+    <tr><td>Warehouses</td><td>Size × seconds running</td><td>Auto-suspend, right-sizing, workload separation</td></tr>
+    <tr><td>Serverless</td><td>Snowpipe, automatic clustering, search optimization, materialized view upkeep, serverless tasks, dynamic table refresh overhead</td><td>Turn on per table, not everywhere</td></tr>
+    <tr><td>Cloud services</td><td>Metadata-heavy activity</td><td>Charged only for the part above 10% of that day's warehouse credits</td></tr>
+    <tr><td>AI</td><td>Tokens processed</td><td>Budgets for AI features, sampling before full runs</td></tr>
+    <tr><td>Storage</td><td>Active data + Time Travel + Fail-safe</td><td>Transient tables, sensible retention, dropping unused clones</td></tr>
+  </table></div>
+  <div class="code"><div class="lab"><span>Lab 14 · guard rails and visibility</span><button type="button">Copy</button></div><pre><code>USE ROLE ACCOUNTADMIN;
+
+<span class="c">-- Hard stop for a warehouse.</span>
+CREATE OR REPLACE RESOURCE MONITOR learn_rm WITH
+  CREDIT_QUOTA = 20
+  FREQUENCY = MONTHLY
+  START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 80  PERCENT DO NOTIFY
+           ON 100 PERCENT DO SUSPEND;
+
+ALTER WAREHOUSE learn_wh SET RESOURCE_MONITOR = learn_rm;
+
+<span class="c">-- Stop runaway queries.</span>
+ALTER WAREHOUSE learn_wh SET STATEMENT_TIMEOUT_IN_SECONDS = 1800;
+
+<span class="c">-- Credits by warehouse, last 7 days.</span>
+SELECT warehouse_name, ROUND(SUM(credits_used), 2) AS credits
+FROM snowflake.account_usage.warehouse_metering_history
+WHERE start_time &gt;= DATEADD(day, -7, CURRENT_TIMESTAMP())
+GROUP BY 1 ORDER BY 2 DESC;
+
+<span class="c">-- Storage by table, including Time Travel and Fail-safe.</span>
+SELECT table_catalog, table_schema, table_name,
+       ROUND(active_bytes/1e9, 2)      AS active_gb,
+       ROUND(time_travel_bytes/1e9, 2) AS tt_gb,
+       ROUND(failsafe_bytes/1e9, 2)    AS fs_gb
+FROM snowflake.account_usage.table_storage_metrics
+WHERE deleted = FALSE
+ORDER BY active_bytes + time_travel_bytes + failsafe_bytes DESC
+LIMIT 20;</code></pre></div>
+  <p>Resource monitors cover warehouses only. <b>Budgets</b> cover serverless and AI spend too, with alerts by email. Tag warehouses and use <code>QUERY_TAG</code> in pipelines so cost can be attributed to teams.</p>
+  <div class="bridge"><b>From BigQuery</b><p>There is no equivalent of the bytes-billed estimate before you run. The closest habits are a statement timeout, a resource monitor on every warehouse, and reviewing metering history weekly.</p></div>
+  <details class="check"><summary>Self-check: your trial credits are draining overnight with no users. Name three likely causes.</summary><p>A task or dynamic table still scheduled, a warehouse with auto-suspend disabled or kept awake by a BI tool polling, and a Snowpipe or automatic clustering job working in the background. Suspend the tasks and dynamic tables from module 07 if you have not already.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="cost"> Module 14 done</label>
+</section>
+
+<!-- 15 -->
+<section id="dialect">
+  <p class="num">MODULE 15</p>
+  <h2>SQL dialect traps for BigQuery users</h2>
+  <p class="lede">Snowflake SQL is close to ANSI and will feel familiar. These are the differences that cause real bugs in migrations.</p>
+  <div class="tbl"><table>
+    <tr><th>Topic</th><th>BigQuery</th><th>Snowflake</th></tr>
+    <tr><td>Identifier case</td><td>Column names case-insensitive</td><td>Unquoted names fold to UPPER; quoted names are case-sensitive</td></tr>
+    <tr><td>Quoting</td><td>Backticks for names, <code>"</code> or <code>'</code> for strings</td><td>Double quotes for names, single quotes only for strings</td></tr>
+    <tr><td>Date difference</td><td><code>DATE_DIFF(end, start, DAY)</code></td><td><code>DATEDIFF(day, start, end)</code></td></tr>
+    <tr><td>Date arithmetic</td><td><code>DATE_ADD(d, INTERVAL 7 DAY)</code></td><td><code>DATEADD(day, 7, d)</code></td></tr>
+    <tr><td>Safe cast</td><td><code>SAFE_CAST(x AS INT64)</code></td><td><code>TRY_CAST(x AS INTEGER)</code>, <code>TRY_TO_NUMBER(x)</code></td></tr>
+    <tr><td>Arrays to rows</td><td><code>CROSS JOIN UNNEST(arr)</code></td><td><code>, LATERAL FLATTEN(input =&gt; arr)</code></td></tr>
+    <tr><td>Nested types</td><td><code>STRUCT&lt;...&gt;</code>, <code>ARRAY&lt;...&gt;</code></td><td><code>OBJECT</code>, <code>ARRAY</code>, <code>VARIANT</code> (typed structured forms also exist)</td></tr>
+    <tr><td>Numbers</td><td><code>INT64</code>, <code>NUMERIC</code>, <code>FLOAT64</code></td><td><code>NUMBER(38,0)</code> for all integers, <code>NUMBER(p,s)</code>, <code>FLOAT</code></td></tr>
+    <tr><td>Timestamps</td><td><code>TIMESTAMP</code> is UTC, <code>DATETIME</code> has no zone</td><td><code>TIMESTAMP_LTZ</code>, <code>TIMESTAMP_NTZ</code>, <code>TIMESTAMP_TZ</code>; bare <code>TIMESTAMP</code> means NTZ by default</td></tr>
+    <tr><td>String aggregate</td><td><code>STRING_AGG</code></td><td><code>LISTAGG</code></td></tr>
+    <tr><td>Column exclusion</td><td><code>SELECT * EXCEPT (a)</code></td><td><code>SELECT * EXCLUDE (a)</code></td></tr>
+    <tr><td>Wildcard tables</td><td><code>FROM `ds.events_*`</code></td><td>No equivalent. Load into one table, or <code>UNION ALL</code></td></tr>
+    <tr><td>Transactions</td><td>Multi-statement in scripts</td><td>Full ACID, <code>BEGIN ... COMMIT</code>; DDL commits implicitly</td></tr>
+    <tr><td>Upsert</td><td><code>MERGE</code></td><td><code>MERGE</code>; errors by default when several source rows match one target row</td></tr>
+  </table></div>
+  <p>Shared favourites that work the same: <code>QUALIFY</code>, window functions, CTEs, <code>GROUP BY ALL</code>, <code>PIVOT</code> and <code>UNPIVOT</code>.</p>
+  <div class="code"><div class="lab"><span>Lab 15 · translate one query</span><button type="button">Copy</button></div><pre><code><span class="c">-- BigQuery
+-- SELECT * EXCEPT(rn) FROM (
+--   SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o_custkey ORDER BY o_orderdate DESC) rn
+--   FROM `proj.ds.orders` o
+--   WHERE DATE_DIFF(CURRENT_DATE(), o_orderdate, DAY) &lt;= 30)
+-- WHERE rn = 1;
+
+-- Snowflake: latest order per customer.</span>
+SELECT *
+FROM learn_db.raw.orders
+WHERE o_orderdate &gt;= DATEADD(day, -30, (SELECT MAX(o_orderdate) FROM learn_db.raw.orders))
+QUALIFY ROW_NUMBER() OVER (PARTITION BY o_custkey ORDER BY o_orderdate DESC) = 1;</code></pre></div>
+  <details class="check"><summary>Self-check: a migrated table was created with <code>"customerId"</code> in quotes. Why does <code>SELECT customerId</code> now fail?</summary><p>The unquoted reference is folded to <code>CUSTOMERID</code>, which does not match the case-sensitive stored name. Either quote it everywhere or, better, recreate columns unquoted.</p></details>
+  <label class="donebox"><input type="checkbox" data-done="dialect"> Module 15 done</label>
+</section>
+
+<!-- Capstone -->
+<section id="capstone">
+  <p class="num">CAPSTONE</p>
+  <h2>Build one pipeline end to end</h2>
+  <p class="lede">Use your trial account and, if you have one, a GCS bucket. Aim for a result you could demo in ten minutes.</p>
+  <ol>
+    <li><b>Land.</b> Export a BigQuery public dataset (or any JSON you have) to GCS. Create a storage integration, external stage and a Snowpipe that loads into a <code>raw</code> VARIANT table with file name and load time.</li>
+    <li><b>Model.</b> Build two dynamic tables in <code>core</code>: one that types and deduplicates the raw rows with <code>QUALIFY</code>, one daily aggregate with <code>TARGET_LAG = '15 minutes'</code>. Confirm the refreshes are incremental.</li>
+    <li><b>Govern.</b> Create <code>analyst</code> and <code>engineer</code> roles. Mask one sensitive column by tag and filter rows by region for analysts.</li>
+    <li><b>Serve.</b> Expose the aggregate through a secure view and a separate BI warehouse with a 5-minute auto-suspend.</li>
+    <li><b>Operate.</b> Add a resource monitor, set a <code>QUERY_TAG</code> in your pipeline, and write one query that reports credits per day for the project.</li>
+    <li><b>Break and recover.</b> Delete half the core table, then restore it with Time Travel. Clone the database to <code>_dev</code> and change the model there.</li>
+  </ol>
+  <h3>Clean up the labs</h3>
+  <div class="code"><div class="lab"><span>Remove everything this course created</span><button type="button">Copy</button></div><pre><code>USE ROLE SYSADMIN;
+DROP DATABASE IF EXISTS learn_db;
+DROP WAREHOUSE IF EXISTS learn_wh;
+USE ROLE ACCOUNTADMIN;
+DROP RESOURCE MONITOR IF EXISTS learn_rm;
+USE ROLE USERADMIN;
+DROP ROLE IF EXISTS analyst;
+DROP ROLE IF EXISTS engineer;</code></pre></div>
+  <h3>Where to go next</h3>
+  <ul>
+    <li><b>Certification.</b> SnowPro Core covers modules 02 to 11 and 14 of this course. SnowPro Advanced: Data Engineer goes deeper on modules 05, 07, 09 and 12.</li>
+    <li><b>Official material.</b> <a href="https://docs.snowflake.com/">docs.snowflake.com</a> for reference, <a href="https://quickstarts.snowflake.com/">Snowflake Quickstarts</a> for guided builds, and the weekly <a href="https://docs.snowflake.com/en/release-notes/new-features">release notes</a> to keep current.</li>
+    <li><b>Practice.</b> Rebuild one pipeline you run on GCP today. Migration friction teaches more than any sample dataset.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+  var KEY='sf-course-done-v1', done={};
+  try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){done={}}
+  var boxes=[].slice.call(document.querySelectorAll('input[data-done]'));
+  function paint(){
+    var n=0;
+    boxes.forEach(function(b){
+      var id=b.getAttribute('data-done'); b.checked=!!done[id]; if(b.checked)n++;
+      var li=document.querySelector('#toc li[data-m="'+id+'"]'); if(li)li.classList.toggle('done',b.checked);
+    });
+    document.getElementById('bar').style.width=(n/boxes.length*100)+'%';
+    document.getElementById('barLabel').textContent=n+' of '+boxes.length+' modules done';
+  }
+  boxes.forEach(function(b){b.addEventListener('change',function(){
+    done[b.getAttribute('data-done')]=b.checked;
+    try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}
+    paint();
+  })});
+  paint();
+  [].forEach.call(document.querySelectorAll('.code button'),function(btn){
+    btn.addEventListener('click',function(){
+      var text=btn.closest('.code').querySelector('pre').innerText;
+      function ok(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1500)}
+      function fail(){btn.textContent='Select and copy manually';setTimeout(function(){btn.textContent='Copy'},2500)}
+      try{navigator.clipboard.writeText(text).then(ok,fail)}catch(e){fail()}
+    });
+  });
+})();
+</script>
+</body>
+</html>
