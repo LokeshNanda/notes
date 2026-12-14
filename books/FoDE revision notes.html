@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoDE revision notes</title>
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the first edition of Fundamentals of Data Engineering by Joe Reis and Matt Housley. Each of the 11 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Fundamentals of Data Engineering, 1st edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Foundation and building blocks</div>
+    <a href="#ch-1"><span class="n">01</span>Data engineering described</a>
+    <a href="#ch-2"><span class="n">02</span>The lifecycle</a>
+    <a href="#ch-3"><span class="n">03</span>Good data architecture</a>
+    <a href="#ch-4"><span class="n">04</span>Choosing technologies</a>
+    <div class="part">The lifecycle in depth</div>
+    <a href="#ch-5"><span class="n">05</span>Source systems</a>
+    <a href="#ch-6"><span class="n">06</span>Storage</a>
+    <a href="#ch-7"><span class="n">07</span>Ingestion</a>
+    <a href="#ch-8"><span class="n">08</span>Queries, modeling, transformation</a>
+    <a href="#ch-9"><span class="n">09</span>Serving data</a>
+    <div class="part">Security, privacy, future</div>
+    <a href="#ch-10"><span class="n">10</span>Security and privacy</a>
+    <a href="#ch-11"><span class="n">11</span>The future</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Joe Reis and Matt Housley · O'Reilly · first edition, 2022</div>
+  <h1>Fundamentals of Data Engineering</h1>
+  <p>The book describes data engineering as a discipline, not a toolset. Its argument is that tools change every couple of years, while the work stays the same: take data from where it is created, store it, move it, reshape it and hand it to people and systems that use it. It organises that work as a five-stage lifecycle, supported by six "undercurrents" such as security and data management that run through every stage. It is written for engineers, analysts and data scientists who want a whole-field map, and for technical leaders choosing an architecture and tools.</p>
+  <p class="note">The chapter order and titles follow the first edition (June 2022), which is still the latest: no second edition has been published or scheduled. The explanations are written fresh from general knowledge of the subject and were not checked line by line against the book, so use the book for detail and exact wording. The "Since 2022" notes describe changes in practice from general knowledge and are not from the book. The tag on each chapter shows the lifecycle stage or theme it covers. The two appendices (serialization and compression; cloud networking) have no section of their own; their main points are folded into Chapters 6 and 7 and the cheat sheet.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Think lifecycle, not tools.</b> Generation, storage, ingestion, transformation, serving. Tools are replaceable parts inside those stages.</li>
+    <li><b>Six undercurrents run under every stage:</b> security, data management, DataOps, data architecture, orchestration and software engineering. Skipping them is what makes pipelines fragile.</li>
+    <li><b>Data has no value until it is served.</b> Start from the use case and the person using it, then work backwards to the pipeline.</li>
+    <li><b>Match ambition to data maturity.</b> A company just starting with data needs quick wins and off-the-shelf tools, not a custom platform.</li>
+    <li><b>Good architecture is a set of reversible decisions.</b> Keep components loosely coupled so any one can be swapped when needs change.</li>
+    <li><b>Choose tools by total cost and opportunity cost.</b> Buy or use managed services by default. Build only where it gives you an edge.</li>
+    <li><b>You do not own your source systems.</b> Know how they generate data, how they change, and who to call. Agree expectations with their owners.</li>
+    <li><b>Storage is layered.</b> Raw ingredients (disk, memory, network) form storage systems (object stores), which form abstractions (warehouse, lake, lakehouse). Know which layer a problem lives in.</li>
+    <li><b>Batch is the default; streaming must earn its cost.</b> Ask what action someone takes with fresher data before you pay for it.</li>
+    <li><b>Security and cost are everyone's job from day one.</b> Least privilege, encryption, backups and spending alerts are habits, not projects.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Data Engineering Described</span><span class="ed">the role</span></summary>
+<div class="cb">
+<p class="why">Defines the job, where it came from and who a data engineer works with, so the rest of the book has a fixed frame.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Data engineering turns raw data into something usable downstream.</b> The engineer builds and maintains the systems that collect data and deliver it, clean and consistent, to analysts, data scientists and applications. The job is defined by that outcome, not by any tool.</li>
+<li><b>The data engineer owns the lifecycle.</b> The lifecycle is the path from where data is generated to where it is served. Framing the job this way keeps your skills valid when the tools change.</li>
+<li><b>The role grew out of three eras.</b> First came data warehousing for business reporting. Then the "big data" years, when engineers spent most effort keeping clusters alive. Now managed cloud services hide much of that, so the work shifts up to design, governance and value.</li>
+<li><b>Data engineering sits upstream of data science.</b> Models and dashboards need reliable, collected, cleaned data first. Without that foundation, data scientists spend most of their time doing data engineering badly.</li>
+<li><b>Data maturity decides what you should work on.</b> Maturity means how well a company actually uses data, not its size or age. The book names three stages: starting with data, scaling with data, leading with data. Each calls for different priorities.</li>
+<li><b>There are two kinds of data engineer.</b> Type A (abstraction) assembles managed and off-the-shelf services and keeps things simple. Type B (build) writes custom systems where data is the company's competitive core. Most teams need Type A most of the time.</li>
+<li><b>The role is a hub between teams.</b> Upstream are software engineers, architects and operations staff who run source systems. Downstream are analysts, data scientists and ML engineers. Business skills, such as scoping, cost control and communication, matter as much as technical ones.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Data engineering lifecycle</dt><dd>Generation, storage, ingestion, transformation, serving.</dd>
+<dt>Data maturity</dt><dd>How far a company has come in using data as a real asset.</dd>
+<dt>Type A / Type B</dt><dd>Engineers who assemble existing services / engineers who build custom data systems.</dd>
+<dt>Upstream / downstream</dt><dd>The teams that produce the data you receive / the teams that consume what you deliver.</dd>
+<dt>Internal- / external-facing</dt><dd>Serving colleagues (reports, models) / serving a product's users (apps, embedded data).</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A 40-person startup hires its first data engineer. The founders want "real-time ML". The company has no reliable sales report yet, so it is at stage one: starting with data. The right first months look modest. Find a sponsor in leadership, agree what questions matter, pick managed tools, and deliver one trusted dataset and dashboard. Building a custom streaming platform now would be Type B work at a company that needs Type A, and nobody could use its output.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Defining the job as "knows Spark" or any other tool.</li>
+<li>Hiring data scientists before anyone has built the pipelines they need.</li>
+<li>Building custom infrastructure at a stage-one company to pad a résumé.</li>
+<li>Working in isolation from the business and delivering data nobody asked for.</li>
+</ul>
+<p class="links">Leads to: the lifecycle in detail (Ch. 2), tool selection (Ch. 4), stakeholders at each stage (Ch. 5 to 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the outcome a data engineer is responsible for?</summary><p>Reliable systems that take raw data and deliver consistent, high-quality data to downstream uses such as analytics and machine learning.</p></details>
+<details class="q keep"><summary>Name the three stages of data maturity.</summary><p>Starting with data, scaling with data, leading with data.</p></details>
+<details class="q keep"><summary>How do Type A and Type B data engineers differ?</summary><p>Type A assembles managed and off-the-shelf components and avoids custom work. Type B builds custom data systems, which is justified when data is the company's core advantage.</p></details>
+<details class="q keep"><summary>Why does data engineering come before data science?</summary><p>Analysis and models depend on data that has been collected, moved, cleaned and made available. Without that, data scientists end up doing pipeline work.</p></details>
+<p class="take">Takeaway: you manage a lifecycle for the business, and the company's maturity tells you which part to work on first.</p>
+<p class="dated"><b>Since 2022:</b> new titles such as analytics engineer and AI engineer overlap with this role, and data engineers increasingly prepare unstructured data for large language model applications. The lifecycle definition of the job has held. Co-author Joe Reis wrote in 2026 that the framework mostly still stands.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">The Data Engineering Lifecycle</span><span class="ed">the framework</span></summary>
+<div class="cb">
+<p class="why">Introduces the five stages and six undercurrents that the whole book hangs on. This is the chapter to remember if you remember only one.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Five stages turn raw data into a useful product.</b> Generation (a source system creates data), storage, ingestion (moving it in), transformation (reshaping it) and serving (delivering it for use). Real systems loop and overlap, so treat the stages as a map, not a strict sequence.</li>
+<li><b>Storage runs under every stage.</b> Data is stored at the source, during ingestion, between transformations and at serving. Choosing storage is therefore a decision about the whole pipeline, including how often data is read (hot, warm or cold) and what that costs.</li>
+<li><b>Ingestion is where pipelines most often break.</b> Source systems are outside your control. Two questions shape the design: batch or streaming, and push or pull. Streaming costs more in complexity, so ask what downstream users would do with fresher data.</li>
+<li><b>Transformation is where value is added.</b> It turns data into the shape a use case needs: fixed types, joined tables, business logic applied. Data modeling, the choice of how tables are structured, belongs here.</li>
+<li><b>Serving is the point of everything.</b> Data is used for analytics, for machine learning and for reverse ETL, which sends results back into operational tools. Data that nobody consumes has cost without value.</li>
+<li><b>Six undercurrents support all stages.</b> Security, data management, DataOps, data architecture, orchestration and software engineering. They are not stages. They are practices you apply at every stage.</li>
+<li><b>Data management is the largest undercurrent.</b> It covers governance (making data discoverable, secure and accountable), metadata, quality, lineage, modeling, and the lifecycle of data up to archiving and deletion.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Source system</dt><dd>Where data originates: an application database, an API, a device, a queue.</dd>
+<dt>Undercurrent</dt><dd>A practice that cuts across all lifecycle stages.</dd>
+<dt>DataOps</dt><dd>Applying automation, monitoring and incident response to data products, as DevOps does for software.</dd>
+<dt>Orchestration</dt><dd>Coordinating jobs so they run in dependency order, with retries and alerts. More than a timer.</dd>
+<dt>Metadata</dt><dd>Data about data: definitions, schemas, job statistics, lineage.</dd>
+<dt>Lineage</dt><dd>The recorded trail of where a piece of data came from and what changed it.</dd>
+<dt>Reverse ETL</dt><dd>Loading processed data back into operational systems such as a CRM.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Follow one order through an online shop. <b>Generation:</b> checkout writes a row to the orders database. <b>Ingestion:</b> a job copies new and changed rows every hour. <b>Storage:</b> the rows land as files in object storage, then in a warehouse. <b>Transformation:</b> SQL joins orders to customers and computes daily revenue. <b>Serving:</b> finance sees a dashboard; a list of lapsed customers is pushed to the email tool (reverse ETL). Undercurrents at work: the copy job reads with a restricted account (security), an orchestrator runs steps in order and alerts on failure (orchestration, DataOps), and the revenue definition is documented with its lineage (data management).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating the stages as a straight line when real pipelines loop and mix them.</li>
+<li>Choosing streaming because it sounds modern, with no use for the fresher data.</li>
+<li>Leaving the undercurrents, especially security and data quality, for "later".</li>
+<li>Confusing a scheduler, which only knows time, with an orchestrator, which knows dependencies.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Expanded in: generation (Ch. 5), storage (Ch. 6), ingestion (Ch. 7), transformation (Ch. 8), serving (Ch. 9), architecture (Ch. 3), security (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>List the five lifecycle stages.</summary><p>Generation, storage, ingestion, transformation, serving. Storage underlies the other four.</p></details>
+<details class="q keep"><summary>List the six undercurrents.</summary><p>Security, data management, DataOps, data architecture, orchestration, software engineering.</p></details>
+<details class="q keep"><summary>What are the three main uses of served data?</summary><p>Analytics, machine learning and reverse ETL.</p></details>
+<details class="q keep"><summary>What does an orchestrator know that a simple scheduler does not?</summary><p>The dependencies between jobs. It runs them in order, waits for upstream success, retries failures and records what ran.</p></details>
+<p class="take">Takeaway: five stages, storage beneath them, six undercurrents throughout. Place any tool or problem on that map before discussing it.</p>
+<p class="dated"><b>Since 2022:</b> the undercurrents have aged best; Reis calls them the most useful part of the book. He has said he would consider adding FinOps (cost management) as a seventh undercurrent, and is undecided on whether AI deserves to be one.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Designing Good Data Architecture</span><span class="ed">undercurrent: architecture</span></summary>
+<div class="cb">
+<p class="why">Gives principles for judging any design, and a vocabulary for the common architecture patterns you will be asked about.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Architecture is about decisions you can change later.</b> Data architecture is the design of systems that support the company's evolving data needs. Needs will change, so a good design is one where choices are easy to undo. Evaluate trade-offs first; pick tools last.</li>
+<li><b>Separate the what from the how.</b> Operational architecture states what the business needs: which processes, what latency, what quality. Technical architecture states how data is ingested, stored, transformed and served to meet that.</li>
+<li><b>Nine principles guide the design.</b> Choose shared components wisely, plan for failure, design for scalability, lead (architecture is leadership), keep architecting, build loosely coupled systems, make reversible decisions, prioritise security, and embrace FinOps.</li>
+<li><b>Loose coupling is the principle that enables the rest.</b> Coupling is how much one component depends on another's internals. When teams talk only through stable interfaces, each can change, scale or replace its part without breaking the others.</li>
+<li><b>Plan for failure with numbers.</b> State availability (share of time the system is usable), reliability (chance it does its job), the recovery time objective (how long an outage may last) and the recovery point objective (how much data you may lose).</li>
+<li><b>Know the named patterns and what each solved.</b> The warehouse centralises structured data for reporting. The lake stores raw files cheaply. The lakehouse adds warehouse-style management to lake storage. Lambda runs batch and stream paths side by side; Kappa uses one stream path for both. Data mesh gives each business domain ownership of its data as a product.</li>
+<li><b>Greenfield and brownfield need different habits.</b> Greenfield means starting fresh; the risk is chasing shiny tools. Brownfield means changing a running system; replace it piece by piece instead of in one big rewrite.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Two-way door</dt><dd>A decision that is cheap to reverse. Prefer these.</dd>
+<dt>Loose coupling</dt><dd>Components interact only through stable, public interfaces.</dd>
+<dt>RTO / RPO</dt><dd>Maximum acceptable outage time / maximum acceptable data loss, measured in time.</dd>
+<dt>Elasticity</dt><dd>Scaling up and down automatically with load, down to zero if possible.</dd>
+<dt>Multitenancy</dt><dd>Several teams or customers sharing the same system, which raises isolation questions.</dd>
+<dt>Lakehouse</dt><dd>Lake storage with table management, transactions and SQL on top.</dd>
+<dt>Data mesh</dt><dd>Decentralised ownership: domains publish data products on a shared self-service platform.</dd>
+<dt>FinOps</dt><dd>Managing cloud spend as an ongoing engineering and finance practice.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An analytics team reads directly from the tables of the checkout service's production database. The checkout team renames a column, and six dashboards break overnight. The two systems were tightly coupled: analytics depended on internals the checkout team never promised to keep. The fix is an interface. The checkout team publishes order events with an agreed schema, or a stable export view, and may change anything behind it. Analytics depends only on that contract. Either side can now be rebuilt without the other noticing, which is what makes later decisions reversible.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Starting from a tool or vendor diagram instead of business requirements.</li>
+<li>Treating architecture as a one-off document instead of continuous work.</li>
+<li>Building Lambda's two code paths when one path would meet the latency need.</li>
+<li>Adopting data mesh as a technology purchase. It is mainly an organisational change.</li>
+<li>Designing for scale you do not have, and paying for it every month.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (architecture as an undercurrent). Leads to: technology choices (Ch. 4), storage abstractions (Ch. 6), streaming transformation (Ch. 8), data mesh in serving (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does the book stress reversible decisions?</summary><p>Business needs and tools keep changing. If each choice is cheap to undo, the architecture can follow the change instead of blocking it.</p></details>
+<details class="q keep"><summary>What is the difference between RTO and RPO?</summary><p>RTO is how long the system may be down. RPO is how much recent data, measured in time, you can afford to lose.</p></details>
+<details class="q keep"><summary>How do Lambda and Kappa architectures differ?</summary><p>Lambda keeps a batch path and a streaming path and merges their results. Kappa treats everything as a stream and reprocesses history by replaying the stream.</p></details>
+<details class="q keep"><summary>What does loose coupling buy a data team?</summary><p>Teams can change, scale or replace their own component without breaking others, because others depend only on a stable interface.</p></details>
+<p class="take">Takeaway: good architecture serves the business and keeps your options open. Loosely coupled parts and reversible choices are how you get there.</p>
+<p class="dated"><b>Since 2022:</b> the lakehouse built on open table formats such as Apache Iceberg and Delta Lake has become the common default, which matches the convergence this chapter predicted. New Lambda builds are rare. The "modern data stack" label has faded as vendors consolidated.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Choosing Technologies Across the Data Engineering Lifecycle</span><span class="ed">tooling</span></summary>
+<div class="cb">
+<p class="why">Architecture says what and why; this chapter gives criteria for picking the tools that make it real without being led by hype.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Tools come after architecture.</b> Architecture is strategy. Tools are tactics that implement it. If you pick the tool first, you end up designing the system around its limits.</li>
+<li><b>Fit the tool to your team.</b> A small team cannot run complex systems copied from tech giants. Prefer what your people already know and what gets working results delivered sooner. Speed to market matters because feedback only starts once something is in use.</li>
+<li><b>Count the full cost.</b> Total cost of ownership includes licences and cloud bills, plus the salaries of people who run the thing. Total opportunity cost of ownership is what you give up by committing: the better option you can no longer adopt cheaply.</li>
+<li><b>Separate lasting technologies from passing ones.</b> Some things have stayed for decades: SQL, object storage, networking. Tools on top change fast. Build on the lasting base, keep the passing layers easy to replace, and review your choices every couple of years.</li>
+<li><b>Cloud is a different economic model, not a remote datacentre.</b> You rent capacity by the second. Running fixed servers around the clock in the cloud gets the high price without the benefit. The benefit comes from elasticity and managed services.</li>
+<li><b>Build only where it sets you apart.</b> Default to managed open source or a commercial service. Write and run your own only when the capability is a competitive advantage and you can staff it for years.</li>
+<li><b>Prefer modular over monolithic, and distrust benchmarks.</b> Modular parts with standard interfaces are swappable; one all-in-one platform is simpler until you need to leave. Vendor benchmarks often use tiny data, unequal tuning or unequal pricing, so test with your own workload.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>TCO</dt><dd>Total cost of ownership: direct costs plus the indirect cost of operating.</dd>
+<dt>TOCO</dt><dd>Total opportunity cost of ownership: the cost of the options your choice closes off.</dd>
+<dt>Capex / opex</dt><dd>Up-front purchase of assets / pay-as-you-go running cost.</dd>
+<dt>Interoperability</dt><dd>How easily a tool exchanges data and works with others.</dd>
+<dt>Serverless</dt><dd>You pay per use and manage no servers; cheap when idle, costly at constant high load.</dd>
+<dt>Distributed monolith</dt><dd>A system split into many services that are still so interdependent they must change together.</dd>
+<dt>Cloud repatriation</dt><dd>Moving workloads from the cloud back to owned hardware.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A three-person team needs an event stream. Option one: self-host the open source broker, which is "free". Option two: a managed service at a few thousand a month. Count properly. Self-hosting needs servers plus roughly half an engineer for upgrades, monitoring and on-call, which costs more than the managed bill and removes that person from product work. Then check the exit: if the managed service speaks the same open protocol, leaving later is a configuration change. Managed wins on total cost, and the open protocol keeps the opportunity cost low.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Choosing tools because large tech companies use them, at a fraction of their scale and staffing.</li>
+<li>Calling open source free and ignoring the people needed to run it.</li>
+<li>Lifting on-premises servers into the cloud unchanged and leaving them on all day.</li>
+<li>Believing a vendor benchmark without running your own queries on your own data.</li>
+<li>Going multicloud for its own sake and paying in complexity and network charges.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (Type A and B), Ch. 3 (reversible decisions, FinOps). Applied in: every stage chapter (Ch. 5 to 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between TCO and TOCO?</summary><p>TCO is what a choice costs to buy and operate. TOCO is what the choice costs you in lost alternatives, because switching later is hard.</p></details>
+<details class="q keep"><summary>When is building your own tool justified?</summary><p>When the capability gives a competitive advantage that bought tools cannot, and you can afford to maintain it long term.</p></details>
+<details class="q keep"><summary>Why is "lift and shift" to the cloud often expensive?</summary><p>Cloud pricing rewards elastic use. Always-on servers sized for peak load pay rental rates without using elasticity or managed services.</p></details>
+<details class="q keep"><summary>Give two ways vendor benchmarks mislead.</summary><p>Any two of: data too small to stress the system, one side tuned and the other not, comparing different pricing models, and testing queries that favour one engine.</p></details>
+<p class="take">Takeaway: pick the simplest tool your team can run that meets the need, count people in the cost, and make sure you can leave.</p>
+<p class="dated"><b>Since 2022:</b> vendors have consolidated, fast single-machine engines such as DuckDB have made "do you need a cluster?" a serious question, and several open source projects changed licences, which sharpens the build-versus-buy analysis. The chapter's orchestration example, Airflow, has had a major new version. The decision criteria are unchanged.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Data Generation in Source Systems</span><span class="ed">stage 1: generation</span></summary>
+<div class="cb">
+<p class="why">You cannot ingest data well without understanding how and where it is produced, and those systems belong to someone else.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Learn the source before touching it.</b> Find out how the system creates data, how fast, in what format, how often its schema changes and what load your reads add. Most pipeline surprises start upstream.</li>
+<li><b>Application databases are built for transactions.</b> An OLTP (online transaction processing) database handles many small reads and writes for live users. Heavy analytical queries on it slow down the application, so data is usually copied out.</li>
+<li><b>Sources record change in different ways.</b> A CRUD table keeps only current state, so an update erases the old value. An insert-only table adds a new row per change and keeps history. A database log records every change in order. Which one you get decides whether you can reconstruct the past.</li>
+<li><b>Change data capture reads changes as they happen.</b> CDC extracts each insert, update and delete from a database, most reliably from its log. It gives downstream systems a faithful stream of changes without querying the tables.</li>
+<li><b>Messages and streams are sources too.</b> A message queue delivers each message to a consumer and then removes it. An event-streaming platform keeps an ordered, append-only log that many consumers can read and replay. Expect duplicates and out-of-order arrival from both.</li>
+<li><b>There are several kinds of time.</b> Event time is when something happened. Ingestion time is when your pipeline received it. Processing time is when it was transformed. They differ, sometimes by hours, and mixing them up gives wrong counts.</li>
+<li><b>Build a relationship with source owners.</b> Agree what data they provide, in what shape, and that they warn you before changes. A written agreement of this kind is a data contract.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>OLTP / OLAP</dt><dd>Systems for many small live transactions / systems for large analytical queries.</dd>
+<dt>ACID</dt><dd>Atomicity, consistency, isolation, durability: the guarantees of a reliable transaction.</dd>
+<dt>CDC</dt><dd>Change data capture: extracting each change made to a database.</dd>
+<dt>Schema</dt><dd>The expected structure of data: fields and their types.</dd>
+<dt>Idempotent</dt><dd>Safe to process twice with the same end result.</dd>
+<dt>Dead-letter queue</dt><dd>A holding place for messages that could not be processed.</dd>
+<dt>Data contract</dt><dd>An agreement between a data producer and its consumers on content, schema and quality.</dd>
+<dt>Webhook</dt><dd>An API pattern where the source calls you when an event occurs.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A user taps "buy" in a mobile app at 23:58 on 31 March while in a tunnel. The phone reconnects and the event reaches your pipeline at 00:07 on 1 April. It is processed at 00:09. If the daily sales report groups by ingestion time, the sale lands in April, and March's revenue is short. Group by event time instead, keep both timestamps on every record, and monitor the gap between them. That gap also tells you how long to wait before declaring a day's numbers final.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running analytical queries against a production application database at peak time.</li>
+<li>Assuming the source schema is stable because it has not changed yet.</li>
+<li>Assuming each message arrives exactly once and in order.</li>
+<li>Reading a CRUD table daily and believing you have the full history.</li>
+<li>Having no named contact for the source when it breaks.</li>
+</ul>
+<p class="links">Builds on: Ch. 2. Leads to: ingestion methods including CDC (Ch. 7), late data and windows (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can a CRUD table not give you history?</summary><p>Updates overwrite the previous value and deletes remove the row, so only the current state remains.</p></details>
+<details class="q keep"><summary>How does an event-streaming platform differ from a message queue?</summary><p>A queue hands a message to a consumer and deletes it. A streaming platform keeps an ordered log, so several consumers can read independently and replay past events.</p></details>
+<details class="q keep"><summary>Define event time, ingestion time and processing time.</summary><p>When the event happened at the source, when the pipeline received it, and when it was transformed.</p></details>
+<details class="q keep"><summary>What does log-based CDC give you that querying tables does not?</summary><p>Every change in order, including deletes and intermediate updates, with little extra load on the database.</p></details>
+<p class="take">Takeaway: know how your sources create and change data, and know the people who own them.</p>
+<p class="dated"><b>Since 2022:</b> data contracts moved from an idea to a common practice with tooling. Unstructured sources such as documents, tickets and call transcripts matter far more now because language models can use them.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Storage</span><span class="ed">stage 2: storage</span></summary>
+<div class="cb">
+<p class="why">Storage sits under every stage, and most cost and performance problems trace back to a storage choice.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Think of storage in three layers.</b> Raw ingredients are disks, memory, network, plus serialization and compression. Storage systems, such as object stores and databases, are built from those. Storage abstractions, such as the warehouse and the lake, are built from systems. Engineers mostly work at the top layer and need the lower ones to explain its behaviour.</li>
+<li><b>The raw ingredients set the limits.</b> Spinning disks are cheap per gigabyte and slow at random access. Solid-state drives are much faster and dearer. Memory is fastest, most expensive and lost on power-off. Network speed and CPU time for serialization often limit a system before the disk does.</li>
+<li><b>Serialization format is a design choice.</b> Serialization turns in-memory data into bytes. Row formats (CSV, JSON, Avro) keep each record together and suit writing and exchange. Columnar formats (Parquet, ORC) keep each column together, so analytical queries read less and compress better.</li>
+<li><b>Object storage is the base of modern data platforms.</b> It stores whole files, called objects, under keys, with near-unlimited scale and low cost. Objects cannot be edited in place: to change one byte you rewrite the object. There are no real folders, only key prefixes.</li>
+<li><b>Distributed storage trades consistency for scale.</b> Spreading data over many machines gives durability and capacity. Some systems are eventually consistent: a read just after a write may return the old value. Strong consistency removes that surprise at a cost in latency.</li>
+<li><b>Separate compute from storage.</b> Keeping data in object storage and starting query engines only when needed lets each scale and be paid for on its own. The price is network distance, which caches and smart file layouts reduce.</li>
+<li><b>Warehouse, lake and lakehouse are abstractions over the same parts.</b> A warehouse manages structured tables behind SQL. A lake holds raw files of any kind. A lakehouse adds table metadata, transactions and schema control to files in a lake.</li>
+<li><b>Manage the data's life.</b> Classify data as hot, warm or cold by how often it is read, and move it to cheaper tiers as it cools. Set retention periods, since keeping everything forever costs money and adds legal risk. A data catalog records what exists and where.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Block / file / object storage</dt><dd>Raw fixed-size blocks for a disk volume / a directory tree of files / whole objects fetched by key.</dd>
+<dt>Columnar format</dt><dd>A file layout that stores values column by column.</dd>
+<dt>Eventual consistency</dt><dd>All copies converge over time, but a read may briefly be stale.</dd>
+<dt>Partitioning</dt><dd>Splitting a table by a column value so queries can skip irrelevant parts.</dd>
+<dt>Clustering</dt><dd>Keeping similar values physically close inside a partition.</dd>
+<dt>Schema on write / on read</dt><dd>Structure enforced when data is stored / interpreted only when it is queried.</dd>
+<dt>Storage tier</dt><dd>A price and speed class; colder tiers cost less to hold and more to retrieve.</dd>
+<dt>Data catalog</dt><dd>A searchable inventory of datasets and their metadata.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A table of 500 million orders lives in object storage as 2,000 Parquet files. You must correct the price on one order. Objects cannot be edited, so the engine cannot change one row. It reads the file holding that row, writes a new file with the fix, and must then tell readers to use the new file and ignore the old one, without anyone seeing a half-finished state. That bookkeeping is what a lakehouse table format does: a metadata layer lists which files make up the table at each version. It also explains two rules of thumb: batch your updates, and avoid thousands of tiny files.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating object storage like a file system and expecting cheap in-place edits or fast directory listings.</li>
+<li>Storing analytical data as CSV or JSON when a columnar format would cut scan cost.</li>
+<li>Keeping all data in the most expensive tier with no retention policy.</li>
+<li>Letting a lake fill with undocumented files until nobody trusts it (a "data swamp").</li>
+<li>Writing huge numbers of small files, which slows every query that lists and opens them.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (warehouse, lake, lakehouse as architectures). Leads to: file-based ingestion (Ch. 7), query performance (Ch. 8), security of stored data (Ch. 10). Appendix A covers formats and compression.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three layers of storage in the book's model?</summary><p>Raw ingredients (disk, memory, network, serialization, compression), storage systems (object stores, file systems, databases), and storage abstractions (warehouse, lake, lakehouse).</p></details>
+<details class="q keep"><summary>Why is columnar storage better for analytics?</summary><p>Analytical queries read a few columns over many rows. Columnar files let the engine skip other columns, and similar values compress well.</p></details>
+<details class="q keep"><summary>Name two ways object storage differs from a file system.</summary><p>Objects are immutable, so there is no in-place edit or append. There is no real directory tree, only keys with prefixes.</p></details>
+<details class="q keep"><summary>What do you gain and lose by separating compute from storage?</summary><p>You gain independent scaling, pay-per-use compute and cheap durable storage. You lose data locality, so reads cross the network unless cached.</p></details>
+<p class="take">Takeaway: know which layer you are choosing at, default to columnar files on object storage, and give every dataset a lifecycle.</p>
+<p class="dated"><b>Since 2022:</b> open table formats, with Apache Iceberg in front, became the shared standard that many engines read and write, and catalogs became a point of competition. Object storage is now used under streaming systems and databases as well. Vector indexes for embeddings are a new storage concern the book does not cover in depth.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Ingestion</span><span class="ed">stage 3: ingestion</span></summary>
+<div class="cb">
+<p class="why">Moving data from sources into your systems is where a data engineer spends much of the day, and where failures show first.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Ingestion is moving data from one place to another.</b> It crosses a boundary you do not control, so design for the source being slow, changed or down. Keep it separate in your mind from transformation, even when one tool does both.</li>
+<li><b>All data is unbounded; batches are a convenience.</b> Events occur continuously. A batch is a slice cut by time or size so it can be handled as a finite unit. Choose the frequency by what downstream needs: daily batch, micro-batch every few minutes, or true streaming.</li>
+<li><b>Decide who initiates the transfer.</b> In push, the source sends data to you. In pull, you fetch it. Polling is pulling on a timer to check for changes. Each puts load and failure handling in a different place.</li>
+<li><b>Asynchronous pipelines absorb failure.</b> If each step waits for the next (synchronous), one failure stops everything. Putting a buffer such as a queue or object storage between steps lets them fail and recover independently. Size for bursts, and plan what happens when a consumer falls behind (backpressure).</li>
+<li><b>Take full snapshots or only differences.</b> A snapshot copies everything each time: simple and heavy. A differential load copies what changed since last time: light, and it needs a reliable way to detect change.</li>
+<li><b>ETL transforms before loading; ELT loads first.</b> ELT (extract, load, transform) puts raw data into the warehouse or lake and transforms it there. It keeps the raw copy and uses cheap scalable compute. It needs discipline, or raw data piles up unused.</li>
+<li><b>Streams need rules for the awkward cases.</b> Decide what to do when a schema changes, when data arrives late, when a message is delivered twice or out of order, and when one cannot be processed. Keep the ability to replay history.</li>
+<li><b>Prefer managed connectors for common sources.</b> Writing and maintaining your own connector for a standard database or SaaS API is undifferentiated work. Save engineering time for sources no vendor covers.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Bounded / unbounded</dt><dd>A finite set of records / a continuous flow with no end.</dd>
+<dt>Micro-batch</dt><dd>Very small batches run every few seconds or minutes.</dd>
+<dt>Backpressure</dt><dd>A slow consumer signalling or forcing upstream to slow down.</dd>
+<dt>Payload</dt><dd>The data being ingested: its kind, shape, size, schema and metadata.</dd>
+<dt>Schema registry</dt><dd>A service that stores schema versions so producers and consumers stay compatible.</dd>
+<dt>Late-arriving data</dt><dd>Events that show up well after they occurred.</dd>
+<dt>Replay</dt><dd>Re-reading past messages from a stream to reprocess them.</dd>
+<dt>Egress fee</dt><dd>A cloud charge for moving data out of a provider or region.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You ingest a <code>customers</code> table every hour with a differential query.
+<pre>SELECT * FROM customers
+WHERE updated_at &gt; :last_run_time</pre>
+Three things go missing. A customer deleted at the source is never returned, so the warehouse keeps them forever. A customer who changed address twice within the hour shows only the last change. Any code path that forgets to set <code>updated_at</code> is invisible. Log-based change data capture reads the database's own change log instead, so it sees every insert, update and delete in order. The trade: more setup, access to the log, and a stream you must keep consuming so the log does not pile up on the source.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building streaming ingestion when a daily batch would meet the need.</li>
+<li>Trusting an <code>updated_at</code> column to capture deletes and every update.</li>
+<li>Inserting rows one at a time into a columnar warehouse instead of loading in bulk.</li>
+<li>Having no dead-letter queue, so one bad record blocks the pipeline.</li>
+<li>Ignoring network charges when moving data between clouds or regions.</li>
+<li>Assuming CSV is a standard. Quoting, delimiters, encodings and nulls vary by producer.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (sources, CDC, kinds of time), Ch. 6 (object storage, formats). Leads to: transformation (Ch. 8). Appendix B covers cloud networking and egress.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between push, pull and poll?</summary><p>Push: the source sends data to the target. Pull: the target fetches from the source. Poll: the target checks the source on a schedule and pulls when there is something new.</p></details>
+<details class="q keep"><summary>ETL versus ELT: what changes, and what is the risk of ELT?</summary><p>ELT loads raw data first and transforms it inside the warehouse or lake. The risk is loading everything with no plan, leaving a store of raw data nobody models or governs.</p></details>
+<details class="q keep"><summary>What does timestamp-based differential extraction miss?</summary><p>Deleted rows, intermediate changes between runs, and any change that did not update the timestamp.</p></details>
+<details class="q keep"><summary>Why put a buffer between pipeline steps?</summary><p>It decouples them. A slow or failed step does not stop the one before it, bursts are absorbed, and data can be replayed.</p></details>
+<p class="take">Takeaway: ingest as simply and as infrequently as the use case allows, and assume the source will change, duplicate and delay.</p>
+<p class="dated"><b>Since 2022:</b> the connector market consolidated, cloud vendors added built-in "zero-ETL" replication between their own databases and warehouses, and streaming CDC straight into lakehouse tables became routine. The major clouds also relaxed egress fees for customers migrating away, which touches the appendix on networking.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Queries, Modeling, and Transformation</span><span class="ed">stage 4: transformation</span></summary>
+<div class="cb">
+<p class="why">This is the stage where raw data becomes something a business can use. It is the longest chapter and the one most worth rereading.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Understand what a query costs.</b> The database parses SQL, an optimizer picks a plan, and the engine executes it. Speed comes from reading less: filter early, select only needed columns, let partitioning and clustering skip data, and read the execution plan when a query is slow.</li>
+<li><b>Joins are where queries go wrong.</b> A join on a key that is not unique multiplies rows silently and inflates totals. Check row counts before and after. For repeated heavy joins, store the joined result once instead of recomputing it.</li>
+<li><b>A data model encodes how the business works.</b> Modeling goes from conceptual (business entities and rules) to logical (tables, keys, types) to physical (a specific database). Skipping it produces tables that each team interprets differently. Always state the grain: what exactly one row represents.</li>
+<li><b>Normalization removes duplication; analytics often adds it back.</b> Normalized tables store each fact once, which keeps writes correct. Analytical models duplicate on purpose so queries need fewer joins.</li>
+<li><b>Know the main batch modeling approaches.</b> Inmon: a normalized central warehouse feeding department marts. Kimball: fact tables of events surrounded by dimension tables of context (a star schema), built per business process. Data Vault: hubs for business keys, links for relationships, satellites for attributes, all insert-only. Wide tables: one very wide denormalized table, cheap on columnar engines and weak on shared definitions.</li>
+<li><b>Choose an update pattern on purpose.</b> Truncate and reload replaces everything. Insert-only appends new versions. Upsert (merge) updates matching rows and inserts the rest. On columnar storage, row-by-row updates are expensive, so batch them.</li>
+<li><b>A view is a saved query; a materialized view is a saved result.</b> Materializing trades storage and refresh work for fast reads. Query federation is a third option: one engine queries several systems in place without copying data.</li>
+<li><b>Streaming transformation needs windows.</b> A window groups an endless stream into finite chunks: fixed-size (tumbling), overlapping (sliding) or activity-based (session). A watermark is the rule for how long to wait for late events before closing a window.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Query optimizer</dt><dd>The component that chooses how to execute a query.</dd>
+<dt>Grain</dt><dd>What a single row of a table represents.</dd>
+<dt>Fact / dimension</dt><dd>A table of measured events / a table describing the who, what, where and when.</dd>
+<dt>Conformed dimension</dt><dd>A dimension shared, with one meaning, across several fact tables.</dd>
+<dt>Slowly changing dimension</dt><dd>A method for handling changes to dimension attributes over time.</dd>
+<dt>Upsert / merge</dt><dd>Update a row if its key exists, otherwise insert it.</dd>
+<dt>Materialized view</dt><dd>A query result stored and refreshed by the database.</dd>
+<dt>Watermark</dt><dd>A threshold after which a stream window is treated as complete.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A customer moves from Pune to Mumbai in June 2025. If you overwrite the city (a "type 1" change), every past order now appears to come from Mumbai, and last year's sales-by-city report changes. A "type 2" slowly changing dimension keeps history by adding a row.
+<pre>key  customer  city    valid_from  valid_to    current
+1    C42       Pune    2023-01-10  2025-06-01  false
+2    C42       Mumbai  2025-06-01  9999-12-31  true</pre>
+Each order stores the <code>key</code> that was current when it was placed. Old orders point to row 1 and still report as Pune; new orders point to row 2. The cost is a bigger dimension table and joins that must use the surrogate key, not the customer ID.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Skipping modeling and letting every analyst rebuild business logic in their own queries.</li>
+<li>Joining on a non-unique key and reporting the inflated totals.</li>
+<li>Not stating the grain, then mixing order-level and item-level rows in one table.</li>
+<li>Running frequent single-row updates on a columnar table.</li>
+<li>Using one wide table as the only model, so definitions drift between teams.</li>
+<li>Putting business logic in many places with no single owner or test.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (kinds of time), Ch. 6 (columnar storage, partitioning), Ch. 7 (ELT). Leads to: serving and metric definitions (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three levels of a data model?</summary><p>Conceptual (business entities and rules), logical (tables, keys and types), physical (implementation in a particular database).</p></details>
+<details class="q keep"><summary>In a Kimball star schema, what goes in a fact table and what in a dimension?</summary><p>Facts hold measured events at a stated grain, with keys to dimensions. Dimensions hold descriptive context such as customer, product and date.</p></details>
+<details class="q keep"><summary>What does a type 2 slowly changing dimension preserve, and how?</summary><p>The history of an attribute. Each change adds a new row with its own surrogate key and validity dates, so old facts keep pointing at the old version.</p></details>
+<details class="q keep"><summary>What is a watermark for?</summary><p>It decides how long a streaming window waits for late events before its result is treated as final.</p></details>
+<p class="take">Takeaway: read less data, state the grain, pick a modeling approach deliberately, and keep business logic in one tested place.</p>
+<p class="dated"><b>Since 2022:</b> SQL-based transformation frameworks in the style of dbt are standard, and much SQL is now drafted with AI assistance, which makes a clear model more important, not less. Reis has said modeling is the topic he would deepen most, and wrote a separate book on it.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Serving Data for Analytics, Machine Learning, and Reverse ETL</span><span class="ed">stage 5: serving</span></summary>
+<div class="cb">
+<p class="why">The final stage, where the work either produces value or does not. It covers what consumers need and the ways to deliver it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Trust comes first.</b> If people doubt the numbers once, they stop using them. Validate data before serving it, monitor it continuously, and agree expectations in writing: a service-level agreement states the promise and a service-level objective is the measurable target.</li>
+<li><b>Start from the use case and the user.</b> Ask who will use the data, what decision or action it drives, and how fresh it must be. Work backwards from that to the pipeline. A data product is a dataset built for a known user and need.</li>
+<li><b>Define metrics once.</b> If "active customer" is computed differently in two dashboards, both lose credibility. A semantic or metrics layer holds business definitions in one place, and every tool queries through it.</li>
+<li><b>Analytics comes in three kinds.</b> Business analytics uses history for strategic decisions through dashboards, reports and ad hoc queries. Operational analytics uses fresh data for immediate action. Embedded analytics shows data to customers inside a product, which demands low latency, many concurrent users and strict separation between customers.</li>
+<li><b>Know enough machine learning to serve it.</b> Data engineers supply training data and features, the input variables a model uses. Understand the basics: when ML is appropriate at all, batch versus online prediction, and why the same feature logic must be used in training and in production.</li>
+<li><b>There are many ways to hand data over.</b> Files, database tables, streams, federated queries, shared datasets across accounts, a semantic layer, and notebooks. Pick by the consumer's skill and tools. Self-service works only when users can find data, understand it and trust it.</li>
+<li><b>Reverse ETL closes the loop.</b> It writes modeled data, such as customer scores, back into operational tools where staff already work. It creates feedback: served data changes behaviour, which changes source data. Watch for runaway loops.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>SLA / SLO</dt><dd>The agreed promise to consumers / the measurable target behind it, such as "fresh by 07:00, 99% of days".</dd>
+<dt>Data product</dt><dd>Data packaged for a specific user and purpose, with an owner.</dd>
+<dt>Semantic layer</dt><dd>A shared definition of metrics and business terms that tools query through.</dd>
+<dt>Operational analytics</dt><dd>Fresh, fine-grained data used to act now.</dd>
+<dt>Embedded analytics</dt><dd>Analytics delivered to end customers inside an application.</dd>
+<dt>Feature</dt><dd>An input variable for a machine learning model.</dd>
+<dt>Feature store</dt><dd>A system that manages features and serves them consistently to training and production.</dd>
+<dt>Data observability</dt><dd>Continuous monitoring of data's freshness, volume, schema and quality.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The marketing dashboard shows 48,000 active customers. The finance dashboard shows 41,500. Both are "right": marketing counts anyone who logged in within 90 days; finance counts anyone with a paid order in 30 days. The meeting is spent arguing about numbers, and both teams start exporting to spreadsheets. The fix is not a better dashboard. Agree one definition with the business (or two clearly named metrics), encode it once in the semantic layer, and have both dashboards read it. The pipeline was correct all along; the failure was at serving.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building dashboards nobody asked for and measuring success by the number shipped.</li>
+<li>Promising self-service to users who lack documented, trustworthy tables.</li>
+<li>Letting each BI tool hold its own copy of metric logic.</li>
+<li>Serving customer-facing analytics from a warehouse tuned for a few heavy internal queries.</li>
+<li>Reaching for ML when a rule or a simple query would answer the question.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (serving as the goal), Ch. 3 (data mesh), Ch. 8 (models and metrics). Leads to: access control and privacy (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the three kinds of analytics and who each serves.</summary><p>Business analytics for internal decision makers using history. Operational analytics for people or systems acting on fresh data. Embedded analytics for a product's own customers.</p></details>
+<details class="q keep"><summary>What problem does a semantic layer solve?</summary><p>The same metric being defined differently in different tools. It holds one definition that every consumer uses.</p></details>
+<details class="q keep"><summary>What is reverse ETL, and what risk does it bring?</summary><p>Loading processed data back into operational systems. It can create feedback loops, where served data changes the behaviour that generates the next round of data.</p></details>
+<details class="q keep"><summary>What makes embedded analytics harder than internal dashboards?</summary><p>Many concurrent users, low latency expectations, and strict isolation so one customer never sees another's data.</p></details>
+<p class="take">Takeaway: serve data people trust, for a named use, with each metric defined once.</p>
+<p class="dated"><b>Since 2022:</b> a fourth consumer has appeared: language models and AI agents, which query data through semantic layers and retrieval pipelines. That revived interest in the semantic layer. Reverse ETL is now often sold under "data activation".</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Security and Privacy</span><span class="ed">undercurrent: security</span></summary>
+<div class="cb">
+<p class="why">Data engineers hold the keys to a company's most sensitive data, so security has to be a daily habit and not a compliance exercise.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>People are the weakest link.</b> Most breaches start with a person: a phished password, a credential pasted into code, a public bucket. Assume any request for access or credentials may be hostile, and think through what could go wrong before you build.</li>
+<li><b>Habit beats theatre.</b> Security theatre is paperwork and checklists that satisfy an audit without reducing risk. Real security is simple practice that everyone follows every day, backed by active looking for weaknesses.</li>
+<li><b>Grant the least privilege needed.</b> Each person and each service gets only the access required for the task, for only as long as needed. Avoid admin and shared accounts. A leaked credential can then do limited damage.</li>
+<li><b>Cloud security is a shared responsibility.</b> The provider secures the infrastructure. You are responsible for what you configure on it: who has access, what is public, what is encrypted. Most cloud incidents are customer misconfiguration.</li>
+<li><b>Encrypt, but do not stop there.</b> Encrypt data at rest (stored) and in transit (moving over a network). Encryption does nothing against someone using valid stolen credentials, so access control still matters most.</li>
+<li><b>Log, monitor and alert.</b> Record who accessed what. Alert on unusual access, on resource use and on billing spikes. A sudden rise in spend is often the first visible sign of a compromised account.</li>
+<li><b>Back up, and test the restore.</b> Backups protect against mistakes and ransomware as well as hardware loss. A backup you have never restored is a hope, not a backup.</li>
+<li><b>Privacy is a legal duty and a design input.</b> Laws such as GDPR and CCPA give people rights over their personal data, including deletion. Collect less, mask or tokenise what you keep, and know where every piece of personal data lives.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Least privilege</dt><dd>Giving only the minimum access needed, for the minimum time.</dd>
+<dt>Shared responsibility model</dt><dd>The provider secures the cloud itself; the customer secures what they put in it.</dd>
+<dt>IAM</dt><dd>Identity and access management: users, roles and permissions.</dd>
+<dt>Encryption at rest / in transit</dt><dd>Protecting stored data / protecting data moving across a network.</dd>
+<dt>PII</dt><dd>Personally identifiable information.</dd>
+<dt>Zero trust</dt><dd>Verifying every request, with no automatic trust for being "inside" the network.</dd>
+<dt>Security theatre</dt><dd>Measures that look reassuring and reduce little risk.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A nightly pipeline runs under a service account with full admin rights, and its long-lived key sits in a Git repository. A contractor's laptop is stolen. The thief now has the key and can read every dataset, delete tables and start costly compute. Rebuild it with least privilege: the pipeline's role can read one source bucket and write one target dataset, nothing else. Use short-lived credentials issued at run time instead of a stored key. Add alerts for access from new locations and for spending jumps. The same theft now exposes one bucket for a few minutes.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Committing credentials to source control or pasting them in chat.</li>
+<li>Giving everyone admin access "to avoid blocking people".</li>
+<li>Leaving storage buckets or databases open to the whole internet.</li>
+<li>Assuming the cloud provider handles security for you.</li>
+<li>Copying production personal data into development environments.</li>
+<li>Never testing whether backups can be restored.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (security as the first undercurrent), and the undercurrent sections of Ch. 5 to 9.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the principle of least privilege?</summary><p>Every user and service gets only the access needed for its task, and only for as long as needed.</p></details>
+<details class="q keep"><summary>Under shared responsibility, what is the customer responsible for?</summary><p>Everything they configure: identities and permissions, network exposure, encryption settings, and the data itself.</p></details>
+<details class="q keep"><summary>Why is encryption alone insufficient?</summary><p>It protects against someone reading raw storage or network traffic. It does not stop someone who logs in with valid stolen credentials.</p></details>
+<details class="q keep"><summary>Why monitor billing as a security signal?</summary><p>Attackers who gain access often start expensive resources, so an unexpected cost spike can reveal a compromise early.</p></details>
+<p class="take">Takeaway: security is everyday behaviour. Minimal access, encryption, monitoring and tested backups cover most of the risk.</p>
+<p class="dated"><b>Since 2022:</b> AI use adds new leaks: sensitive data pasted into prompts or sent to model providers, and instructions hidden in data that an AI agent then follows. Privacy and AI regulation has also widened, notably the EU AI Act and more regional privacy laws. Check which apply to you.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">The Future of Data Engineering</span><span class="ed">outlook, written 2022</span></summary>
+<div class="cb">
+<p class="why">The authors' predictions for where the field goes next. Read it as a 2022 forecast and compare it with what you see now.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The lifecycle stays.</b> Tools will keep changing, but data will still need to be generated, stored, ingested, transformed and served. This is the book's reason for teaching stages instead of products.</li>
+<li><b>Tools get simpler, so the work moves up.</b> Managed services and better open source remove low-level operations. Engineers spend less time keeping infrastructure alive and more on design, data management and business value.</li>
+<li><b>Data tools will work together like parts of an operating system.</b> The authors expect cloud data services to interoperate through standard file formats, shared metadata catalogs and common interfaces, much as programs on one computer share files and services.</li>
+<li><b>Data engineering becomes more "enterprisey".</b> Governance, quality and data management, once seen as big-company overhead, become normal for smaller teams because the tooling makes them affordable.</li>
+<li><b>Job titles blur.</b> The lines between software engineer, data engineer, data scientist and ML engineer soften. Engineers who span data and machine learning become more common.</li>
+<li><b>From the modern data stack to the live data stack.</b> The authors predict that batch-centred analytics will give way to streaming pipelines and real-time analytical databases, with data and machine learning built directly into applications that react as events happen.</li>
+<li><b>Spreadsheets are not going away.</b> A huge share of real analysis happens in spreadsheets outside any pipeline. The authors expect tools that combine spreadsheet ease with the power of cloud analytical engines.</li>
+</ul>
+<p class="note">I am less sure of the fine detail in this chapter than in the others. The list above follows the section titles in the table of contents; check the book before relying on any specific claim.</p>
+<h3>Key terms</h3>
+<dl>
+<dt>Modern data stack</dt><dd>A set of modular, cloud-hosted, mostly batch tools around a cloud warehouse.</dd>
+<dt>Live data stack</dt><dd>The authors' name for a stack built on streaming and real-time analytics, tied into applications.</dd>
+<dt>Real-time analytical database</dt><dd>A database that answers analytical queries on data seconds after it arrives.</dd>
+<dt>Interoperability</dt><dd>Tools exchanging data through shared standards instead of custom connectors.</dd>
+<dt>Dark matter data</dt><dd>The authors' term for the large body of analysis done in spreadsheets, unseen by data platforms.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Test the "live data stack" idea on a real case. A delivery company has a nightly dashboard of late deliveries. Would streaming help? Ask what action follows. Managers review yesterday's lateness in a morning meeting: nightly batch is enough, and streaming adds cost for nothing. Dispatchers could reroute a driver if they knew within two minutes that a delivery was slipping: now freshness changes the outcome, and a streaming pipeline feeding the dispatch app is justified. The prediction holds where data drives an immediate action inside an application, and not as a blanket replacement for batch.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading the predictions as settled fact instead of a dated forecast.</li>
+<li>Concluding that simpler tools mean data engineers are no longer needed. The work shifts; it does not vanish.</li>
+<li>Moving everything to streaming because real time is "the future".</li>
+<li>Ignoring the spreadsheets where your business users actually work.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the lifecycle), Ch. 3 (modern data stack), Ch. 8 (streaming), Ch. 9 (data in applications).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What do the authors say will not change?</summary><p>The data engineering lifecycle: generation, storage, ingestion, transformation and serving, with its undercurrents.</p></details>
+<details class="q keep"><summary>What happens to the data engineer's work as tools get easier?</summary><p>It moves up from running infrastructure to architecture, data management, governance and delivering business value.</p></details>
+<details class="q keep"><summary>What is the "live data stack"?</summary><p>The authors' predicted successor to the batch-centred modern data stack: streaming pipelines and real-time analytical databases, integrated with applications and ML.</p></details>
+<details class="q keep"><summary>What is the test for whether a use case needs real-time data?</summary><p>Whether someone or something will take a different action because the data is fresher.</p></details>
+<p class="take">Takeaway: tools and titles will change, the lifecycle will not. Invest in the fundamentals and judge each new trend by the action it enables.</p>
+<p class="dated"><b>Since 2022:</b> the scorecard is mixed. Simpler tools and interoperability largely came true, through open table formats and shared catalogs. Streaming grew, but batch remains the default for most analytics. The biggest shift, generative AI, is absent: the book appeared a few months before ChatGPT.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Small team, standard sources</td><td>Managed connectors and services</td><td>Subscription cost; less control</td></tr>
+    <tr><td>Capability that sets you apart</td><td>Build it yourself</td><td>Engineers to maintain it for years</td></tr>
+    <tr><td>Reports reviewed daily</td><td>Batch ingestion</td><td>Data is hours old</td></tr>
+    <tr><td>Action needed within minutes</td><td>Streaming ingestion</td><td>Complexity; late and duplicate events</td></tr>
+    <tr><td>Full history of source changes</td><td>Log-based CDC</td><td>Setup, log access, constant consumption</td></tr>
+    <tr><td>Simple change detection on a small table</td><td>Timestamp-based differential load</td><td>Misses deletes and in-between updates</td></tr>
+    <tr><td>Keep raw data, transform later</td><td>ELT into warehouse or lake</td><td>Risk of an ungoverned raw pile</td></tr>
+    <tr><td>Cheap storage for any file type</td><td>Object storage (data lake)</td><td>No in-place edits; needs a catalog</td></tr>
+    <tr><td>Managed SQL analytics on structured data</td><td>Cloud data warehouse</td><td>Cost at scale; vendor lock-in</td></tr>
+    <tr><td>Warehouse features on open files</td><td>Lakehouse table format</td><td>More parts to operate</td></tr>
+    <tr><td>Large scans over few columns</td><td>Columnar files (Parquet)</td><td>Slow single-row writes</td></tr>
+    <tr><td>Shared, understandable business model</td><td>Kimball star schema</td><td>Modeling effort up front</td></tr>
+    <tr><td>Auditable history from many sources</td><td>Data Vault</td><td>Many tables; hard to query directly</td></tr>
+    <tr><td>Fast queries, few joins</td><td>Wide denormalized table</td><td>Duplicated logic; weak consistency of meaning</td></tr>
+    <tr><td>One metric, many tools</td><td>Semantic layer</td><td>Another component to own</td></tr>
+    <tr><td>Insights inside operational tools</td><td>Reverse ETL</td><td>Feedback loops; another sync to monitor</td></tr>
+    <tr><td>Spiky or occasional workload</td><td>Serverless</td><td>Expensive at steady high load</td></tr>
+  </table></div>
+  <h3>The lifecycle at a glance</h3>
+  <div class="tbl"><table>
+    <tr><th>Stage</th><th>Question to ask first</th><th>Typical failure</th></tr>
+    <tr><td>Generation</td><td>How is this data created, and who owns the source?</td><td>Schema changes without warning</td></tr>
+    <tr><td>Storage</td><td>How often will this be read, and for how long must it be kept?</td><td>Everything kept hot, forever</td></tr>
+    <tr><td>Ingestion</td><td>How fresh does downstream need it?</td><td>Streaming built for a daily report</td></tr>
+    <tr><td>Transformation</td><td>What does one row mean, and where does the business logic live?</td><td>Each team with its own definitions</td></tr>
+    <tr><td>Serving</td><td>Who uses this, and for what action?</td><td>Data nobody trusts or uses</td></tr>
+  </table></div>
+  <h3>The six undercurrents</h3>
+  <div class="tbl"><table>
+    <tr><th>Undercurrent</th><th>What it asks of you</th></tr>
+    <tr><td>Security</td><td>Least privilege, encryption, monitoring, backups</td></tr>
+    <tr><td>Data management</td><td>Governance, metadata, quality, lineage, retention, privacy</td></tr>
+    <tr><td>DataOps</td><td>Automation, observability, incident response</td></tr>
+    <tr><td>Data architecture</td><td>Trade-offs weighed; loosely coupled, reversible design</td></tr>
+    <tr><td>Orchestration</td><td>Jobs run in dependency order with retries and alerts</td></tr>
+    <tr><td>Software engineering</td><td>Tested, versioned, reviewed code for pipelines and infrastructure</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Start from the use case and work backwards to the source.</li>
+    <li>Choose architecture first, tools second.</li>
+    <li>Prefer decisions you can reverse.</li>
+    <li>Buy or use managed services unless building gives you an advantage.</li>
+    <li>Count people's time in every cost comparison.</li>
+    <li>Batch by default. Stream only when fresher data changes an action.</li>
+    <li>Keep event time and ingestion time on every record.</li>
+    <li>Assume messages arrive late, twice and out of order. Make processing idempotent.</li>
+    <li>State the grain of every table.</li>
+    <li>Define each metric once.</li>
+    <li>Do not update columnar tables one row at a time.</li>
+    <li>Give every dataset an owner, a storage tier and a deletion date.</li>
+    <li>Never put credentials in code. Give each pipeline the least access it needs.</li>
+    <li>Distrust benchmarks you did not run yourself.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one dataset your team serves. Trace it through all five stages on one page: source system and its owner, ingestion method and frequency, where it is stored, what transforms it, who uses it. Mark any stage where you could not name an owner.</li>
+    <li>For one pipeline, find out how changes are detected at the source. If it relies on a timestamp column, test what happens to a deleted row and to a row updated twice between runs.</li>
+    <li>Take one important metric and find every place it is computed (dashboards, SQL models, spreadsheets). Count the definitions. Propose a single one and where it should live.</li>
+    <li>List the permissions of one pipeline's service account. Remove everything the job does not need, and check where its credential is stored and how long it lives.</li>
+    <li>For one tool your team runs, estimate its total cost for a year including the hours spent operating it. Then write down what it would take to replace it. If the answer is "a rewrite", note which interface or format would make it a two-way door.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the first edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='fode-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
