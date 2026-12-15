@@ -1,0 +1,13 @@
+# Deploys the notes sync Worker. Steps are in the README ("Syncing progress across devices").
+name = "notes-sync"
+main = "worker.js"
+compatibility_date = "2025-07-01"
+
+# Optional: serve it from your own domain instead of *.workers.dev.
+# The domain must be a zone in the same Cloudflare account.
+# routes = [{ pattern = "notes-sync.example.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "notes-sync"
+database_id = "3b4c67d5-aa18-4451-a746-c6f85f155b50"

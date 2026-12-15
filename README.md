@@ -74,6 +74,57 @@ The published site is a PWA. Open it once while online and every note is stored 
 
 New notes show up the next time you open the app while online. Each published note gets a small "← Notes" link back to the index; the files in this repo are not modified.
 
+## Syncing progress across devices (optional)
+
+Notes that track progress ("mark reviewed", "done" checkboxes) save it in the browser, so by default each device has its own. Sync is off until you set it up, and anyone using a copy of this site can point it at their own Cloudflare account. Everything fits in Cloudflare's free tier.
+
+How it works: a small Cloudflare Worker (`tools/sync-worker/`) stores progress in a D1 database. The site talks to the Worker, not to D1 directly, because browsers cannot call the Cloudflare API and an account API token should never sit in a browser. On each device you enter two things: the Worker's address and a token you choose.
+
+### 1. Deploy the Worker (once)
+
+Pick a long random token first, for example with `openssl rand -hex 32` or a password manager.
+
+**With the command line** (needs Node.js 22 or newer):
+
+```
+cd tools/sync-worker
+npx wrangler login
+npx wrangler d1 create notes-sync      # prints a database_id
+```
+
+Paste that `database_id` into `tools/sync-worker/wrangler.toml` (it is an identifier, not a secret), then:
+
+```
+npx wrangler deploy                    # prints the Worker address
+npx wrangler secret put SYNC_TOKEN     # paste your token when asked
+```
+
+To use your own domain instead of `*.workers.dev`, uncomment the `routes` line in `wrangler.toml` before deploying.
+
+**Or in the Cloudflare dashboard**, with nothing installed:
+
+1. Storage & Databases > D1 > create a database named `notes-sync`.
+2. Workers & Pages > create a Worker, and replace its code with the contents of `tools/sync-worker/worker.js`.
+3. In the Worker's Settings > Bindings, add a D1 binding named `DB` pointing at that database.
+4. In Settings > Variables and Secrets, add a secret named `SYNC_TOKEN` with your token.
+5. Optionally add a custom domain under Settings > Domains & Routes.
+
+Opening the Worker address in a browser should show "Notes sync is running." The database table is created automatically on first use.
+
+### 2. Turn it on, on each device
+
+On the notes index page, press **Sync: off**, enter the Worker address and the token, and press **Save and sync**. For the next device, either type the same two values, or press **Copy setup link** and open that link there (it contains the token, so treat it like a password). On an iPhone or iPad, the home-screen app keeps its own storage, separate from Safari, so enter the values inside the app itself.
+
+### What to expect
+
+- Progress merges per chapter or checkbox and the most recent change wins, so two devices never wipe each other out. Changes made offline are sent the next time the device is online.
+- A device syncs when a page opens, shortly after you change something, and when you come back to the tab. If another device changed the note you are looking at, the page reloads once to show it.
+- Progress that existed before sync was turned on is uploaded the first time each note is opened on that device.
+- Only the progress keys are synced, never the notes themselves. Anyone who has the token can read and change that progress, nothing else.
+- **Turn off** disconnects a device and leaves its progress in place.
+
+New notes need nothing special: anything a note saves with `localStorage` is picked up automatically.
+
 ## One-time setup
 
 In the GitHub repo: Settings > Pages > Source: **GitHub Actions**.

@@ -10,6 +10,7 @@ What it writes to _site/:
     manifest.webmanifest    makes the site installable as an app
     icons/                  generated app icons
     sw.js                   service worker that stores every file for offline reading
+    sync.js                 optional sync of reading progress (see tools/sync.js)
 
 The notes in the repo are never modified; only the copies in _site/ are.
 
@@ -116,6 +117,7 @@ PAGE = """<!DOCTYPE html>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Notes">
+<script src="sync.js"></script>
 <style>
   :root { color-scheme: light dark; --bg:#fafaf8; --fg:#1c1c1a; --muted:#6b6b66; --line:#e4e4de; --card:#fff; --accent:#2f5d50; }
   @media (prefers-color-scheme: dark) {
@@ -125,7 +127,8 @@ PAGE = """<!DOCTYPE html>
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
-  .count { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 24px; }
+  .count { color: var(--muted); margin: 0; font-size: 14px; }
   input { width:100%; padding:12px 14px; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; }
   input:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 28px; }
@@ -142,13 +145,24 @@ PAGE = """<!DOCTYPE html>
   .install { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:0 0 20px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:15px; }
   .install[hidden] { display:none; }
   .install-actions { display:flex; gap:8px; }
-  #install-go { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600; }
+  #install-go, #sync-save { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600; }
+  dialog { width:min(460px, calc(100vw - 32px)); padding:22px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:14px; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog h2 { font-size:19px; margin:0 0 8px; }
+  dialog p { margin:0 0 14px; }
+  dialog label { display:block; font-size:14px; font-weight:600; margin:0 0 6px; }
+  dialog input { margin:0 0 14px; background:var(--bg); }
+  #sync-status { min-height:21px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Notes</h1>
-  <p class="count" id="count"></p>
+  <div class="top">
+    <p class="count" id="count"></p>
+    <button id="sync-open" type="button" hidden>Sync: off</button>
+  </div>
   <div class="install" id="install" hidden>
     <span id="install-text">Install Notes as an app to read offline.</span>
     <span class="install-actions">
@@ -160,6 +174,23 @@ PAGE = """<!DOCTYPE html>
   <div class="chips" id="chips"></div>
   <ul id="list"></ul>
 </main>
+<dialog id="sync" aria-labelledby="sync-title">
+  <h2 id="sync-title">Sync progress across devices</h2>
+  <p class="d">Optional. The progress you mark inside a note is kept in this browser only. To share it between your devices, set up the small Cloudflare Worker described in the README of this site's repository, then enter its address and token here, once on each device.</p>
+  <form id="sync-form">
+    <label for="sync-url">Worker address</label>
+    <input id="sync-url" type="url" placeholder="https://notes-sync.example.com" required autocomplete="off" spellcheck="false">
+    <label for="sync-token">Sync token</label>
+    <input id="sync-token" type="password" required autocomplete="off">
+    <p class="d" id="sync-status" role="status"></p>
+    <div class="row">
+      <button id="sync-save" type="submit">Save and sync</button>
+      <button id="sync-link" type="button" hidden>Copy setup link</button>
+      <button id="sync-off" type="button" hidden>Turn off</button>
+      <button id="sync-close" type="button">Close</button>
+    </div>
+  </form>
+</dialog>
 <script>
 const NOTES = __NOTES__;
 const q = document.getElementById("q"), list = document.getElementById("list"),
@@ -236,6 +267,60 @@ document.getElementById("install-no").onclick = () => {
 };
 addEventListener("appinstalled", () => { box.hidden = true; });
 
+// Sync panel. The syncing itself is in sync.js, which every note loads too.
+const sync = window.NotesSync;
+if (sync) {
+  const $ = id => document.getElementById(id);
+  const openBtn = $("sync-open"), dlg = $("sync"), url = $("sync-url"), token = $("sync-token"), state = $("sync-status");
+  const ago = at => {
+    const min = Math.round((Date.now() - at) / 60000);
+    return min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 1440 ? Math.round(min / 60) + " h ago" : "on " + new Date(at).toLocaleDateString();
+  };
+  const paint = () => {
+    const c = sync.config(), s = sync.status();
+    openBtn.textContent = !c ? "Sync: off" : s && !s.ok ? "Sync: problem" : "Sync: on";
+    $("sync-link").hidden = $("sync-off").hidden = !c;
+    state.textContent = !c ? "" : !s ? "Not synced yet." : s.ok ? "Synced " + ago(s.at) + "." : s.error;
+  };
+  const connect = async (u, t) => {
+    state.textContent = "Syncing...";
+    const s = await sync.connect(u, t);
+    paint();
+    if (s && !s.ok) state.textContent = s.error;
+  };
+  openBtn.hidden = false;
+  openBtn.onclick = () => {
+    const c = sync.config();
+    url.value = c ? c.url : "";
+    token.value = c ? c.token : "";
+    paint();
+    dlg.showModal();
+  };
+  $("sync-form").onsubmit = e => { e.preventDefault(); connect(url.value.trim(), token.value.trim()); };
+  $("sync-off").onclick = () => { sync.disconnect(); paint(); state.textContent = "Sync is off. Your progress stays on this device."; };
+  $("sync-link").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(sync.link());
+      state.textContent = "Setup link copied. Open it on your other device. It contains the token, so share it like a password.";
+    } catch (e) {
+      state.textContent = "Could not copy. Enter the address and token on the other device instead.";
+    }
+  };
+  $("sync-close").onclick = () => dlg.close();
+  addEventListener("notes-sync", paint);
+  paint();
+
+  // Opened from a setup link (index.html#sync=...): ask, then connect this device.
+  const setup = location.hash.match(/^#sync=(.+)$/);
+  if (setup) {
+    history.replaceState(null, "", location.pathname + location.search);
+    try {
+      const [u, t] = JSON.parse(decodeURIComponent(setup[1]));
+      if (confirm("Turn on sync for this device, using " + new URL(u).host + "?")) connect(u, t);
+    } catch (e) {}
+  }
+}
+
 if ("serviceWorker" in navigator) {
   // When a newer version of the site takes over, reload once to show it.
   const hadWorker = !!navigator.serviceWorker.controller;
@@ -248,8 +333,13 @@ if ("serviceWorker" in navigator) {
 """
 
 
-# Added to the copy of every note in _site/: a link back to the index, and the
-# service worker registration (so a note opened directly also works offline later).
+# Added to the copy of every note in _site/. NOTE_HEAD goes first in <head>, so it
+# runs before the note's own scripts read their saved progress. NOTE_EXTRA goes at
+# the end: a link back to the index, and the service worker registration (so a note
+# opened directly also works offline later).
+NOTE_HEAD = '<script src="__ROOT__sync.js"></script>'
+HEAD_RE = re.compile(rb"<head(\s[^>]*)?>", re.I)
+
 NOTE_EXTRA = """
 <a id="notes-home" href="__ROOT__index.html" aria-label="Back to all notes">&larr; Notes</a>
 <style>
@@ -336,8 +426,17 @@ self.addEventListener("fetch", event => {
 
 
 def inject(page, prefix):
-    """Insert NOTE_EXTRA just before </body> (or at the end if there is none)."""
+    """Insert NOTE_HEAD right after <head> and NOTE_EXTRA just before </body>.
+
+    A page with no <head> gets both at the end; one with no </body> gets them appended.
+    """
+    head = NOTE_HEAD.replace("__ROOT__", prefix).encode("utf-8")
     extra = NOTE_EXTRA.replace("__ROOT__", prefix).encode("utf-8")
+    match = HEAD_RE.search(page)
+    if match:
+        page = page[:match.end()] + head + page[match.end():]
+    else:
+        extra = head + extra
     at = page.lower().rfind(b"</body")
     return page + extra if at < 0 else page[:at] + extra + page[at:]
 
@@ -406,6 +505,7 @@ def main():
     data = json.dumps(notes, ensure_ascii=False, indent=1).replace("<", "\\u003c")
     (OUT / "index.html").write_text(PAGE.replace("__NOTES__", data), encoding="utf-8", newline="\n")
     (OUT / "manifest.webmanifest").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8", newline="\n")
+    shutil.copy2(ROOT / "tools" / "sync.js", OUT / "sync.js")
     (OUT / "icons").mkdir()
     for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
         (OUT / "icons" / name).write_bytes(png(size))
