@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<script src="sync.js"></script>
+<style>
+  :root { color-scheme: light dark; --bg:#fafaf8; --fg:#1c1c1a; --muted:#6b6b66; --line:#e4e4de; --card:#fff; --accent:#2f5d50; --due:#a4530a; --hit:rgba(255,214,10,.45); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --fg:#ecece8; --muted:#9a9a93; --line:#2c2c29; --card:#1e1e1c; --accent:#8fc7b3; --due:#e6a45c; --hit:rgba(255,214,10,.3); }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:0 0 24px; }
+  .count { color: var(--muted); margin: 0; font-size: 14px; }
+  .top-actions { display:flex; gap:8px; }
+  input, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  input { width:100%; padding:12px 14px; }
+  select { font-size:14px; padding:5px 8px; color:var(--muted); border-radius:999px; }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .filters { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:14px 0 28px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  button, .pill { font:inherit; font-size:14px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; text-decoration:none; white-space:nowrap; }
+  button[aria-pressed="true"], .primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .primary { font-weight:600; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { border-top:1px solid var(--line); }
+  .row { display:block; padding:14px 2px; color:inherit; text-decoration:none; }
+  .row:hover .t { color: var(--accent); }
+  .t { font-weight:600; }
+  .d { color:var(--muted); font-size:14px; margin-top:2px; }
+  .m { color:var(--muted); font-size:13px; margin-top:4px; }
+  .due { color:var(--due); }
+  .bar { height:3px; margin-top:8px; background:var(--line); border-radius:2px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:2px; }
+  .hits { margin:-4px 0 12px; padding-left:12px; border-left:2px solid var(--line); }
+  .hit { display:block; padding:6px 2px; color:inherit; text-decoration:none; font-size:14px; }
+  .hit b { font-weight:600; }
+  .hit span { display:block; color:var(--muted); font-size:13px; }
+  .hit:hover b { color:var(--accent); }
+  .hit mark { background:var(--hit); color:inherit; border-radius:2px; }
+  .more { margin:4px 0 0; font-size:13px; padding:3px 10px; }
+  .empty { color:var(--muted); padding:24px 0; }
+  .box { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:0 0 20px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:15px; }
+  .box-actions { display:flex; gap:8px; }
+  .continue { display:block; margin:0 0 20px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; color:inherit; text-decoration:none; }
+  .continue:hover .t { color:var(--accent); }
+  .eyebrow { color:var(--accent); font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  dialog { width:min(460px, calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:auto; padding:22px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:14px; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog h2 { font-size:19px; margin:0 0 8px; }
+  dialog h3 { font-size:16px; margin:0 0 6px; }
+  dialog p { margin:0 0 14px; }
+  dialog label { display:block; font-size:14px; font-weight:600; margin:0 0 6px; }
+  dialog input { margin:0 0 14px; background:var(--bg); }
+  dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
+  .status { min-height:21px; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; }
+  #sync-qr { margin:16px 0 0; text-align:center; }
+  #sync-qr svg { width:min(260px, 100%); height:auto; background:#fff; border-radius:8px; }
+  #sync-qr p { margin:8px 0 0; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Notes</h1>
+  <div class="top">
+    <p class="count" id="count"></p>
+    <div class="top-actions">
+      <a class="pill" id="hl-link" href="highlights.html">Highlights</a>
+      <button id="sync-open" type="button" hidden>Sync: off</button>
+    </div>
+  </div>
+  <div class="box" id="update" hidden>
+    <span>A newer version of Notes has been downloaded.</span>
+    <span class="box-actions"><button class="primary" id="update-go" type="button">Refresh</button></span>
+  </div>
+  <div class="box" id="install" hidden>
+    <span id="install-text">Install Notes as an app to read offline.</span>
+    <span class="box-actions">
+      <button class="primary" id="install-go" type="button">Install</button>
+      <button id="install-no" type="button">Not now</button>
+    </span>
+  </div>
+  <a class="continue" id="continue" hidden></a>
+  <input id="q" type="search" placeholder="Search everything in your notes" aria-label="Search notes" autofocus>
+  <div class="filters">
+    <div class="chips" id="chips"></div>
+    <select id="sort" aria-label="Sort notes">
+      <option value="new">Newest first</option>
+      <option value="opened">Recently opened</option>
+      <option value="review">Longest since progress</option>
+      <option value="title">Title A to Z</option>
+    </select>
+  </div>
+  <ul id="list"></ul>
+</main>
+<dialog id="sync" aria-labelledby="sync-title">
+  <h2 id="sync-title">Sync and backup</h2>
+  <p class="d">Optional. Your progress, reading position, highlights and comments are kept in this browser only. To share them between your devices, set up the small Cloudflare Worker described in the README of this site's repository, then enter its address and token here, once on each device.</p>
+  <form id="sync-form">
+    <label for="sync-url">Worker address</label>
+    <input id="sync-url" type="url" placeholder="https://notes-sync.example.com" required autocomplete="off" spellcheck="false">
+    <label for="sync-token">Sync token</label>
+    <input id="sync-token" type="password" required autocomplete="off">
+    <p class="d status" id="sync-status" role="status"></p>
+    <div class="btns">
+      <button class="primary" id="sync-save" type="submit">Save and sync</button>
+      <button id="sync-link" type="button" hidden>Copy setup link</button>
+      <button id="sync-qr-open" type="button" hidden aria-expanded="false">Show QR code</button>
+      <button id="sync-off" type="button" hidden>Turn off</button>
+    </div>
+  </form>
+  <div id="sync-qr" hidden>
+    <div id="sync-qr-code"></div>
+    <p class="d">Point your other device's camera at this code and open the link. It contains the token, so keep it away from other people's eyes and from screenshots you share.</p>
+  </div>
+  <hr>
+  <h3>Backup</h3>
+  <p class="d">Save your progress, highlights and comments to a file, or bring them back from one. Restoring only adds what is missing. Nothing on this device is removed or overwritten.</p>
+  <div class="btns">
+    <button id="backup-save" type="button">Download backup</button>
+    <button id="backup-open" type="button">Restore from a file</button>
+    <input id="backup-file" type="file" accept="application/json,.json" hidden>
+  </div>
+  <p class="d status" id="backup-status" role="status"></p>
+  <div class="btns"><button id="sync-close" type="button">Close</button></div>
+</dialog>
+<script>
+const NOTES = __NOTES__;
+const DAY = 86400000;
+const $ = id => document.getElementById(id);
+const q = $("q"), list = $("list"), chips = $("chips"), count = $("count"), sortBy = $("sort");
+const sync = window.NotesSync;
+const cats = ["all", ...[...new Set(NOTES.map(n => n.category))].sort((a, b) => a.localeCompare(b))];
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function stored(key) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === "object" ? v : null; } catch (e) { return null; }
+}
+function day(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+function ago(at) {
+  const min = Math.round((Date.now() - at) / 60000), days = Math.floor(min / 1440);
+  if (min < 1) return "just now";
+  if (min < 60) return min + " min ago";
+  if (min < 1440) return Math.round(min / 60) + " h ago";
+  if (days === 1) return "yesterday";
+  if (days < 14) return days + " days ago";
+  if (days < 60) return Math.round(days / 7) + " weeks ago";
+  if (days < 365) return Math.round(days / 30) + " months ago";
+  return "on " + new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+// ---------- what this device knows about each note ----------
+
+// Reading history (track.js keeps it, one entry per note) and highlights (annotate.js, one key per note).
+let lib = {};
+const highlights = {};
+function readState() {
+  lib = stored("notes-lib") || {};
+  let total = 0;
+  NOTES.forEach(n => {
+    highlights[n.url] = Object.keys(stored("notes-hl:" + n.url) || {}).length;
+    total += highlights[n.url];
+  });
+  $("hl-link").textContent = total ? "Highlights · " + total : "Highlights";
+}
+function past(n) { const e = lib[n.url]; return e && typeof e === "object" ? e : {}; }
+function progressText(n) {
+  const e = past(n), word = n.progress || "done";
+  if (e.n) return e.d + " of " + e.n + " " + word;
+  return e.d ? e.d + " " + word : "";
+}
+// Progress exists but has not moved for a month: worth another look.
+function overdue(n) {
+  const e = past(n);
+  return e.d && e.r && Date.now() - e.r > 30 * DAY ? "last progress " + ago(e.r) : "";
+}
+
+// ---------- filters, kept in the address (and for this tab) so they survive a visit to a note ----------
+
+let kept = "";
+try { kept = sessionStorage.getItem("notes-filters") || ""; } catch (e) {}
+const start = new URLSearchParams(location.search.length > 1 ? location.search : kept);
+let active = cats.includes(start.get("cat")) ? start.get("cat") : "all";
+q.value = start.get("q") || "";
+if ([...sortBy.options].some(o => o.value === start.get("sort"))) sortBy.value = start.get("sort");
+function remember() {
+  const p = new URLSearchParams();
+  if (q.value.trim()) p.set("q", q.value.trim());
+  if (active !== "all") p.set("cat", active);
+  if (sortBy.value !== "new") p.set("sort", sortBy.value);
+  const s = p.toString();
+  try { sessionStorage.setItem("notes-filters", s); } catch (e) {}
+  try { window.history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {}
+}
+
+// ---------- search inside the notes ----------
+
+// search.json holds the text of every note, cut into sections. It is fetched on the
+// first search, and the service worker keeps it for offline use like everything else.
+let sections = null, fetching = false;
+const expanded = new Set();   // notes whose full list of matching sections is shown
+function loadSections() {
+  if (sections || fetching) return;
+  fetching = true;
+  fetch("search.json").then(r => r.json()).then(data => {
+    sections = data.map(s => ({ n: s.n, a: s.a, h: s.h, t: s.t, low: (s.h + "\n" + s.t).toLowerCase() }));
+    render();
+  }).catch(() => { fetching = false; });
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+// A piece of the section around the first match, with the search words marked.
+function snippet(s, terms) {
+  const low = s.t.toLowerCase();
+  let at = -1;
+  terms.forEach(t => { const i = low.indexOf(t); if (i >= 0 && (at < 0 || i < at)) at = i; });
+  const from = at < 60 ? 0 : s.t.lastIndexOf(" ", at - 50) + 1;
+  let text = s.t.slice(from, from + 170);
+  if (from + 170 < s.t.length) text = text.slice(0, Math.max(text.lastIndexOf(" "), 60)) + " ...";
+  if (from) text = "... " + text;
+  const out = el("span"), re = new RegExp("(" + terms.map(escapeRe).join("|") + ")", "gi");
+  text.split(re).forEach((part, i) => out.append(i % 2 ? el("mark", "", part) : part));
+  return out;
+}
+
+// ---------- the list ----------
+
+const sorters = {
+  new: (a, b) => 0,   // NOTES is already newest first
+  opened: (a, b) => (past(b).o || 0) - (past(a).o || 0),
+  review: (a, b) => (past(a).r || 9e15) - (past(b).r || 9e15),
+  title: (a, b) => a.title.localeCompare(b.title),
+};
+
+function row(n) {
+  const a = el("a", "row"), e = past(n), late = overdue(n);
+  a.href = n.url;
+  a.append(el("div", "t", n.title));
+  if (n.description) a.append(el("div", "d", n.description));
+  const m = el("div", "m");
+  const parts = [n.category, "added " + day(n.date), ...n.tags.slice(0, 6).map(t => "#" + t)];
+  if (progressText(n)) parts.push(progressText(n));
+  if (highlights[n.url]) parts.push(highlights[n.url] + (highlights[n.url] === 1 ? " highlight" : " highlights"));
+  if (e.o && sortBy.value === "opened") parts.push("opened " + ago(e.o));
+  m.textContent = parts.join(" · ");
+  if (late) m.append(" · ", el("span", "due", late));
+  a.append(m);
+  if (e.n) {
+    const bar = el("div", "bar"), fill = el("i");
+    fill.style.width = Math.round(100 * e.d / e.n) + "%";
+    bar.append(fill);
+    a.append(bar);
+  }
+  return a;
+}
+
+function hitList(n, hits, terms) {
+  const box = el("div", "hits"), all = expanded.has(n.url);
+  (all ? hits : hits.slice(0, 3)).forEach(s => {
+    const a = el("a", "hit");
+    a.href = n.url + (s.a ? "?at=" + encodeURIComponent(s.a) : "");
+    a.append(el("b", "", s.h || "Start of the note"), snippet(s, terms));
+    box.append(a);
+  });
+  if (!all && hits.length > 3) {
+    const more = el("button", "more", "Show " + (hits.length - 3) + " more in this note");
+    more.type = "button";
+    more.onclick = () => { expanded.add(n.url); render(); };
+    box.append(more);
+  }
+  return box;
+}
+
+function showContinue(searching) {
+  const box = $("continue");
+  const last = NOTES.filter(n => past(n).o).sort(sorters.opened)[0];
+  box.hidden = !last || searching;
+  if (box.hidden) return;
+  const e = past(last);
+  box.href = last.url;
+  box.replaceChildren(el("div", "eyebrow", "Continue reading"), el("div", "t", last.title),
+    el("div", "m", [e.h ? "At: " + e.h : "", progressText(last), "opened " + ago(e.o)].filter(Boolean).join(" · ")));
+}
+
+function render() {
+  const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const deep = terms.join("").length >= 2;
+  if (deep) loadSections();
+  const found = new Map();   // note -> matching sections
+  if (deep && sections) {
+    sections.forEach(s => {
+      if (!terms.every(t => s.low.includes(t))) return;
+      const n = NOTES[s.n];
+      if (!found.has(n)) found.set(n, []);
+      found.get(n).push(s);
+    });
+  }
+  const shown = NOTES.filter(n => {
+    if (active !== "all" && n.category !== active) return false;
+    const hay = [n.title, n.description, n.category, ...n.tags].join(" ").toLowerCase();
+    return terms.every(t => hay.includes(t)) || found.has(n);
+  }).sort(sorters[sortBy.value] || sorters.new);
+  list.replaceChildren(...shown.map(n => {
+    const li = el("li");
+    li.append(row(n));
+    if (found.has(n)) li.append(hitList(n, found.get(n), terms));
+    return li;
+  }));
+  if (!shown.length) {
+    list.append(el("li", "empty", !NOTES.length ? "No notes yet. Add an HTML file to a category folder and push."
+      : deep && !sections ? "Searching inside the notes..." : "Nothing matches. Try fewer or different words."));
+  }
+  showContinue(terms.length > 0);
+  count.textContent = (shown.length === NOTES.length ? NOTES.length + (NOTES.length === 1 ? " note" : " notes")
+    : shown.length + " of " + NOTES.length + " notes") + (offline ? " · " + offline : "");
+}
+
+cats.forEach(c => {
+  const b = el("button", "", c);
+  b.type = "button";
+  b.setAttribute("aria-pressed", c === active);
+  b.onclick = () => {
+    active = c;
+    [...chips.children].forEach(x => x.setAttribute("aria-pressed", x.textContent === c));
+    remember();
+    render();
+  };
+  chips.append(b);
+});
+q.addEventListener("input", () => { expanded.clear(); remember(); render(); });
+sortBy.addEventListener("change", () => { remember(); render(); });
+// "/" jumps to the search box; Escape clears it.
+addEventListener("keydown", e => {
+  if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")) {
+    e.preventDefault(); q.focus(); q.select();
+  } else if (e.key === "Escape" && document.activeElement === q && q.value) {
+    q.value = ""; expanded.clear(); remember(); render();
+  }
+});
+
+let offline = "";   // what the count line says about the offline copy
+remember();
+readState();
+render();
+// Coming back from a note (also from the back/forward cache): show what changed there.
+addEventListener("pageshow", e => { if (e.persisted) { readState(); render(); } });
+addEventListener("storage", () => { readState(); render(); });
+
+// ---------- install box: shown only in a browser tab, never inside the installed app ----------
+
+const box = $("install"), go = $("install-go");
+const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let dismissed = false, installPrompt = null;
+try { dismissed = localStorage.getItem("install-dismissed") === "1"; } catch (e) {}
+if (!installed && !dismissed) {
+  // Chrome, Edge and Android fire this when the site can be installed.
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; go.hidden = false; box.hidden = false; });
+  // iPhone and iPad have no install prompt, so show the manual steps instead.
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) {
+    $("install-text").textContent = "To install Notes: tap Share, then Add to Home Screen.";
+    go.hidden = true;
+    box.hidden = false;
+  }
+}
+go.onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  box.hidden = true;
+};
+$("install-no").onclick = () => {
+  box.hidden = true;
+  try { localStorage.setItem("install-dismissed", "1"); } catch (e) {}
+};
+addEventListener("appinstalled", () => { box.hidden = true; });
+
+// ---------- sync and backup panel. The syncing itself is in sync.js, which every note loads too ----------
+
+if (sync) {
+  const openBtn = $("sync-open"), dlg = $("sync"), url = $("sync-url"), token = $("sync-token"), state = $("sync-status");
+  const qrBox = $("sync-qr"), qrBtn = $("sync-qr-open");
+  const hideQr = () => { qrBox.hidden = true; $("sync-qr-code").replaceChildren(); qrBtn.setAttribute("aria-expanded", "false"); qrBtn.textContent = "Show QR code"; };
+  const paint = () => {
+    const c = sync.config(), s = sync.status();
+    openBtn.textContent = !c ? "Sync: off" : s && !s.ok ? "Sync: problem" : "Sync: on";
+    $("sync-link").hidden = $("sync-off").hidden = qrBtn.hidden = !c;
+    if (!c) hideQr();
+    state.textContent = !c ? "" : !s ? "Not synced yet." : s.ok ? "Synced " + ago(s.at) + "." : s.error;
+  };
+  const connect = async (u, t) => {
+    state.textContent = "Syncing...";
+    hideQr();
+    const s = await sync.connect(u, t);
+    paint();
+    if (s && !s.ok) state.textContent = s.error;
+  };
+  openBtn.hidden = false;
+  openBtn.onclick = () => {
+    const c = sync.config();
+    url.value = c ? c.url : "";
+    token.value = c ? c.token : "";
+    $("backup-status").textContent = "";
+    paint();
+    dlg.showModal();
+  };
+  $("sync-form").onsubmit = e => { e.preventDefault(); connect(url.value.trim(), token.value.trim()); };
+  $("sync-off").onclick = () => { sync.disconnect(); paint(); state.textContent = "Sync is off. Your progress and highlights stay on this device."; };
+  $("sync-link").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(sync.link());
+      state.textContent = "Setup link copied. Open it on your other device. It contains the token, so share it like a password.";
+    } catch (e) {
+      state.textContent = "Could not copy. Enter the address and token on the other device instead.";
+    }
+  };
+  // The setup link as a QR code, for a phone to scan from this screen. qr.js is loaded only when asked for.
+  qrBtn.onclick = async () => {
+    if (!qrBox.hidden) { hideQr(); return; }
+    try {
+      if (!window.NotesQR) await new Promise((ok, fail) => {
+        const s = document.createElement("script");
+        s.src = "qr.js"; s.onload = ok; s.onerror = fail;
+        document.head.append(s);
+      });
+      const grid = window.NotesQR(sync.link()), size = grid.length, edge = 4;
+      const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+      let d = "";
+      grid.forEach((line, y) => line.forEach((dark, x) => { if (dark) d += "M" + (x + edge) + " " + (y + edge) + "h1v1h-1z"; }));
+      svg.setAttribute("viewBox", "0 0 " + (size + 2 * edge) + " " + (size + 2 * edge));
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "QR code of the setup link");
+      svg.setAttribute("shape-rendering", "crispEdges");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "#000");
+      svg.append(path);
+      $("sync-qr-code").replaceChildren(svg);
+      qrBox.hidden = false;
+      qrBtn.setAttribute("aria-expanded", "true");
+      qrBtn.textContent = "Hide QR code";
+    } catch (e) {
+      state.textContent = "Could not make a QR code. Use Copy setup link instead.";
+    }
+  };
+  $("sync-close").onclick = () => dlg.close();
+  dlg.addEventListener("close", hideQr);
+  addEventListener("notes-sync", paint);
+  paint();
+  // History and highlights that arrive from another device update the list without a reload.
+  const redraw = () => { readState(); render(); };
+  sync.watch("notes-lib", redraw);
+  NOTES.forEach(n => sync.watch("notes-hl:" + n.url, redraw));
+
+  // Backup: everything the notes keep in this browser, as one file.
+  const said = text => { $("backup-status").textContent = text; };
+  const backupKeys = () => {
+    const keys = new Set(sync.keys());
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^notes-(hl:|lib$)/.test(k)) keys.add(k); } } catch (e) {}
+    return [...keys].filter(k => !k.startsWith("notes-sync:") && k !== "install-dismissed");
+  };
+  $("backup-save").onclick = () => {
+    const data = {};
+    backupKeys().forEach(k => { const v = sync.peek(k); if (v != null) data[k] = v; });
+    if (!Object.keys(data).length) { said("There is nothing to back up yet."); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "notes-backup", version: 1, saved: new Date().toISOString(), data }, null, 1)], { type: "application/json" }));
+    a.download = "notes-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    said("Backup saved to your downloads.");
+  };
+  $("backup-open").onclick = () => $("backup-file").click();
+  $("backup-file").onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!backup || backup.app !== "notes-backup" || !backup.data || typeof backup.data !== "object") throw new Error("not a backup");
+      const parse = text => { try { return JSON.parse(text); } catch (err) { return undefined; } };
+      const isMap = v => v && typeof v === "object" && !Array.isArray(v);
+      let added = 0;
+      Object.keys(backup.data).forEach(key => {
+        const text = backup.data[key];
+        if (typeof text !== "string" || key.startsWith("notes-sync:") || key === "__proto__") return;
+        const here = sync.peek(key), theirs = parse(text), mine = here == null ? undefined : parse(here);
+        let next = null;
+        if (here == null) next = text;
+        else if (isMap(theirs) && isMap(mine)) {
+          if (Object.keys(theirs).some(k => !(k in mine))) next = JSON.stringify({ ...theirs, ...mine });
+        } else if (Array.isArray(theirs) && Array.isArray(mine)) {
+          if (theirs.some(x => !mine.includes(x))) next = JSON.stringify([...new Set([...mine, ...theirs])]);
+        }
+        if (next != null) { localStorage.setItem(key, next); added++; }
+      });
+      readState();
+      render();
+      said(added ? "Restored. Open a note to see its progress and highlights." : "Nothing to restore: this device already has everything in that file.");
+    } catch (err) {
+      said("That file is not a Notes backup.");
+    }
+  };
+
+  // Opened from a setup link (index.html#sync=...): ask, then connect this device.
+  const setup = location.hash.match(/^#sync=(.+)$/);
+  if (setup) {
+    window.history.replaceState(null, "", location.pathname + location.search);
+    try {
+      const [u, t] = JSON.parse(decodeURIComponent(setup[1]));
+      if (confirm("Turn on sync for this device, using " + new URL(u).host + "?")) connect(u, t);
+    } catch (e) {}
+  }
+}
+
+// ---------- offline copy ----------
+
+if ("serviceWorker" in navigator) {
+  const say = text => { offline = text; render(); };
+  // A newer version of the site has taken over: offer a refresh instead of interrupting.
+  const hadWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadWorker) $("update").hidden = false; });
+  $("update-go").onclick = () => location.reload();
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    // The worker downloads every note while installing. If that fails and no earlier copy exists, say so.
+    const watch = w => w && w.addEventListener("statechange", () => {
+      if (w.state === "redundant" && !reg.active) say("could not save for offline, reload to try again");
+    });
+    watch(reg.installing);
+    reg.addEventListener("updatefound", () => watch(reg.installing));
+  }).catch(() => {});
+  navigator.serviceWorker.ready.then(() => say("saved for offline reading"));
+}
+</script>
+</body>
+</html>

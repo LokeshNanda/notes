@@ -51,10 +51,30 @@ Nothing is required, but the index looks better when the HTML has these (ask the
 | In the HTML | Used for |
 | --- | --- |
 | `<title>` | Note title (falls back to the file name) |
-| `<meta name="description" content="...">` | One-line summary |
+| `<meta name="description" content="...">` | One-line summary. Without it, the first sentence of `<meta name="claude:search">` is used, if the note has one |
 | `<meta name="keywords" content="a, b">` | Searchable tags |
+| `<meta name="notes:progress" content="key; selector; word">` | Progress on the index (see below) |
 
-The date shown is the date the file was first committed.
+The date shown is the date the file was first committed. The build prints a warning (an annotation on the GitHub Action run) for a note with no description and for two notes with the same title, since those are hard to tell apart on the index.
+
+### Progress on the index
+
+A note that tracks progress ("mark reviewed", "done" checkboxes) saves it in `localStorage`. To show that on the index as "7 of 12 reviewed" with a bar, tell the site where to look:
+
+```html
+<meta name="notes:progress" content="fode-reviewed; .rev[data-ch]; reviewed">
+```
+
+The three parts are the `localStorage` key the note saves to (a list of ids, or an object of id to value), a CSS selector that matches one element per item (it gives the total), and the word to show after the numbers. Without the tag, a note that uses a single `localStorage` key still gets a count ("7 done"), just no total and no bar.
+
+## The index
+
+- **Search** looks inside the notes, not only at titles and tags. Matching sections are listed under each note, and a result opens the note at that section. Press `/` to jump to the search box, Escape to clear it.
+- **Continue reading** shows the note you opened last, and where you were in it.
+- Each note shows its **progress**, its number of highlights, and a reminder when progress has not moved for a month.
+- **Sort** by newest, recently opened, longest since progress, or title. The search, category and sort are kept while you visit a note and come back.
+
+A note reopens where you stopped reading, with a "Start from top" button in case that is not what you wanted. A link to a section, a search result or a highlight always wins over the saved position.
 
 ## Previewing locally
 
@@ -72,16 +92,17 @@ The published site is a PWA. Open it once while online and every note is stored 
 - **Android / desktop Chrome or Edge:** use "Install app" (or "Add to Home screen") from the browser menu.
 - **iPhone / iPad:** in Safari, Share > Add to Home Screen.
 
-New notes show up the next time you open the app while online. Each published note gets a small "← Notes" link back to the index; the files in this repo are not modified.
+The index says "saved for offline reading" once every note is stored, so you know before you lose the connection. New notes are downloaded the next time you open the app while online; the index then offers a **Refresh** button instead of reloading under you. Each published note gets a small "← Notes" link back to the index; the files in this repo are not modified. That link and the Highlights button step aside while you scroll down, and come back when you scroll up or reach the end.
 
 ## Highlights and comments
 
 Every published note can be marked up. Nothing in the repo changes; `tools/annotate.js` is added to the published copy of each note.
 
-- **Highlight:** select some text and pick a colour from the small toolbar that appears (next to the selection on a computer, at the bottom of the screen on a phone).
-- **Comment:** press **Comment** in that toolbar, or tap an existing highlight. The same card changes the colour or deletes the highlight. Highlights that have a comment are underlined.
-- **Review:** the **Highlights** button at the bottom right lists everything marked in the note, in reading order. Pick an entry to jump to it. **Copy all** puts the quotes and comments on the clipboard as Markdown.
-- The index shows how many highlights each note has.
+- **Highlight:** select some text and pick a colour from the small toolbar that appears (next to the selection on a computer, at the bottom of the screen on a phone). On a keyboard, `H` highlights the selection in the colour you used last.
+- **Comment:** press **Comment** in that toolbar, or tap an existing highlight. The same card changes the colour or deletes the highlight. Deleting can be undone for a few seconds. Highlights that have a comment are underlined.
+- **Review one note:** the **Highlights** button at the bottom right lists everything marked in the note, in reading order. Pick an entry to jump to it. **Copy all** puts the quotes and comments on the clipboard as Markdown.
+- **Review everything:** the **Highlights** link on the index opens one page with every highlight and comment from all notes. Search it, filter by colour or to commented ones, order it by note or newest first, copy what is shown as Markdown, and pick an entry to open its note at that passage.
+- If sync is set up but failing, the Highlights button in a note shows a red dot, and its panel says what is wrong.
 
 Highlights are saved in the browser, and they sync between devices once sync is set up (next section). A few things to know:
 
@@ -128,18 +149,23 @@ Opening the Worker address in a browser should show "Notes sync is running." The
 
 ### 2. Turn it on, on each device
 
-On the notes index page, press **Sync: off**, enter the Worker address and the token, and press **Save and sync**. For the next device, either type the same two values, or press **Copy setup link** and open that link there (it contains the token, so treat it like a password). On an iPhone or iPad, the home-screen app keeps its own storage, separate from Safari, so enter the values inside the app itself.
+On the notes index page, press **Sync: off**, enter the Worker address and the token, and press **Save and sync**. For the next device, type the same two values, or press **Show QR code** and scan it with that device's camera, or press **Copy setup link** and open that link there. The code and the link both contain the token, so treat them like a password. On an iPhone or iPad, the home-screen app keeps its own storage, separate from Safari, so enter the values inside the app itself.
 
 ### What to expect
 
 - Progress merges per chapter or checkbox, and highlights merge one by one. The most recent change wins, so two devices never wipe each other out. Changes made offline are sent the next time the device is online.
 - A device syncs when a page opens, shortly after you change something, and when you come back to the tab. If another device changed the progress of the note you are looking at, the page reloads once to show it. Highlights and comments from another device appear without a reload.
 - Progress and highlights that existed before sync was turned on are uploaded the first time each note is opened on that device.
-- Only progress, highlights and comments are synced, never the notes themselves. The highlighted text is stored with each highlight, so anyone who has the token can read and change those, nothing else.
+- Reading history syncs too: when each note was last opened, its progress count and where you stopped, so "Continue reading" on one device picks up from another.
+- Only progress, reading history, highlights and comments are synced, never the notes themselves. The highlighted text is stored with each highlight, so anyone who has the token can read and change those, nothing else.
 - **Turn off** disconnects a device and leaves its progress and highlights in place.
 - Highlights use the Worker as it is. If you deployed it before highlights existed, there is nothing to redeploy.
 
 New notes need nothing special: anything a note saves with `localStorage` is picked up automatically.
+
+## Backup without sync
+
+Everything above lives in the browser's storage, which a browser may clear (Safari does after about a week without a visit, unless the site is installed as an app). If you do not use sync, press **Sync: off** on the index and use **Download backup** now and then. **Restore from a file** adds whatever is missing on the device and never removes or overwrites what is there.
 
 ## One-time setup
 

@@ -228,7 +228,14 @@
   // fn is called and the page is not reloaded.
   function watch(key, fn) { watchers[String(key)] = fn; }
 
-  window.NotesSync = { config: config, status: status, sync: sync, connect: connect, disconnect: disconnect, link: link, watch: watch };
+  // The storage keys this page has read (track.js finds a note's progress with it), and
+  // every key any page of the site has used (the backup on the index exports those).
+  function seenKeys() { return Object.keys(seen); }
+  function allKeys() { return Object.keys(read(META, {})).filter(tracked); }
+  // Read a value without marking it as something this page draws (so no reload when it changes).
+  function peek(key) { try { return rawGet.call(ls, String(key)); } catch (e) { return null; } }
+
+  window.NotesSync = { config: config, status: status, sync: sync, connect: connect, disconnect: disconnect, link: link, watch: watch, seen: seenKeys, keys: allKeys, peek: peek };
 
   document.addEventListener("visibilitychange", function () {
     if (!config()) return;

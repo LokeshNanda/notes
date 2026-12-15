@@ -236,6 +236,11 @@
     ".bar.low{left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}" +
     ".pill{position:fixed;z-index:1;right:calc(max(14px,env(safe-area-inset-right)) + 88px);bottom:max(14px,env(safe-area-inset-bottom));padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(28,28,26,.86);color:#fff;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)}" +
     ".pill:hover,.pill[aria-expanded=true]{background:#2f5d50}" +
+    ".pill{transition:transform .2s,opacity .2s}.pill.away{transform:translateY(80px);opacity:0;pointer-events:none}" +
+    ".pill.warn::after{content:'';display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#ff9b8f}" +
+    ".toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;background:#1e1e1c;border:1px solid #3a3a36;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:nowrap;font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;color:#ecece8}" +
+    ".warnline{margin:0;padding:10px 14px;font-size:13px;color:#ff9b8f;border-bottom:1px solid #3a3a36}" +
+    "@media (prefers-reduced-motion:reduce){.pill{transition:none}}" +
     ".card{position:fixed;z-index:4;width:min(340px,calc(100vw - 16px));padding:12px;background:#1e1e1c;border:1px solid #3a3a36;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.4)}" +
     ".card.sheet{left:8px;right:8px;bottom:8px;width:auto;max-width:440px;margin:0 auto}" +
     ".quote{margin:0 0 10px;padding-left:9px;border-left:3px solid var(--c);font-size:13px;color:#b9b9b2;max-height:5.6em;overflow:hidden}" +
@@ -266,9 +271,11 @@
     "</div>" +
     '<aside class="panel" id="panel" aria-label="Highlights and comments" tabindex="-1" hidden>' +
       '<header><h2>Highlights</h2><button type="button" class="text" id="copy">Copy all</button><button type="button" class="text" id="close">Close</button></header>' +
-      '<p class="empty" id="empty">Nothing highlighted yet. Select any text in this note to highlight it, then tap the highlight to add a comment.</p>' +
+      '<p class="warnline" id="sync-warn" role="status" hidden></p>' +
+      '<p class="empty" id="empty">Nothing highlighted yet. Select any text in this note to highlight it, then tap the highlight to add a comment. On a keyboard, H highlights the selection.</p>' +
       '<ol id="list"></ol>' +
-    "</aside>";
+    "</aside>" +
+    '<div class="toast" id="toast" role="status" hidden><span>Highlight deleted</span><button type="button" class="text primary" id="undo">Undo</button></div>';
   document.body.appendChild(host);
 
   function $(id) { return root.getElementById(id); }
@@ -332,16 +339,24 @@
   // Pressing the toolbar must not clear the selection it is about to use.
   bar.addEventListener("pointerdown", function (e) { e.preventDefault(); holdUntil = Date.now() + 700; });
   bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
-  bar.addEventListener("click", function (e) {
-    var button = e.target.closest("button"), sel = pending, id;
-    if (!button || !sel || sel.q.length > MAX) return;
+  var lastColor = "y";   // the colour the H key and the Comment button use: the one picked last
+  function create(color, comment) {
+    var sel = pending, id;
+    if (!sel || sel.q.length > MAX) return;
     id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     hideBar();
     try { window.getSelection().removeAllRanges(); } catch (err) {}
     change(function (d) {
-      d[id] = { s: sel.s, q: sel.q, p: sel.p, x: sel.x, c: button.getAttribute("data-c") || "y", n: "", t: Date.now() };
+      d[id] = { s: sel.s, q: sel.q, p: sel.p, x: sel.x, c: color, n: "", t: Date.now() };
     });
-    if (button.id === "bar-note") openCard(id, true);
+    if (comment) openCard(id, true);
+  }
+  bar.addEventListener("click", function (e) {
+    var button = e.target.closest("button"), color;
+    if (!button) return;
+    color = button.getAttribute("data-c");
+    if (color) lastColor = color;
+    create(lastColor, button.id === "bar-note");
   });
 
   document.addEventListener("selectionchange", function () {
@@ -415,14 +430,28 @@
     change(function (d) { if (d[id]) d[id].c = c; });
     if (data[id]) { paintCard(); placeCard(); }
   });
+  // Deleting is immediate, and can be taken back for a few seconds.
+  var toast = $("toast"), undone = null, toastTimer = 0;
+  function hideToast() { clearTimeout(toastTimer); toast.hidden = true; undone = null; }
   $("del").addEventListener("click", function () {
-    var id = editing;
+    var id = editing, kept;
     if (!id) return;
-    if (note.value.trim() && !window.confirm("Delete this highlight and its comment?")) return;
-    clearTimeout(noteTimer);
+    commit();   // so that Undo brings back the comment as it was just typed
+    kept = data[id];
     editing = null;
     card.hidden = true;
     change(function (d) { delete d[id]; });
+    if (!kept) return;
+    undone = { id: id, h: kept };
+    toast.firstChild.textContent = kept.n ? "Highlight and comment deleted" : "Highlight deleted";
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 7000);
+  });
+  $("undo").addEventListener("click", function () {
+    var u = undone;
+    hideToast();
+    if (u) change(function (d) { d[u.id] = u.h; });
   });
 
   // A tap on a highlight opens it; a tap anywhere else in the note closes the card.
@@ -524,6 +553,15 @@
     });
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") escape(); });
+  // H highlights the selected text in the colour used last. Caught first, so a note's own shortcuts do not also act on it.
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if ((e.key !== "h" && e.key !== "H") || e.ctrlKey || e.metaKey || e.altKey || bar.hidden || !pending) return;
+    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    create(lastColor, false);
+  }, true);
 
   function layout() {
     // Sit just left of the "Notes" link that build.py adds.
@@ -540,6 +578,40 @@
     window.visualViewport.addEventListener("scroll", placeCard);
   }
 
+  // The two buttons at the bottom right cover text, so they step aside while you read
+  // down the note, and come back when you scroll up, reach the end, or tab to them.
+  var lastY = 0, away = false, home = document.getElementById("notes-home");
+  function setAway(v) {
+    if (away === v) return;
+    away = v;
+    pill.classList.toggle("away", v);
+    if (home) home.classList.toggle("away", v);
+  }
+  window.addEventListener("scroll", function (e) {
+    var sc = e.target === document || e.target === window ? document.scrollingElement : e.target, y, moved;
+    if (!sc || sc.nodeType !== 1 || sc.clientHeight < window.innerHeight * 0.6) return;   // not a sidebar or a code block
+    y = sc.scrollTop; moved = y - lastY;
+    if (Math.abs(moved) < 12) return;
+    lastY = y;
+    setAway(moved > 0 && y > 200 && y + sc.clientHeight < sc.scrollHeight - 60 && panel.hidden && card.hidden);
+  }, true);
+  pill.addEventListener("focus", function () { setAway(false); });
+  if (home) home.addEventListener("focus", function () { setAway(false); });
+
+  // Sync is set up but failing: say so here, since the index is the only other place that shows it.
+  function syncState() {
+    var s = window.NotesSync, st = s && s.config() && s.status();
+    var bad = !!st && !st.ok && navigator.onLine !== false && !/^Offline/.test(st.error || "");
+    pill.classList.toggle("warn", bad);
+    pill.title = bad ? "Sync problem" : "";
+    $("sync-warn").hidden = !bad;
+    $("sync-warn").textContent = bad ? "Not syncing: " + st.error + " Your highlights are safe on this device. To fix it, open Notes and press Sync." : "";
+  }
+  window.addEventListener("notes-sync", syncState);
+  window.addEventListener("online", syncState);
+  window.addEventListener("offline", syncState);
+  syncState();
+
   // Highlights changed somewhere else: another device (through sync.js) or another tab.
   function reload() { data = load(); draw(); placeCard(); }
   if (window.NotesSync && window.NotesSync.watch) window.NotesSync.watch(KEY, reload);
@@ -555,4 +627,15 @@
 
   layout();
   draw();
+
+  // Opened from the highlights page (note.html?hl=<id>): go to that highlight. The
+  // parameter is dropped from the address, so a reload does not jump again.
+  (function () {
+    var params, id;
+    try { params = new URLSearchParams(location.search); id = params.get("hl"); } catch (e) { return; }
+    if (!id) return;
+    params.delete("hl");
+    try { history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash); } catch (e) {}
+    if (data[id]) setTimeout(function () { go(id); }, 0);
+  })();
 })();
