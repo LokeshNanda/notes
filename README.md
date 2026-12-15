@@ -27,6 +27,12 @@ That is all. On push, a GitHub Action rebuilds the searchable index page and pub
 - **File names:** lowercase, hyphenated, descriptive: `consumer-groups.html`.
 - **Notes with assets** (images, separate CSS or JS) get their own folder with an `index.html`: `system-design/url-shortener/index.html`.
 
+## Checking a note
+
+`python tools/check_notes.py` lists what each note is missing for the site to use it fully: title, description, viewport, ids on its sections (search results and "continue reading" open a note at an id), a well-formed progress tag. Pass file paths to check only those, and `--new` to check a new file's folder and file names too. It only reads; nothing is changed. The build prints the same errors as warnings on the GitHub Action run.
+
+In Claude Code, `/add-note path/to/file.html` runs the check on a new note, files it in the right folder and fixes what is missing, without touching the note's design.
+
 ## Categories
 
 | Folder | What goes in it |

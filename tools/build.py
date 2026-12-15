@@ -38,6 +38,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
 
+import check_notes
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
 PAGES = ROOT / "tools" / "pages"
@@ -189,12 +191,10 @@ def category_dirs():
             and not p.name.startswith((".", "_")) and p.name not in SKIP_DIRS]
 
 
-def collect():
-    """Return (notes for the index, sections for the search)."""
-    notes = []
+def note_files():
+    """Yield (category folder, path, is it a bundle's index.html) for every note."""
     for category_dir in category_dirs():
         for path in sorted(category_dir.rglob("*.html")):
-            rel = path.relative_to(ROOT)
             is_bundle = path.name.lower() == "index.html"
             # Inside a bundle folder, only its index.html counts as the note.
             if any((parent / "index.html").exists() for parent in path.parents
@@ -202,29 +202,39 @@ def collect():
                 continue
             if not is_bundle and (path.parent / "index.html").exists() and path.parent != category_dir:
                 continue
-            text = path.read_text(encoding="utf-8", errors="replace")
-            meta = meta_tags(text)
-            match = TITLE_RE.search(text)
-            title = html.unescape(match.group(1)).strip() if match else ""
-            slug = path.parent.name if is_bundle else path.stem
-            # Sub-folders (e.g. data-engineering/kafka) become tags automatically.
-            folders = list((rel.parent.parent if is_bundle else rel.parent).parts[1:])
-            # "notes:progress" is "storage key; selector of the items; word" (see tools/track.js).
-            progress = [part.strip() for part in meta.get("notes:progress", "").split(";")]
-            description = meta.get("description") or first_sentence(meta.get("claude:search", ""))
-            if not description:
-                warn('no <meta name="description">, so the index shows only its title', rel.as_posix())
-            notes.append({
-                "title": " ".join(title.split()) or humanize(slug),
-                "description": description,
-                "tags": list(dict.fromkeys(folders + [
-                    t.strip().lower() for t in meta.get("keywords", "").split(",") if t.strip()])),
-                "category": category_dir.name,
-                "url": rel.parent.as_posix() + "/" if is_bundle else rel.as_posix(),
-                "date": added_date(path),
-                "progress": progress[2] if len(progress) > 2 else "",
-                "sections": sections_of(text),
-            })
+            yield category_dir, path, is_bundle
+
+
+def collect():
+    """Return (notes for the index, sections for the search)."""
+    notes = []
+    for category_dir, path, is_bundle in note_files():
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        meta = meta_tags(text)
+        match = TITLE_RE.search(text)
+        title = " ".join(html.unescape(match.group(1)).split()) if match else ""
+        slug = path.parent.name if is_bundle else path.stem
+        # Sub-folders (e.g. data-engineering/kafka) become tags automatically.
+        folders = list((rel.parent.parent if is_bundle else rel.parent).parts[1:])
+        # "notes:progress" is "storage key; selector of the items; word" (see tools/track.js).
+        progress = [part.strip() for part in meta.get("notes:progress", "").split(";")]
+        sections = sections_of(text)
+        # What makes a note work worse in the app (tools/check_notes.py lists the smaller things too).
+        for level, message in check_notes.check(text, meta, title, sections):
+            if level == "error":
+                warn(message, rel.as_posix())
+        notes.append({
+            "title": title or humanize(slug),
+            "description": meta.get("description") or first_sentence(meta.get("claude:search", "")),
+            "tags": list(dict.fromkeys(folders + [
+                t.strip().lower() for t in meta.get("keywords", "").split(",") if t.strip()])),
+            "category": category_dir.name,
+            "url": rel.parent.as_posix() + "/" if is_bundle else rel.as_posix(),
+            "date": added_date(path),
+            "progress": progress[2] if len(progress) > 2 else "",
+            "sections": sections,
+        })
     notes.sort(key=lambda n: (n["date"], n["title"]), reverse=True)
     titles = {}
     for note in notes:

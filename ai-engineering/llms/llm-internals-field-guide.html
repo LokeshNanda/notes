@@ -174,7 +174,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
 .cases q{display:block;font-style:italic;margin-bottom:5px;quotes:"\201C" "\201D"}
 </style>
 
-<div class="part"><h2>Part 1 · Choosing the next token</h2><p>The model produces a score for every token. These three topics are about what happens between those scores and the word you see.</p></div>
+<div class="part"><h2 id="part-1">Part 1 · Choosing the next token</h2><p>The model produces a score for every token. These three topics are about what happens between those scores and the word you see.</p></div>
 
 <article class="topic" id="temperature">
   <header><span class="num">01</span><h3>Temperature sampling</h3><p class="lede">One dial that sets how adventurous the model is when it picks each token.</p></header>
@@ -274,7 +274,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
   </ul></aside>
 </article>
 
-<div class="part"><h2>Part 2 · Generating faster</h2><p>Generation is a loop that produces one token per pass. These four techniques remove repeated work from that loop or get several tokens out of one pass.</p></div>
+<div class="part"><h2 id="part-2">Part 2 · Generating faster</h2><p>Generation is a loop that produces one token per pass. These four techniques remove repeated work from that loop or get several tokens out of one pass.</p></div>
 
 <article class="topic" id="kv-cache">
   <header><span class="num">04</span><h3>KV cache</h3><p class="lede">Remember what you already computed about earlier tokens so each new token costs one step of work.</p></header>
@@ -405,7 +405,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
   </ul></aside>
 </article>
 
-<div class="part"><h2>Part 3 · Attention and long context</h2><p>How a model knows where tokens are, where its attention actually goes, and how to make attention fit when the sequence is enormous.</p></div>
+<div class="part"><h2 id="part-3">Part 3 · Attention and long context</h2><p>How a model knows where tokens are, where its attention actually goes, and how to make attention fit when the sequence is enormous.</p></div>
 
 <article class="topic" id="rope-scaling">
   <header><span class="num">08</span><h3>RoPE scaling</h3><p class="lede">Stretch a model's sense of position so it can read past the length it was trained on.</p></header>
@@ -495,7 +495,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
   </ul></aside>
 </article>
 
-<div class="part"><h2>Part 4 · Model shape and adaptation</h2><p>Two ways to change what a model is: make it larger without making each token more expensive, and teach it new behavior without retraining it.</p></div>
+<div class="part"><h2 id="part-4">Part 4 · Model shape and adaptation</h2><p>Two ways to change what a model is: make it larger without making each token more expensive, and teach it new behavior without retraining it.</p></div>
 
 <article class="topic" id="mixture-of-experts">
   <header><span class="num">11</span><h3>Mixture of experts</h3><p class="lede">Many specialist sub-networks, with a router that wakes only a few for each token.</p></header>
@@ -559,7 +559,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
   </ul></aside>
 </article>
 
-<div class="part"><h2>Part 5 · Retrieval</h2><p>When a model needs outside documents, something has to pick them. These two topics cover why the first pick is often wrong and how to fix it.</p></div>
+<div class="part"><h2 id="part-5">Part 5 · Retrieval</h2><p>When a model needs outside documents, something has to pick them. These two topics cover why the first pick is often wrong and how to fix it.</p></div>
 
 <article class="topic" id="cosine-trap">
   <header><span class="num">13</span><h3>Cosine similarity trap</h3><p class="lede">A high similarity score between two embeddings does not mean one answers the other.</p></header>
@@ -626,7 +626,7 @@ td a{font-weight:500;text-decoration:none;white-space:nowrap}
   </ul></aside>
 </article>
 
-<div class="part"><h2>Part 6 · Trust and guarantees</h2><p>Two tools from statistics that give provable properties: one about how often the model's answer set contains the truth, one about how much a model can reveal about its training data.</p></div>
+<div class="part"><h2 id="part-6">Part 6 · Trust and guarantees</h2><p>Two tools from statistics that give provable properties: one about how often the model's answer set contains the truth, one about how much a model can reveal about its training data.</p></div>
 
 <article class="topic" id="conformal">
   <header><span class="num">15</span><h3>Conformal prediction</h3><p class="lede">Turn any model's guess into a set of answers that contains the right one at a rate you choose.</p></header>
