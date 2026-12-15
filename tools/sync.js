@@ -1,7 +1,9 @@
-// Optional sync of reading progress between devices. tools/build.py copies this
-// file into the site and loads it on the index and at the top of every note.
+// Optional sync of reading progress, highlights and comments between devices.
+// tools/build.py copies this file into the site and loads it on the index and at the
+// top of every note.
 //
-// Notes keep their progress in localStorage, each under its own key. This script
+// Notes keep their progress in localStorage, each under its own key, and annotate.js
+// keeps each note's highlights the same way. This script
 // watches those reads and writes, and (only once a Worker address and token have
 // been entered on the index page) mirrors them to a Cloudflare Worker backed by D1.
 // See tools/sync-worker/ and the README.
@@ -88,7 +90,8 @@
   }
 
   // Watch what the notes do with localStorage. The real call always happens first.
-  var seen = {};   // keys this page has read: if sync changes one, the page is redrawn
+  var seen = {};       // keys this page has read: if sync changes one, the page is redrawn
+  var watchers = {};   // keys whose reader redraws by itself (see watch), so no reload is needed
   proto.getItem = function (key) {
     var value = rawGet.apply(this, arguments);
     if (this === ls && tracked(String(key))) { seen[String(key)] = 1; record(String(key), value); }
@@ -175,7 +178,8 @@
       var changed = merge(data.entries, sent);
       setStatus({ ok: 1, at: Date.now() });
       // A note draws its progress once, when it loads. If that progress just changed, load it again.
-      if (changed.some(function (key) { return own.call(seen, key); })) location.reload();
+      if (changed.some(function (key) { return own.call(seen, key) && !own.call(watchers, key); })) { location.reload(); return; }
+      changed.forEach(function (key) { if (own.call(watchers, key)) { try { watchers[key](key); } catch (e) {} } });
     }).catch(function (err) {
       setStatus({ ok: 0, at: Date.now(), error: String(err && err.message || err) });
     }).then(function () {
@@ -220,7 +224,11 @@
     return c ? HOME + "#sync=" + encodeURIComponent(JSON.stringify([c.url, c.token])) : "";
   }
 
-  window.NotesSync = { config: config, status: status, sync: sync, connect: connect, disconnect: disconnect, link: link };
+  // For a script that can redraw what it keeps under `key`: when sync changes that key,
+  // fn is called and the page is not reloaded.
+  function watch(key, fn) { watchers[String(key)] = fn; }
+
+  window.NotesSync = { config: config, status: status, sync: sync, connect: connect, disconnect: disconnect, link: link, watch: watch };
 
   document.addEventListener("visibilitychange", function () {
     if (!config()) return;

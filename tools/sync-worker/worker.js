@@ -1,5 +1,5 @@
-// Cloudflare Worker that stores reading progress for the notes site in a D1 database.
-// Setup steps are in the README ("Syncing progress across devices").
+// Cloudflare Worker that stores reading progress, highlights and comments for the notes site in a D1 database.
+// Setup steps are in the README ("Syncing progress and highlights across devices").
 //
 // It needs two things, both set in Cloudflare and never in this repo:
 //   DB          a D1 database binding

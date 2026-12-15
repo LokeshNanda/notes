@@ -10,7 +10,8 @@ What it writes to _site/:
     manifest.webmanifest    makes the site installable as an app
     icons/                  generated app icons
     sw.js                   service worker that stores every file for offline reading
-    sync.js                 optional sync of reading progress (see tools/sync.js)
+    sync.js                 optional sync of progress and highlights (see tools/sync.js)
+    annotate.js             highlights and comments on notes (see tools/annotate.js)
 
 The notes in the repo are never modified; only the copies in _site/ are.
 
@@ -175,8 +176,8 @@ PAGE = """<!DOCTYPE html>
   <ul id="list"></ul>
 </main>
 <dialog id="sync" aria-labelledby="sync-title">
-  <h2 id="sync-title">Sync progress across devices</h2>
-  <p class="d">Optional. The progress you mark inside a note is kept in this browser only. To share it between your devices, set up the small Cloudflare Worker described in the README of this site's repository, then enter its address and token here, once on each device.</p>
+  <h2 id="sync-title">Sync across devices</h2>
+  <p class="d">Optional. The progress you mark inside a note, and your highlights and comments, are kept in this browser only. To share them between your devices, set up the small Cloudflare Worker described in the README of this site's repository, then enter its address and token here, once on each device.</p>
   <form id="sync-form">
     <label for="sync-url">Worker address</label>
     <input id="sync-url" type="url" placeholder="https://notes-sync.example.com" required autocomplete="off" spellcheck="false">
@@ -205,6 +206,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// How many highlights each note has on this device (annotate.js keeps them, one key per note).
+const highlights = {};
+function countHighlights() {
+  NOTES.forEach(n => {
+    try { highlights[n.url] = Object.keys(JSON.parse(localStorage.getItem("notes-hl:" + n.url)) || {}).length; }
+    catch (e) { highlights[n.url] = 0; }
+  });
+}
+countHighlights();
+
 function render() {
   const terms = q.value.toLowerCase().split(/\\s+/).filter(Boolean);
   const shown = NOTES.filter(n => {
@@ -217,7 +228,9 @@ function render() {
     a.href = n.url;
     a.append(el("div", "t", n.title));
     if (n.description) a.append(el("div", "d", n.description));
-    a.append(el("div", "m", [n.category, n.date, ...n.tags.map(t => "#" + t)].join(" \\u00b7 ")));
+    const marks = highlights[n.url];
+    a.append(el("div", "m", [n.category, n.date, ...n.tags.map(t => "#" + t),
+      ...(marks ? [marks + (marks === 1 ? " highlight" : " highlights")] : [])].join(" \\u00b7 ")));
     li.append(a);
     return li;
   }));
@@ -297,7 +310,7 @@ if (sync) {
     dlg.showModal();
   };
   $("sync-form").onsubmit = e => { e.preventDefault(); connect(url.value.trim(), token.value.trim()); };
-  $("sync-off").onclick = () => { sync.disconnect(); paint(); state.textContent = "Sync is off. Your progress stays on this device."; };
+  $("sync-off").onclick = () => { sync.disconnect(); paint(); state.textContent = "Sync is off. Your progress and highlights stay on this device."; };
   $("sync-link").onclick = async () => {
     try {
       await navigator.clipboard.writeText(sync.link());
@@ -309,6 +322,8 @@ if (sync) {
   $("sync-close").onclick = () => dlg.close();
   addEventListener("notes-sync", paint);
   paint();
+  // Highlights that arrive from another device update the counts in the list.
+  NOTES.forEach(n => sync.watch("notes-hl:" + n.url, () => { countHighlights(); render(); }));
 
   // Opened from a setup link (index.html#sync=...): ask, then connect this device.
   const setup = location.hash.match(/^#sync=(.+)$/);
@@ -335,8 +350,8 @@ if ("serviceWorker" in navigator) {
 
 # Added to the copy of every note in _site/. NOTE_HEAD goes first in <head>, so it
 # runs before the note's own scripts read their saved progress. NOTE_EXTRA goes at
-# the end: a link back to the index, and the service worker registration (so a note
-# opened directly also works offline later).
+# the end: a link back to the index, highlights and comments, and the service worker
+# registration (so a note opened directly also works offline later).
 NOTE_HEAD = '<script src="__ROOT__sync.js"></script>'
 HEAD_RE = re.compile(rb"<head(\s[^>]*)?>", re.I)
 
@@ -348,6 +363,7 @@ NOTE_EXTRA = """
 #notes-home:focus-visible { outline:2px solid #8fc7b3; outline-offset:2px; }
 @media print { #notes-home { display:none; } }
 </style>
+<script src="__ROOT__annotate.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("__ROOT__sw.js");</script>
 """
 
@@ -505,7 +521,8 @@ def main():
     data = json.dumps(notes, ensure_ascii=False, indent=1).replace("<", "\\u003c")
     (OUT / "index.html").write_text(PAGE.replace("__NOTES__", data), encoding="utf-8", newline="\n")
     (OUT / "manifest.webmanifest").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8", newline="\n")
-    shutil.copy2(ROOT / "tools" / "sync.js", OUT / "sync.js")
+    for name in ("sync.js", "annotate.js"):
+        shutil.copy2(ROOT / "tools" / name, OUT / name)
     (OUT / "icons").mkdir()
     for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
         (OUT / "icons" / name).write_bytes(png(size))
