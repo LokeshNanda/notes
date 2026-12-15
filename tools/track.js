@@ -212,9 +212,11 @@
     root = host.attachShadow({ mode: "open" });
     root.innerHTML =
       "<style>" +
-      ".t{position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 8px 7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(28,28,26,.92);color:#fff;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)}" +
+      ".t{position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 8px 7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(28,28,26,.92);color:#fff;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.25);animation:drop .3s cubic-bezier(.2,.8,.2,1)}" +
+      "@keyframes drop{from{opacity:0;translate:0 -10px}}" +
+      "@media (prefers-reduced-motion:reduce){.t{animation:none}}" +
       "span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-      "button{flex:none;font:inherit;color:#14201c;background:#8fc7b3;border:0;border-radius:999px;padding:4px 11px;cursor:pointer}" +
+      "button{flex:none;font:inherit;color:#14201c;background:#8fc7b3;border:0;border-radius:999px;min-height:30px;padding:5px 12px;cursor:pointer}" +
       "button:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
       "@media print{.t{display:none}}" +
       '</style><div class="t" role="status"><span></span><button type="button"></button></div>';

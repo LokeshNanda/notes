@@ -246,9 +246,9 @@ HEAD_RE = re.compile(rb"<head(\s[^>]*)?>", re.I)
 NOTE_EXTRA = """
 <a id="notes-home" href="__ROOT__index.html" aria-label="Back to all notes">&larr; Notes</a>
 <style>
-#notes-home { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:2147483000; padding:7px 13px; border-radius:999px; border:1px solid rgba(255,255,255,.25); background:rgba(28,28,26,.86); color:#fff; font:500 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration:none; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+#notes-home { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:2147483000; padding:10px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.25); background:rgba(28,28,26,.86); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); color:#fff; font:500 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration:none; box-shadow:0 2px 10px rgba(0,0,0,.25); }
 #notes-home:hover { background:#2f5d50; }
-#notes-home { transition:transform .2s, opacity .2s; }
+#notes-home { transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s, background-color .15s; }
 #notes-home.away { transform:translateY(80px); opacity:0; pointer-events:none; }
 @media (prefers-reduced-motion: reduce) { #notes-home { transition:none; } }
 #notes-home:focus-visible { outline:2px solid #8fc7b3; outline-offset:2px; }
