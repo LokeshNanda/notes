@@ -19,7 +19,20 @@
   try { ls = window.localStorage; ls.getItem("notes-sync:config"); } catch (e) { return; }
 
   var PREFIX = "notes-sync:", CONFIG = PREFIX + "config", META = PREFIX + "meta", STATUS = PREFIX + "status";
-  var LOCAL_ONLY = { "install-dismissed": 1 };   // per-device choices that should not travel
+  var LOCAL_ONLY = { "install-dismissed": 1, "notes-theme": 1 };   // per-device choices that should not travel
+
+  // The theme picked on the index page: "light" or "dark" under "notes-theme"; nothing
+  // stored means follow the device. It is set here, before the page draws, as data-theme
+  // on <html>, which the index, the highlights page and the notes' own styles all read.
+  var theme = ls.getItem("notes-theme");
+  if (theme === "light" || theme === "dark") {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.addEventListener("DOMContentLoaded", function () {
+      [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+        m.content = theme === "dark" ? "#161615" : "#fafaf8";
+      });
+    });
+  }
   var HOME = new URL(".", (document.currentScript && document.currentScript.src) || location.href).href;
 
   var proto = Object.getPrototypeOf(ls);

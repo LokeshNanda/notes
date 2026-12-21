@@ -89,6 +89,7 @@ The three parts are the `localStorage` key the note saves to (a list of ids, or 
 
 - **Search** looks inside the notes, not only at titles and tags. Matching sections are listed under each note, and a result opens the note at that section. Press `/` to jump to the search box, Escape to clear it.
 - **Continue reading** shows the note you opened last, and where you were in it.
+- The **sun or moon button** at the top switches between light and dark. The choice is kept on that device and also applies to the highlights page and to every note that supports `data-theme="light"` or `"dark"` on `<html>`. Switching back to what the device itself uses makes the site follow the device again.
 - Each note shows its **progress**, its number of highlights, and a reminder when progress has not moved for a month.
 - **Sort** by newest, recently opened, longest since progress, or title. The search, category and sort are kept while you visit a note and come back.
 
