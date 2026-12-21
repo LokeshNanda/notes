@@ -81,6 +81,12 @@
   .note:has(.row:active) { transform:scale(.995); box-shadow:none; }
   .row { display:block; padding:16px 18px; color:inherit; text-decoration:none; }
   .row:focus-visible { outline-offset:-3px; border-radius:14px; }
+  /* a note with a cover (a book): the cover sits to the left of the text */
+  .row.covered { display:flex; align-items:flex-start; gap:16px; }
+  .row.covered > div { flex:1; min-width:0; }
+  .cover { flex:none; width:66px; height:auto; border-radius:4px; background:var(--line); box-shadow:0 1px 2px rgba(0,0,0,.18), 0 6px 16px -8px rgba(0,0,0,.4); transition:transform .25s var(--ease); }
+  .row:hover .cover, .continue:hover .cover { transform:translateY(-1px) scale(1.02); }
+  .continue .cover { width:46px; }
   .t { font-weight:650; font-size:17px; line-height:1.35; letter-spacing:-.01em; transition:color .18s; }
   .row:hover .t, .continue:hover .t { color:var(--accent); }
   .d { color:var(--muted); font-size:14.5px; margin-top:4px; }
@@ -166,6 +172,8 @@
     .chips button { flex:none; scroll-snap-align:center; }
     select { align-self:flex-end; }
     .row, .continue { padding:14px 15px; }
+    .row.covered { gap:13px; }
+    .row .cover { width:54px; }
     dialog { width:100%; max-width:100%; margin:auto 0 0; border-radius:20px 20px 0 0; border-width:1px 0 0; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); max-height:88dvh; transform:translateY(40px); }
     @starting-style { dialog[open] { opacity:0; transform:translateY(40px); } }
   }
@@ -392,9 +400,25 @@ function progressBar(e, text) {
   return p;
 }
 
+function cover(n) {
+  const img = el("img", "cover");
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.onerror = () => { img.closest("a")?.classList.remove("covered"); img.remove(); };
+  img.src = n.cover;
+  return img;
+}
+
 function row(n) {
-  const a = el("a", "row"), e = past(n), late = overdue(n), marked = highlights[n.url];
-  a.href = n.url;
+  const link = el("a", "row"), e = past(n), late = overdue(n), marked = highlights[n.url];
+  link.href = n.url;
+  let a = link;   // what the text goes into
+  if (n.cover) {
+    a = el("div");
+    link.classList.add("covered");
+    link.append(cover(n), a);
+  }
   a.append(el("div", "t", n.title));
   if (n.description) a.append(el("div", "d", n.description));
   const m = el("div", "m");
@@ -407,7 +431,7 @@ function row(n) {
   if (late) m.append(el("span", "due", late));
   a.append(m);
   if (e.n) a.append(progressBar(e, progressText(n)));
-  return a;
+  return link;
 }
 
 function hitList(n, hits, terms) {
@@ -439,7 +463,7 @@ function showContinue(searching) {
   body.append(el("div", "eyebrow", "Continue reading"), el("div", "t", last.title), meta);
   if (e.n) body.append(progressBar(e, progressText(last)));
   go.append(icon("arrow"));
-  box.replaceChildren(body, go);
+  box.replaceChildren(...(last.cover ? [cover(last)] : []), body, go);
 }
 
 let first = true, shownCount = 0;

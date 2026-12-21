@@ -3,12 +3,15 @@
 Layout it expects:
     <category>/<note>.html            single-file note
     <category>/<note>/index.html      note with its own assets (images, css, js)
+    <category>/<note>.jpg             optional cover of that note (cover.jpg inside a note's
+                                      own folder); also .png or .webp. See tools/fetch_covers.py
 
 What it writes to _site/:
     index.html              searchable list of every note (from tools/pages/index.html)
     highlights.html         every highlight and comment, across notes (tools/pages/highlights.html)
     search.json             the text of every note, cut into sections, for the search
-    <category>/...          a copy of each note, with a "back to Notes" link added
+    <category>/...          a copy of each note, with a "back to Notes" link added, and its
+                            cover (when it has one) shown next to its main heading
     manifest.webmanifest    makes the site installable as an app
     icons/                  generated app icons
     sw.js                   service worker that stores every file for offline reading
@@ -186,6 +189,21 @@ def added_date(path):
     return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d")
 
 
+COVER_TYPES = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def cover_base(path):
+    """Where a note's cover goes, without the extension: next to the note under the same
+    name, or "cover" inside the folder of a note that is an index.html."""
+    return path.parent / "cover" if path.name.lower() == "index.html" else path.with_suffix("")
+
+
+def cover_of(path):
+    """The cover image saved for a note, or None."""
+    base = cover_base(path)
+    return next((base.with_suffix(ext) for ext in COVER_TYPES if base.with_suffix(ext).is_file()), None)
+
+
 def category_dirs():
     return [p for p in sorted(ROOT.iterdir()) if p.is_dir()
             and not p.name.startswith((".", "_")) and p.name not in SKIP_DIRS]
@@ -220,6 +238,7 @@ def collect():
         # "notes:progress" is "storage key; selector of the items; word" (see tools/track.js).
         progress = [part.strip() for part in meta.get("notes:progress", "").split(";")]
         sections = sections_of(text)
+        cover = cover_of(path)
         # What makes a note work worse in the app (tools/check_notes.py lists the smaller things too).
         for level, message in check_notes.check(text, meta, title, sections):
             if level == "error":
@@ -233,6 +252,7 @@ def collect():
             "url": rel.parent.as_posix() + "/" if is_bundle else rel.as_posix(),
             "date": added_date(path),
             "progress": progress[2] if len(progress) > 2 else "",
+            "cover": cover.relative_to(ROOT).as_posix() if cover else "",
             "sections": sections,
         })
     notes.sort(key=lambda n: (n["date"], n["title"]), reverse=True)
@@ -267,6 +287,27 @@ NOTE_EXTRA = """
 <script src="__ROOT__track.js"></script>
 <script src="__ROOT__annotate.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("__ROOT__sw.js");</script>
+"""
+
+# Added before NOTE_EXTRA to the copy of a note that has a cover. The image is placed at
+# the start of the block holding the note's first <h1>, so the text there wraps around it.
+# A note with no <h1> shows no cover.
+NOTE_COVER = """
+<style>
+#notes-cover { float:right; width:clamp(84px, 24%, 136px); height:auto; margin:4px 0 14px 22px; border-radius:4px; box-shadow:0 1px 2px rgba(0,0,0,.2), 0 8px 22px -10px rgba(0,0,0,.45); }
+@media print { #notes-cover { box-shadow:none; } }
+</style>
+<script>
+(function () {
+  var h = document.querySelector("h1");
+  if (!h || !h.parentNode || document.getElementById("notes-cover")) return;
+  var img = new Image();
+  img.id = "notes-cover"; img.alt = "Book cover"; img.decoding = "async";
+  img.onerror = function () { img.remove(); };
+  img.src = "__COVER__";
+  h.parentNode.insertBefore(img, h.parentNode.firstChild);
+})();
+</script>
 """
 
 MANIFEST = {
@@ -343,13 +384,16 @@ self.addEventListener("fetch", event => {
 """
 
 
-def inject(page, prefix):
+def inject(page, prefix, cover=""):
     """Insert NOTE_HEAD right after <head> and NOTE_EXTRA just before </body>.
 
     A page with no <head> gets both at the end; one with no </body> gets them appended.
+    cover is the file name of the note's cover, which sits in the same folder.
     """
     head = NOTE_HEAD.replace("__ROOT__", prefix).encode("utf-8")
     extra = NOTE_EXTRA.replace("__ROOT__", prefix).encode("utf-8")
+    if cover:
+        extra = NOTE_COVER.replace("__COVER__", quote(cover)).encode("utf-8") + extra
     match = HEAD_RE.search(page)
     if match:
         page = page[:match.end()] + head + page[match.end():]
@@ -368,7 +412,8 @@ def copy_notes():
             dest = OUT / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             if path.suffix.lower() == ".html":
-                dest.write_bytes(inject(path.read_bytes(), "../" * (len(rel.parts) - 1)))
+                cover = cover_of(path)
+                dest.write_bytes(inject(path.read_bytes(), "../" * (len(rel.parts) - 1), cover.name if cover else ""))
             else:
                 shutil.copy2(path, dest)
 

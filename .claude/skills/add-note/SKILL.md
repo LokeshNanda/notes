@@ -58,7 +58,17 @@ A note is one self-contained HTML file. The site (see `README.md`, `tools/build.
 
    Three parts, separated by semicolons: the `localStorage` key the note writes (a list of ids, or an object of id to value); a CSS selector matching exactly one element per item in the finished page (it gives the total); the word shown after the numbers ("7 of 12 reviewed"). Find the key and the item elements in the note's own script. Check the selector's count against the real number of items.
 
-6. **Verify.** Run the checker again until no errors are left, then build:
+6. **Cover**, for a note about a book (anything filed in `books/`, or a note elsewhere that summarises one book). The index shows it beside the note and the site adds it at the top of the note; the note itself is not edited.
+
+   ```
+   python tools/fetch_covers.py "<path>" <isbn>
+   ```
+
+   Take the ISBN-13 of the edition the note says it covers (the note usually names author, publisher and edition; search the web if you do not know the ISBN). The script tries Open Library, then Google Books, and saves `<name>.jpg` next to the note (`cover.jpg` inside a note's own folder). Then **open the saved image and look at it**: it must be the right book and edition, not a "no image" placeholder. If it is wrong or nothing was found, try the ISBN of another printing of the same edition, or pass a direct image link with `--url <link>` in place of the ISBN. If no cover can be found, say so in the report and carry on; a note without a cover works as before. `python tools/fetch_covers.py` with no arguments lists book notes that have none.
+
+   The cover is named after the note, so place and name the note (step 1) before fetching it.
+
+7. **Verify.** Run the checker again until no errors are left, then build:
 
    ```
    python tools/build.py
@@ -66,4 +76,4 @@ A note is one self-contained HTML file. The site (see `README.md`, `tools/build.
 
    It must print no warning for this note. A "same title" warning means another note has that title: make this one distinguishable.
 
-7. **Report**: where the file went, what was added (quote the title, description and keywords so the user can correct them), and every warning left open with the reason.
+8. **Report**: where the file went, what was added (quote the title, description and keywords so the user can correct them), the cover (which book and edition it shows and where it came from, or that none was found), and every warning left open with the reason.

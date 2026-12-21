@@ -61,6 +61,16 @@ Nothing is required, but the index looks better when the HTML has these (ask the
 | `<meta name="keywords" content="a, b">` | Searchable tags |
 | `<meta name="notes:progress" content="key; selector; word">` | Progress on the index (see below) |
 
+### Covers
+
+A note can have a cover image, meant for book notes: an image next to the note with the same name (`books/some-book.html` and `books/some-book.jpg`; `cover.jpg` inside a note's own folder). The index shows it beside the note, and the site adds it at the top of the note next to its main heading. To download one by ISBN:
+
+```
+python tools/fetch_covers.py books/some-book.html 9780321125217
+```
+
+It looks at Open Library, then Google Books. Pass `--url <image link>` in place of the ISBN to use another image, and run it with no arguments to list the book notes that have no cover. `/add-note` does this for a new book note.
+
 The date shown is the date the file was first committed. The build prints a warning (an annotation on the GitHub Action run) for a note with no description and for two notes with the same title, since those are hard to tell apart on the index.
 
 ### Progress on the index
