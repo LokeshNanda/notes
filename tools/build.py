@@ -15,7 +15,8 @@ What it writes to _site/:
     manifest.webmanifest    makes the site installable as an app
     icons/                  generated app icons
     sw.js                   service worker that stores every file for offline reading
-    sync.js                 optional sync of progress and highlights (see tools/sync.js)
+    sync.js                 optional sync of progress and highlights (see tools/sync.js), with
+                            the list of moved notes from tools/moved.json filled in
     track.js                reading history and "resume where you stopped" (see tools/track.js)
     annotate.js             highlights and comments on notes (see tools/annotate.js)
     qr.js                   QR code of the sync setup link (see tools/qr.js)
@@ -459,6 +460,28 @@ def write_service_worker():
     return len(urls)
 
 
+def write_sync(notes):
+    """Write sync.js with tools/moved.json in it: {old path of a note: its path now}.
+
+    Reading history and highlights are stored in the browser under a note's path, so a
+    note that is moved or renamed is listed there and sync.js carries them over.
+    """
+    moved_file = ROOT / "tools" / "moved.json"
+    moved = json.loads(moved_file.read_text(encoding="utf-8")) if moved_file.exists() else {}
+    urls = {note["url"] for note in notes}
+    for old, new in moved.items():
+        if new not in urls:
+            warn(f"tools/moved.json sends {old} to {new}, which is not a note")
+        if old in urls:
+            warn(f"tools/moved.json lists {old} as moved, but a note is still there")
+    script = (ROOT / "tools" / "sync.js").read_text(encoding="utf-8")
+    marker = "/*MOVED*/{}/*END*/"
+    if marker not in script:
+        warn("tools/sync.js has no /*MOVED*/{}/*END*/ marker, so moved notes lose their history")
+    data = json.dumps(moved, ensure_ascii=False).replace("<", "\\u003c")
+    (OUT / "sync.js").write_text(script.replace(marker, data), encoding="utf-8", newline="\n")
+
+
 def main():
     notes, sections = collect()
     if OUT.exists():
@@ -474,6 +497,7 @@ def main():
     (OUT / "manifest.webmanifest").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8", newline="\n")
     for name in SCRIPTS:
         shutil.copy2(ROOT / "tools" / name, OUT / name)
+    write_sync(notes)
     (OUT / "icons").mkdir()
     for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
         (OUT / "icons" / name).write_bytes(png(size))

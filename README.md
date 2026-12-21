@@ -25,6 +25,8 @@ That is all. On push, a GitHub Action rebuilds the searchable index page and pub
 - **Top-level folder = category.** Keep them broad. Use `inbox/` when you do not want to decide yet, and move the file later.
 - **Sub-folder = specific technology or sub-topic.** Its name becomes a searchable tag automatically, so `data-engineering/kafka/consumer-groups.html` is found by searching "kafka".
 - **File names:** lowercase, hyphenated, descriptive: `consumer-groups.html`.
+- **Book notes** go by subject, in a `books/` sub-folder of the category the book is about: `data-engineering/books/fode-revision-notes.html`. The category filter then shows them with the other notes on that subject, and searching "books" lists every book.
+- **Moving or renaming a note that is already published:** add a line to `tools/moved.json`, `"old/path.html": "new/path.html"`. Reading history and highlights are stored in the browser under the note's path, and this list is how they follow the note. Move its cover image with it.
 - **Notes with assets** (images, separate CSS or JS) get their own folder with an `index.html`: `system-design/url-shortener/index.html`.
 
 ## Checking a note
@@ -63,10 +65,10 @@ Nothing is required, but the index looks better when the HTML has these (ask the
 
 ### Covers
 
-A note can have a cover image, meant for book notes: an image next to the note with the same name (`books/some-book.html` and `books/some-book.jpg`; `cover.jpg` inside a note's own folder). The index shows it beside the note, and the site adds it at the top of the note next to its main heading. To download one by ISBN:
+A note can have a cover image, meant for book notes: an image next to the note with the same name (`programming/books/some-book.html` and `programming/books/some-book.jpg`; `cover.jpg` inside a note's own folder). The index shows it beside the note, and the site adds it at the top of the note next to its main heading. To download one by ISBN:
 
 ```
-python tools/fetch_covers.py books/some-book.html 9780321125217
+python tools/fetch_covers.py programming/books/some-book.html 9780321125217
 ```
 
 It looks at Open Library, then Google Books. Pass `--url <image link>` in place of the ISBN to use another image, and run it with no arguments to list the book notes that have no cover. `/add-note` does this for a new book note.

@@ -1,0 +1,12 @@
+{
+ "books/DDIA-revision-notes-first-edition.html": "distributed-systems/books/ddia-revision-notes-first-edition.html",
+ "books/DDIA revision notes-second-edition.html": "distributed-systems/books/ddia-revision-notes-second-edition.html",
+ "books/Data Warehouse Toolkit revision notes.html": "data-engineering/books/data-warehouse-toolkit-revision-notes.html",
+ "books/FoDE revision notes.html": "data-engineering/books/fode-revision-notes.html",
+ "books/data-engineering-design-patterns-revision-notes.html": "data-engineering/books/data-engineering-design-patterns-revision-notes.html",
+ "books/ddd-revision-notes.html": "programming/books/ddd-revision-notes.html",
+ "books/aposd-revision-notes.html": "programming/books/aposd-revision-notes.html",
+ "books/pragmatic-programmer-revision-notes.html": "programming/books/pragmatic-programmer-revision-notes.html",
+ "books/missing-readme-revision-notes.html": "programming/books/missing-readme-revision-notes.html",
+ "books/common-sense-dsa-revision-notes.html": "cs-fundamentals/books/common-sense-dsa-revision-notes.html"
+}

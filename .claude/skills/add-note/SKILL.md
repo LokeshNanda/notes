@@ -10,12 +10,12 @@ A note is one self-contained HTML file. The site (see `README.md`, `tools/build.
 ## Hard limits
 
 - **Do not restyle or rewrite the note.** Leave its design, layout, wording, fonts and scripts as they are. Only add what is missing from the list below, with the smallest edit that does it.
-- **Never rename or move a note that is already committed** (`git ls-files -- <path>` prints it). Highlights and progress are stored under the note's path, so a rename detaches them. Report a bad name on such a note and leave it. A new, uncommitted file can be named freely.
+- **Do not rename or move a note that is already committed** (`git ls-files -- <path>` prints it) unless the user asks for it. Highlights and reading history are stored under the note's path, so a rename detaches them. Report a bad name on such a note and leave it. When the user does ask: use `git mv`, move the cover image with it, and add `"old/path.html": "new/path.html"` to `tools/moved.json`, which is how the site carries the stored data over. If the note moves a second time, point its earlier entries at the newest path too. A new, uncommitted file can be named freely.
 - Do not commit or push unless asked.
 
 ## Steps
 
-1. **Place and name it** (new files only). Path is `<category>/<name>.html`, or `<category>/<topic>/<name>.html` when it is about one technology (the topic folder becomes a search tag). Categories are listed in `README.md`; use an existing one when it fits, `inbox/` when unsure. Folder and file names are lowercase words joined by hyphens. A note with its own images or scripts is a folder with an `index.html`. If the user did not name a category, pick the best fit and say which.
+1. **Place and name it** (new files only). Path is `<category>/<name>.html`, or `<category>/<topic>/<name>.html` when it is about one technology (the topic folder becomes a search tag). Categories are listed in `README.md`; use an existing one when it fits, `inbox/` when unsure. A note on one book goes in the `books/` folder of the category the book is about (`data-engineering/books/`, `programming/books/`), not in a category of its own. Folder and file names are lowercase words joined by hyphens. A note with its own images or scripts is a folder with an `index.html`. If the user did not name a category, pick the best fit and say which.
 
 2. **Run the checker** and read every line:
 
@@ -58,7 +58,7 @@ A note is one self-contained HTML file. The site (see `README.md`, `tools/build.
 
    Three parts, separated by semicolons: the `localStorage` key the note writes (a list of ids, or an object of id to value); a CSS selector matching exactly one element per item in the finished page (it gives the total); the word shown after the numbers ("7 of 12 reviewed"). Find the key and the item elements in the note's own script. Check the selector's count against the real number of items.
 
-6. **Cover**, for a note about a book (anything filed in `books/`, or a note elsewhere that summarises one book). The index shows it beside the note and the site adds it at the top of the note; the note itself is not edited.
+6. **Cover**, for a note about a book (anything filed in a `books/` folder, or a note elsewhere that summarises one book). The index shows it beside the note and the site adds it at the top of the note; the note itself is not edited.
 
    ```
    python tools/fetch_covers.py "<path>" <isbn>

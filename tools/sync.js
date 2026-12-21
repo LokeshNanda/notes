@@ -248,6 +248,35 @@
   // Read a value without marking it as something this page draws (so no reload when it changes).
   function peek(key) { try { return rawGet.call(ls, String(key)); } catch (e) { return null; } }
 
+  // Notes that were moved or renamed (tools/moved.json, filled in here by tools/build.py:
+  // old path -> new path). Reading history and highlights are kept under a note's path,
+  // so what this device holds under an old path is carried over to the new one, once.
+  // It goes through the storage calls above, so the move reaches the other devices too.
+  var MOVED = /*MOVED*/{}/*END*/;
+  (function () {
+    var olds = Object.keys(MOVED);
+    if (!olds.length) return;
+    try {
+      var lib = read("notes-lib", null), changed = false;
+      olds.forEach(function (old) {
+        var to = MOVED[old], marks = read("notes-hl:" + old, null);
+        if (marks && typeof marks === "object") {
+          var there = read("notes-hl:" + to, {});
+          Object.keys(there).forEach(function (id) { marks[id] = there[id]; });
+          ls.setItem("notes-hl:" + to, JSON.stringify(marks));
+        }
+        if (rawGet.call(ls, "notes-hl:" + old) !== null) ls.removeItem("notes-hl:" + old);
+        if (lib && typeof lib === "object" && own.call(lib, old)) {
+          var was = lib[old], now = lib[to];
+          if (!now || typeof now !== "object" || (was && (was.o || 0) > (now.o || 0))) lib[to] = was;
+          delete lib[old];
+          changed = true;
+        }
+      });
+      if (changed) ls.setItem("notes-lib", JSON.stringify(lib));
+    } catch (e) {}
+  })();
+
   window.NotesSync = { config: config, status: status, sync: sync, connect: connect, disconnect: disconnect, link: link, watch: watch, seen: seenKeys, keys: allKeys, peek: peek };
 
   document.addEventListener("visibilitychange", function () {

@@ -1,8 +1,8 @@
 """Download a book's cover and save it next to its note, where the build finds it.
 
-    python tools/fetch_covers.py books/some-book.html 9780321125217
-    python tools/fetch_covers.py books/some-book.html --url https://example.com/cover.jpg
-    python tools/fetch_covers.py                       list the notes in books/ with no cover
+    python tools/fetch_covers.py programming/books/some-book.html 9780321125217
+    python tools/fetch_covers.py programming/books/some-book.html --url https://example.com/cover.jpg
+    python tools/fetch_covers.py                       list the notes in a books/ folder with no cover
 
 The cover of <folder>/<name>.html is <folder>/<name>.jpg (or .png, .webp); for a note
 that is a folder with an index.html, it is cover.jpg in that folder. tools/build.py shows
@@ -76,7 +76,7 @@ def fetch(note, isbn=None, url=None):
 def main(argv):
     if not argv:
         missing = [path for category, path, _ in build.note_files()
-                   if category.name == "books" and not build.cover_of(path)]
+                   if "books" in path.relative_to(build.ROOT).parts and not build.cover_of(path)]
         for path in missing:
             print(path.relative_to(build.ROOT).as_posix())
         print(f"{len(missing)} book notes without a cover" if missing else "every book note has a cover")
