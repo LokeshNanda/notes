@@ -56,6 +56,8 @@ A note is one self-contained HTML file. The site (see `README.md`, `tools/build.
    <meta name="notes:progress" content="fode-reviewed; .rev[data-ch]; reviewed">
    ```
 
+   When the note's chapters each have a "mark reviewed" control, prefer a selector of the form `.rev[data-ch]` (optional tag and class, then one attribute whose value is the `id` of the chapter's element). The index then also lists the note's chapters under "Revise today", and "Quiz me" uses its `<details class="q">` recall questions. After the build, check `_site/quiz.json` has questions for the note if it has such questions.
+
    Three parts, separated by semicolons: the `localStorage` key the note writes (a list of ids, or an object of id to value); a CSS selector matching exactly one element per item in the finished page (it gives the total); the word shown after the numbers ("7 of 12 reviewed"). Find the key and the item elements in the note's own script. Check the selector's count against the real number of items.
 
 6. **Cover**, for a note about a book (anything filed in a `books/` folder, or a note elsewhere that summarises one book). The index shows it beside the note and the site adds it at the top of the note; the note itself is not edited.

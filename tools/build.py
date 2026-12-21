@@ -10,6 +10,7 @@ What it writes to _site/:
     index.html              searchable list of every note (from tools/pages/index.html)
     highlights.html         every highlight and comment, across notes (tools/pages/highlights.html)
     search.json             the text of every note, cut into sections, for the search
+    quiz.json               the recall questions of every note, for "Quiz me" on the index
     <category>/...          a copy of each note, with a "back to Notes" link added, and its
                             cover (when it has one) shown next to its main heading
     manifest.webmanifest    makes the site installable as an app
@@ -172,6 +173,107 @@ def sections_of(text):
     return parser.result()
 
 
+ITEM_RE = re.compile(r"^([a-z][\w-]*)?((?:\.[\w-]+)*)\[([\w-]+)\]$", re.I)
+
+
+class Study(HTMLParser):
+    """Read what the index needs for "Revise today" and "Quiz me" from one note.
+
+    items: the things the note tracks progress on (its chapters), as [id, title], in order.
+    They are found with the selector in the note's notes:progress tag when it has the form
+    tag.class[attribute] (tag and class optional), for example .rev[data-ch]: the value of
+    that attribute is the id of the chapter's element. The title is the chapter's <summary>
+    (its number and name, when those are marked with class "n" and "t") or first heading.
+
+    questions: every <details class="q"> as {"c": id of the chapter around it, "q": the
+    text of its <summary>, "a": the text of the rest}.
+    """
+
+    def __init__(self, selector):
+        super().__init__(convert_charrefs=True)
+        match = ITEM_RE.match(selector.strip())
+        # (tag, classes, attribute) an item's element must have; None when the selector is another kind
+        self.rule = match and ((match.group(1) or "").lower(),
+                               set(filter(None, (match.group(2) or "").split("."))), match.group(3).lower())
+        self.stack = []        # open elements: [tag, id, classes]
+        self.ids = []          # item ids, in order
+        self.titles = {}       # id -> {"n": [...], "t": [...], "all": [...]}, from the element's title
+        self.questions = []
+        self.question = None   # the question being read
+        self.titling = None    # (id, tag) of the title element being read
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = set((attrs.get("class") or "").split())
+        if self.rule:
+            want_tag, want_classes, attribute = self.rule
+            value = (attrs.get(attribute) or "").strip()
+            if value and (not want_tag or tag == want_tag) and want_classes <= classes and value not in self.ids:
+                self.ids.append(value)
+        if tag in Sections.VOID:
+            return
+        parent = self.stack[-1] if self.stack else None
+        if tag == "details" and "q" in classes and not self.question:
+            self.question = {"ids": [e[1] for e in self.stack if e[1]], "q": [], "a": [], "depth": len(self.stack), "in": "a"}
+        elif self.question and tag == "summary" and len(self.stack) == self.question["depth"] + 1:
+            self.question["in"] = "q"
+        elif not self.question and not self.titling and parent and parent[1] and parent[1] not in self.titles \
+                and tag in ("summary", "h1", "h2", "h3", "h4"):
+            self.titles[parent[1]] = {"n": [], "t": [], "all": []}
+            self.titling = (parent[1], tag, len(self.stack))
+        if self.question:
+            self.question[self.question["in"]].append(" ")
+        self.stack.append([tag, (attrs.get("id") or "").strip(), classes])
+
+    def handle_endtag(self, tag):
+        if not any(entry[0] == tag for entry in self.stack):
+            return
+        while self.stack:
+            name = self.stack.pop()[0]
+            depth = len(self.stack)
+            if self.question:
+                if depth == self.question["depth"]:
+                    text = {k: " ".join("".join(self.question[k]).split()) for k in ("q", "a")}
+                    if text["q"] and text["a"]:
+                        self.questions.append({"ids": self.question["ids"], **text})
+                    self.question = None
+                elif depth == self.question["depth"] + 1 and name == "summary":
+                    self.question["in"] = "a"
+            if self.titling and depth == self.titling[2]:
+                self.titling = None
+            if name == tag:
+                break
+
+    def handle_data(self, data):
+        if self.question:
+            self.question[self.question["in"]].append(data)
+        elif self.titling:
+            title = self.titles[self.titling[0]]
+            title["all"].append(data + " ")
+            for part in ("n", "t"):
+                if self.stack and part in self.stack[-1][2]:
+                    title[part].append(data + " ")
+
+
+def study_of(text, selector):
+    """Return (items as [[id, title]], questions as [{"c", "q", "a"}]) for one note."""
+    parser = Study(selector)
+    try:
+        parser.feed(text)
+        parser.close()
+    except Exception:
+        return [], []
+    clean = lambda parts: " ".join("".join(parts).split())
+    items = []
+    for ident in parser.ids:
+        title = parser.titles.get(ident, {"n": [], "t": [], "all": []})
+        items.append([ident, (clean(title["n"] + title["t"]) if title["t"] else clean(title["all"])) or ident])
+    known = set(parser.ids)
+    questions = [{"c": next((i for i in reversed(q["ids"]) if i in known), ""), "q": q["q"], "a": q["a"]}
+                 for q in parser.questions]
+    return items, questions
+
+
 def humanize(slug):
     return re.sub(r"[-_]+", " ", slug).strip().capitalize()
 
@@ -225,7 +327,7 @@ def note_files():
 
 
 def collect():
-    """Return (notes for the index, sections for the search)."""
+    """Return (notes for the index, sections for the search, questions for the quiz)."""
     notes = []
     for category_dir, path, is_bundle in note_files():
         rel = path.relative_to(ROOT)
@@ -240,6 +342,7 @@ def collect():
         progress = [part.strip() for part in meta.get("notes:progress", "").split(";")]
         sections = sections_of(text)
         cover = cover_of(path)
+        items, questions = study_of(text, progress[1] if len(progress) > 2 else "")
         # What makes a note work worse in the app (tools/check_notes.py lists the smaller things too).
         for level, message in check_notes.check(text, meta, title, sections):
             if level == "error":
@@ -253,6 +356,12 @@ def collect():
             "url": rel.parent.as_posix() + "/" if is_bundle else rel.as_posix(),
             "date": added_date(path),
             "progress": progress[2] if len(progress) > 2 else "",
+            # For "Revise today" and "Quiz me": the storage key the note keeps its progress
+            # under, and its chapters as [id, title].
+            "key": progress[0] if len(progress) > 2 else "",
+            "items": items,
+            "folder": folders[0] if folders else "",
+            "questions": questions,
             "cover": cover.relative_to(ROOT).as_posix() if cover else "",
             "sections": sections,
         })
@@ -264,7 +373,8 @@ def collect():
         if len(same) > 1:
             warn("these notes have the same title and look identical on the index: " + ", ".join(same))
     sections = [{"n": i, **section} for i, note in enumerate(notes) for section in note.pop("sections")]
-    return notes, sections
+    questions = [{"n": i, **question} for i, note in enumerate(notes) for question in note.pop("questions")]
+    return notes, sections, questions
 
 
 # Added to the copy of every note in _site/. NOTE_HEAD goes first in <head>, so it
@@ -483,7 +593,7 @@ def write_sync(notes):
 
 
 def main():
-    notes, sections = collect()
+    notes, sections, questions = collect()
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
@@ -494,6 +604,8 @@ def main():
         (OUT / name).write_text(page.replace("__NOTES__", data), encoding="utf-8", newline="\n")
     (OUT / "search.json").write_text(
         json.dumps(sections, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+    (OUT / "quiz.json").write_text(
+        json.dumps(questions, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     (OUT / "manifest.webmanifest").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8", newline="\n")
     for name in SCRIPTS:
         shutil.copy2(ROOT / "tools" / name, OUT / name)

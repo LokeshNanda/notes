@@ -82,6 +82,12 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
   .chips .n { font-size:12px; opacity:.7; font-variant-numeric:tabular-nums; }
   select { flex:none; }
+  .tools { flex:none; display:flex; gap:8px; }
+  #view { width:36px; padding:0; justify-content:center; }
+  /* the sub-folders of the chosen category, as a second, smaller row of filters */
+  .filters:has(+ .subs:not([hidden])) { margin-bottom:10px; }
+  .subs { margin:0 0 22px; gap:6px; }
+  .subs button { min-height:30px; padding:4px 11px; font-size:13px; }
 
   /* the list */
   ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
@@ -125,6 +131,46 @@
   .more { margin:6px 0 0 10px; min-height:30px; font-size:13px; padding:3px 11px; }
   .empty { display:grid; justify-items:center; gap:10px; padding:44px 16px; color:var(--muted); text-align:center; }
   .empty svg { width:30px; height:30px; stroke-width:1.5; opacity:.6; }
+
+  /* the list as a grid of covers */
+  ul.grid { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:22px 16px; }
+  .grid .note { background:none; border:0; border-radius:0; overflow:visible; }
+  .grid .note:hover { box-shadow:none; transform:none; }
+  .tile { display:block; color:inherit; text-decoration:none; border-radius:6px; }
+  .tile .cover { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:5px; }
+  .tile:hover .cover { transform:translateY(-2px); }
+  .tile .t { margin-top:9px; font-size:13.5px; line-height:1.3; font-weight:600; letter-spacing:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .tile:hover .t { color:var(--accent); }
+  .tile .bar { flex:none; margin-top:7px; height:4px; }
+  .tile .tm { margin-top:4px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+
+  /* "revise today": chapters that are due, and the way into the quiz */
+  .revise { margin:0 0 12px; padding:14px 18px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  .revise-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .revise-head h2 { margin:0; font-size:12px; }
+  .revise-head .badge { margin-left:8px; letter-spacing:0; }
+  #quiz-open { min-height:30px; padding:4px 12px; font-size:13px; }
+  .rv { display:flex; align-items:baseline; gap:10px; margin:0 -8px; padding:7px 8px; border-radius:9px; color:inherit; text-decoration:none; transition:background-color .15s; }
+  .rv:first-child { margin-top:6px; }
+  .rv:hover { background:var(--soft); }
+  .rv > span:first-child { flex:1; min-width:0; }
+  .rv b { display:block; font-weight:600; font-size:15px; line-height:1.35; }
+  .rv:hover b { color:var(--accent); }
+  .rv small { display:block; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+  .rv .why { flex:none; color:var(--muted); font-size:12.5px; white-space:nowrap; }
+  .rv .why.late { color:var(--due); }
+  .revise .quiet { margin:8px 0 2px; color:var(--muted); font-size:14px; }
+  .revise .more { margin:4px 0 2px; }
+
+  /* the quiz */
+  .quiz-step { margin-left:auto; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+  .quiz-from { color:var(--muted); font-size:13px; margin:0 0 8px; }
+  .quiz-q { font-size:18px; font-weight:650; line-height:1.35; letter-spacing:-.01em; margin:0 0 16px; }
+  .quiz-a { margin:0 0 16px; padding:12px 14px; background:var(--soft); border-radius:10px; animation:rise .25s var(--ease) both; }
+  .quiz-score { font-size:26px; font-weight:700; letter-spacing:-.02em; margin:4px 0 2px; }
+  #quiz-body .rv { margin:0 -8px; }
+  #quiz-body h3 { margin:14px 0 2px; font-size:13px; color:var(--muted); font-weight:600; }
+  #quiz-body .btns { margin-top:16px; }
 
   /* notices and "continue reading" */
   .box { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:0 0 14px; padding:12px 14px 12px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; font-size:15px; animation:rise .4s var(--ease) both; }
@@ -185,7 +231,10 @@
     .chips { flex-wrap:nowrap; overflow-x:auto; margin:-4px -20px; padding:4px 20px; scrollbar-width:none; scroll-snap-type:x proximity; -webkit-mask-image:linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent); }
     .chips::-webkit-scrollbar { display:none; }
     .chips button { flex:none; scroll-snap-align:center; }
-    select { align-self:flex-end; }
+    .tools { align-self:flex-end; }
+    .subs { margin:-4px -20px 14px; }
+    ul.grid { grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:18px 12px; }
+    .revise { padding:13px 15px 10px; }
     .row, .continue { padding:14px 15px; }
     .row.covered { gap:13px; }
     .row .cover { width:54px; }
@@ -222,6 +271,13 @@
     </span>
   </div>
   <a class="continue" id="continue" hidden></a>
+  <section class="revise" id="revise" aria-labelledby="revise-title" hidden>
+    <div class="revise-head">
+      <h2 class="eyebrow" id="revise-title">Revise today</h2>
+      <button id="quiz-open" type="button">Quiz me</button>
+    </div>
+    <div id="revise-list"></div>
+  </section>
   <div class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search everything in your notes" aria-label="Search notes" aria-keyshortcuts="/" autocomplete="off" autofocus>
@@ -229,15 +285,27 @@
   </div>
   <div class="filters">
     <div class="chips" id="chips" role="group" aria-label="Category"></div>
-    <select id="sort" aria-label="Sort notes">
-      <option value="new">Newest first</option>
-      <option value="opened">Recently opened</option>
-      <option value="review">Longest since progress</option>
-      <option value="title">Title A to Z</option>
-    </select>
+    <div class="tools">
+      <button id="view" type="button"></button>
+      <select id="sort" aria-label="Sort notes">
+        <option value="new">Newest first</option>
+        <option value="opened">Recently opened</option>
+        <option value="review">Longest since progress</option>
+        <option value="title">Title A to Z</option>
+      </select>
+    </div>
   </div>
+  <div class="chips subs" id="subs" role="group" aria-label="Topic" hidden></div>
   <ul id="list"></ul>
 </main>
+<dialog id="quiz" aria-labelledby="quiz-title" tabindex="-1">
+  <div class="dlg-head">
+    <h2 id="quiz-title">Quiz</h2>
+    <span class="quiz-step" id="quiz-step"></span>
+    <button class="x" id="quiz-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div id="quiz-body"></div>
+</dialog>
 <dialog id="sync" aria-labelledby="sync-title" tabindex="-1">
   <div class="dlg-head">
     <h2 id="sync-title">Sync and backup</h2>
@@ -290,6 +358,8 @@ const ICONS = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   none: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5M8.5 11h5",
   dark: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   light: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
 };
 function icon(name) {
@@ -325,7 +395,8 @@ function setTheme(next) {
 }
 
 // "ai-engineering" reads as "AI engineering", "books" as "Books".
-const pretty = category => category.replace(/-/g, " ").replace(/^(\w{1,2}\b|\w)/, c => c.toUpperCase());
+const NAMES = { rag: "RAG", llms: "LLMs" };
+const pretty = category => NAMES[category] || category.replace(/-/g, " ").replace(/^(\w{1,2}\b|\w)/, c => c.toUpperCase());
 // Category and sort changes move the cards to their new places instead of swapping them at once.
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function shift() {
@@ -367,6 +438,67 @@ function readState() {
   $("hl-link").setAttribute("aria-label", total ? "Highlights, " + total : "Highlights");
 }
 function past(n) { const e = lib[n.url]; return e && typeof e === "object" ? e : {}; }
+
+// ---------- what is due for revision ----------
+
+// A note keeps, under its own storage key, the day each chapter was last marked as reviewed.
+// From that this page works out when a chapter should come back: 3 days after the first
+// review, then 7, 16, 35 and 75 days after each one that follows. How many times a chapter
+// has been reviewed is counted here, under "notes-revise", as "<note's key>|<chapter>" ->
+// [times reviewed, when last]. The quiz keeps its results under "notes-quiz", as
+// "<note's key>|<chapter>|<question>" -> [times right, times wrong, when last, last was right].
+// A chapter with a question missed since its last review is due at once.
+const STEPS = [3, 7, 16, 35, 75];
+let reviews = {}, quizzed = {};
+function reviewDates(n) {
+  const out = {}, v = n.key && n.items.length ? stored(n.key) : null;
+  if (v && !Array.isArray(v)) n.items.forEach(([id]) => {
+    const t = typeof v[id] === "string" ? Date.parse(v[id]) : NaN;
+    if (!isNaN(t)) out[id] = t;
+  });
+  return out;
+}
+function readReviews() {
+  reviews = stored("notes-revise") || {};
+  quizzed = stored("notes-quiz") || {};
+  let changed = false;
+  NOTES.forEach(n => {
+    n.dates = reviewDates(n);
+    Object.entries(n.dates).forEach(([id, t]) => {
+      const k = n.key + "|" + id, was = reviews[k];
+      if (!Array.isArray(was)) reviews[k] = [1, t];
+      else if (t - was[1] > DAY / 2) reviews[k] = [was[0] + 1, t];   // marking twice in one sitting counts once
+      if (reviews[k] !== was) changed = true;
+    });
+  });
+  if (changed) try { localStorage.setItem("notes-revise", JSON.stringify(reviews)); } catch (e) {}
+}
+// The chapters to show under "Revise today": first those with a missed quiz question, then
+// the ones most overdue. With fewer than three, the next unread chapter of the notes opened
+// most recently fills the list.
+function queue() {
+  const now = Date.now(), due = [], later = [];
+  const missed = {};
+  Object.entries(quizzed).forEach(([k, r]) => {
+    if (Array.isArray(r) && !r[3]) { const ch = k.split("|").slice(0, 2).join("|"); missed[ch] = Math.max(missed[ch] || 0, r[2] || 0); }
+  });
+  NOTES.forEach(n => n.items.forEach(([id, title]) => {
+    const t = n.dates[id];
+    if (!t) return;
+    const k = n.key + "|" + id, times = Array.isArray(reviews[k]) ? reviews[k][0] : 1;
+    const at = t + STEPS[Math.min(times, STEPS.length) - 1] * DAY;
+    if (missed[k] > t) due.push({ n, id, title, rank: 0, at: missed[k], why: "missed in a quiz", late: true });
+    else if (at <= now) due.push({ n, id, title, rank: 1, at, why: "reviewed " + ago(t), late: now - at > 7 * DAY });
+    else later.push(at);
+  }));
+  due.sort((a, b) => a.rank - b.rank || a.at - b.at);
+  const fresh = [];
+  NOTES.filter(n => past(n).o && n.items.some(([id]) => !n.dates[id])).sort(sorters.opened).slice(0, Math.max(0, 3 - due.length)).forEach(n => {
+    const [id, title] = n.items.find(([id]) => !n.dates[id]);
+    fresh.push({ n, id, title, why: Object.keys(n.dates).length ? "next chapter" : "not started" });
+  });
+  return { due, fresh, next: later.length ? Math.min(...later) : 0 };
+}
 function progressText(n) {
   const e = past(n), word = n.progress || "done";
   if (e.n) return e.d + " of " + e.n + " " + word;
@@ -384,12 +516,16 @@ let kept = "";
 try { kept = sessionStorage.getItem("notes-filters") || ""; } catch (e) {}
 const start = new URLSearchParams(location.search.length > 1 ? location.search : kept);
 let active = cats.includes(start.get("cat")) ? start.get("cat") : "all";
+let sub = start.get("sub") || "";   // a sub-folder of the category, from the second row of filters
+let view = "list";                  // "list" or "grid", kept on this device
+try { if (localStorage.getItem("notes-view") === "grid") view = "grid"; } catch (e) {}
 q.value = start.get("q") || "";
 if ([...sortBy.options].some(o => o.value === start.get("sort"))) sortBy.value = start.get("sort");
 function remember() {
   const p = new URLSearchParams();
   if (q.value.trim()) p.set("q", q.value.trim());
   if (active !== "all") p.set("cat", active);
+  if (sub) p.set("sub", sub);
   if (sortBy.value !== "new") p.set("sort", sortBy.value);
   const s = p.toString();
   try { sessionStorage.setItem("notes-filters", s); } catch (e) {}
@@ -503,6 +639,21 @@ function row(n) {
   return link;
 }
 
+// A note in the grid view: its cover, its title and how far along it is.
+function tile(n) {
+  const a = el("a", "tile"), e = past(n);
+  a.href = n.url;
+  a.title = n.title;
+  a.append(cover(n), el("div", "t", n.title.replace(/\s+revision notes\b/i, "")));
+  if (e.n) {
+    const bar = el("div", "bar"), fill = el("i");
+    fill.style.width = Math.round(100 * e.d / e.n) + "%";
+    bar.append(fill);
+    a.append(bar, el("div", "tm", e.d + " of " + e.n));
+  }
+  return a;
+}
+
 function hitList(n, hits, terms) {
   const box = el("div", "hits"), all = expanded.has(n.url);
   (all ? hits : hits.slice(0, 3)).forEach(s => {
@@ -535,6 +686,60 @@ function showContinue(searching) {
   box.replaceChildren(cover(last), body, go);
 }
 
+// The notes the filters leave, before the search words are applied.
+function inScope(n) { return (active === "all" || n.category === active) && (!sub || n.folder === sub); }
+
+// The second row of filters: the sub-folders of the chosen category. With "All" chosen it
+// offers the sub-folders that several categories share (books).
+function paintSubs() {
+  const box = $("subs"), scope = NOTES.filter(n => active === "all" || n.category === active);
+  const groups = new Map();
+  scope.forEach(n => { if (n.folder) groups.set(n.folder, (groups.get(n.folder) || new Set()).add(n.category)); });
+  const names = [...groups.keys()].filter(f => active === "all" ? groups.get(f).size > 1 : true).sort((a, b) => a.localeCompare(b));
+  if (!names.includes(sub)) sub = "";
+  box.hidden = active === "all" ? !names.length : names.length < 2;
+  if (box.hidden) { sub = ""; box.replaceChildren(); return; }
+  box.replaceChildren(...["", ...names].map(f => {
+    const b = el("button", "", f ? pretty(f) : "Any topic");
+    b.type = "button";
+    b.append(el("span", "n", String(scope.filter(n => !f || n.folder === f).length)));
+    b.setAttribute("aria-pressed", f === sub);
+    b.onclick = () => { sub = f; remember(); shift(); };
+    return b;
+  }));
+}
+
+function reviseRow(x, close) {
+  const a = el("a", "rv"), text = el("span");
+  a.href = x.n.url + "?at=" + encodeURIComponent(x.id);
+  text.append(el("b", "", x.title), el("small", "", x.n.title.replace(/\s+revision notes\b/i, "")));
+  a.append(text, el("span", "why" + (x.late ? " late" : ""), x.why));
+  if (close) a.onclick = close;
+  return a;
+}
+let allDue = false;   // the whole list of due chapters is shown, not only the first three
+function showRevise(searching) {
+  const box = $("revise"), rows = $("revise-list"), title = $("revise-title");
+  box.hidden = searching || !NOTES.some(n => n.items.length);
+  if (box.hidden) return;
+  const { due, fresh, next } = queue();
+  title.replaceChildren("Revise today");
+  if (due.length) title.append(el("span", "badge", String(due.length)));
+  rows.replaceChildren(...(allDue ? due : due.slice(0, 3)).map(x => reviseRow(x)));
+  if (!allDue && due.length > 3) {
+    const more = el("button", "more", "Show " + (due.length - 3) + " more");
+    more.type = "button";
+    more.onclick = () => { allDue = true; showRevise(false); };
+    rows.append(more);
+  }
+  if (!due.length) {
+    const days = Math.max(1, Math.ceil((next - Date.now()) / DAY));
+    rows.append(el("p", "quiet", next ? "Nothing is due today. The next chapter comes back " + (days === 1 ? "tomorrow." : "in " + days + " days.")
+      : "Mark a chapter as reviewed inside a note, and it comes back here when it is time to revise it."));
+  }
+  fresh.forEach(x => rows.append(reviseRow(x)));
+}
+
 let first = true, shownCount = 0;
 let offline = "";   // what the count line says about the offline copy
 function paintCount() {
@@ -555,16 +760,19 @@ function render() {
       found.get(n).push(s);
     });
   }
+  paintSubs();
   const shown = NOTES.filter(n => {
-    if (active !== "all" && n.category !== active) return false;
+    if (!inScope(n)) return false;
     const hay = [n.title, n.description, n.category, ...n.tags].join(" ").toLowerCase();
     return terms.every(t => hay.includes(t)) || found.has(n);
   }).sort(sorters[sortBy.value] || sorters.new);
+  const grid = view === "grid" && !terms.length;   // a search shows where it matched, which needs the list
+  list.className = grid ? "grid" : "";
   list.replaceChildren(...shown.map((n, i) => {
     const li = el("li", "note" + (first ? " intro" : ""));
     if (first) li.style.setProperty("--i", Math.min(i, 10));   // the cards arrive one after another, once
     if (shown.length <= 40) li.style.viewTransitionName = "note-" + NOTES.indexOf(n);
-    li.append(row(n));
+    li.append(grid ? tile(n) : row(n));
     if (found.has(n)) li.append(hitList(n, found.get(n), terms));
     return li;
   }));
@@ -575,6 +783,7 @@ function render() {
     list.append(none);
   }
   showContinue(terms.length > 0);
+  showRevise(terms.length > 0);
   first = false;
   shownCount = shown.length;
   paintCount();
@@ -588,6 +797,7 @@ cats.forEach(c => {
   b.setAttribute("aria-pressed", c === active);
   b.onclick = () => {
     active = c;
+    sub = "";
     [...chips.children].forEach(x => x.setAttribute("aria-pressed", x.dataset.c === c));
     b.scrollIntoView({ block: "nearest", inline: "center", behavior: calm.matches ? "auto" : "smooth" });
     remember();
@@ -606,15 +816,108 @@ addEventListener("keydown", e => {
   }
 });
 
+// List or grid. The button shows the view it switches to.
+function paintView() {
+  const other = view === "grid" ? "list" : "grid", btn = $("view");
+  btn.replaceChildren(icon(other));
+  btn.setAttribute("aria-label", "Show as " + (other === "grid" ? "a grid of covers" : "a list"));
+  btn.title = btn.getAttribute("aria-label");
+}
+$("view").onclick = () => {
+  view = view === "grid" ? "list" : "grid";
+  try { localStorage.setItem("notes-view", view); } catch (e) {}
+  paintView();
+  shift();
+};
+paintView();
+
 remember();
 readState();
+readReviews();
 render();
+remember();   // a sub-folder from the address that does not exist has been dropped by now
 $("theme").onclick = () => setTheme(paintTheme());
 prefersDark.addEventListener("change", paintTheme);
 paintTheme();
 // Coming back from a note (also from the back/forward cache): show what changed there.
-addEventListener("pageshow", e => { if (e.persisted) { readState(); render(); } });
-addEventListener("storage", () => { readState(); render(); });
+addEventListener("pageshow", e => { if (e.persisted) { readState(); readReviews(); render(); } });
+addEventListener("storage", () => { readState(); readReviews(); render(); });
+
+// ---------- quiz: recall questions from across the notes ----------
+
+// quiz.json holds every recall question of every note (tools/build.py reads them from each
+// <details class="q">). A round is ten questions from the notes the filters show: from
+// chapters already reviewed when there are enough, otherwise from notes that were opened,
+// otherwise from all of them. Questions missed last time come first, then ones never asked,
+// then the ones asked longest ago.
+let questions = null;
+const quiz = $("quiz"), quizBody = $("quiz-body");
+function qid(x) { return NOTES[x.n].key + "|" + x.c + "|" + hash(x.q).toString(36); }
+function pick() {
+  const scope = new Set(NOTES.filter(inScope).map(n => NOTES.indexOf(n)));
+  const inNotes = questions.filter(x => scope.has(x.n) && NOTES[x.n].key);
+  const reviewed = inNotes.filter(x => NOTES[x.n].dates[x.c]), opened = inNotes.filter(x => past(NOTES[x.n]).o);
+  const pool = reviewed.length >= 5 ? reviewed : opened.length >= 5 ? opened : inNotes;
+  const rank = x => { const r = quizzed[qid(x)]; return !Array.isArray(r) ? 1 : !r[3] ? 0 : 2 + (r[2] || 0) / 1e13; };
+  return pool.map(x => ({ x, r: rank(x) + Math.random() * .9 })).sort((a, b) => a.r - b.r).slice(0, 10).map(o => o.x);
+}
+function startQuiz() {
+  const round = pick(), missed = [];
+  let i = 0, right = 0;
+  const button = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
+  function ask() {
+    const x = round[i], n = NOTES[x.n], chapter = (n.items.find(([id]) => id === x.c) || [])[1];
+    $("quiz-step").textContent = (i + 1) + " of " + round.length;
+    const btns = el("div", "btns"), show = button("Show answer", "primary", () => {
+      const yes = button("Got it", "primary", () => mark(1)), no = button("Missed it", "", () => mark(0));
+      btns.replaceChildren(no, yes);
+      btns.before(el("p", "quiz-a", x.a));
+      yes.focus();
+    });
+    btns.append(show);
+    quizBody.replaceChildren(el("p", "quiz-from", [n.title.replace(/\s+revision notes\b/i, ""), chapter].filter(Boolean).join(" · ")), el("p", "quiz-q", x.q), btns);
+    show.focus();
+  }
+  function mark(ok) {
+    const x = round[i], k = qid(x), was = Array.isArray(quizzed[k]) ? quizzed[k] : [0, 0];
+    quizzed[k] = [was[0] + ok, was[1] + 1 - ok, Date.now(), ok];
+    try { localStorage.setItem("notes-quiz", JSON.stringify(quizzed)); } catch (e) {}
+    if (ok) right++; else missed.push(x);
+    if (++i < round.length) ask(); else finish();
+  }
+  function finish() {
+    $("quiz-step").textContent = "";
+    const parts = [el("p", "quiz-score", right + " of " + round.length), el("p", "d", right === round.length ? "All correct."
+      : "The chapters below are now under Revise today.")];
+    const seen = new Set();
+    missed.forEach(x => {
+      const n = NOTES[x.n], k = x.n + "|" + x.c, item = n.items.find(([id]) => id === x.c);
+      if (seen.has(k) || !item) return;
+      seen.add(k);
+      if (seen.size === 1) parts.push(el("h3", "", "Worth another look"));
+      parts.push(reviseRow({ n, id: x.c, title: item[1], why: "" }, () => quiz.close()));
+    });
+    const btns = el("div", "btns"), again = button("Another round", "primary", startQuiz);
+    btns.append(again, button("Done", "", () => quiz.close()));
+    quizBody.replaceChildren(...parts, btns);
+    again.focus();
+  }
+  if (!round.length) {
+    $("quiz-step").textContent = "";
+    quizBody.replaceChildren(el("p", "d", "The notes shown have no recall questions. Pick another category, or choose All."));
+  } else ask();
+}
+$("quiz-open").onclick = () => {
+  quizBody.replaceChildren(el("p", "d", "Loading the questions..."));
+  $("quiz-step").textContent = "";
+  quiz.showModal();
+  if (questions) return startQuiz();
+  fetch("quiz.json").then(r => r.json()).then(data => { questions = data; if (quiz.open) startQuiz(); })
+    .catch(() => quizBody.replaceChildren(el("p", "d", "The questions could not be loaded. Open the app once while online, then try again.")));
+};
+$("quiz-close").onclick = () => quiz.close();
+quiz.addEventListener("click", e => { if (e.target === quiz) quiz.close(); });
+quiz.addEventListener("close", () => { readReviews(); render(); });
 
 // ---------- install box: shown only in a browser tab, never inside the installed app ----------
 
@@ -720,9 +1023,11 @@ if (sync) {
   addEventListener("notes-sync", paint);
   paint();
   // History and highlights that arrive from another device update the list without a reload.
-  const redraw = () => { readState(); render(); };
+  const redraw = () => { readState(); readReviews(); render(); };
   sync.watch("notes-lib", redraw);
   NOTES.forEach(n => sync.watch("notes-hl:" + n.url, redraw));
+  NOTES.forEach(n => { if (n.key) sync.watch(n.key, redraw); });
+  ["notes-revise", "notes-quiz"].forEach(k => sync.watch(k, redraw));
 
   // Backup: everything the notes keep in this browser, as one file.
   const said = text => { $("backup-status").textContent = text; };

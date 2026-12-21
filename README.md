@@ -85,12 +85,21 @@ A note that tracks progress ("mark reviewed", "done" checkboxes) saves it in `lo
 <meta name="notes:progress" content="fode-reviewed; .rev[data-ch]; reviewed">
 ```
 
+Revise today and Quiz me read two more things from a note, and need nothing else:
+
+- **Chapters.** The selector in the tag has the form `.rev[data-ch]` (an optional tag and class, then one attribute). The value of that attribute is the `id` of the chapter's element, and the note saves `{chapter id: date reviewed}` under the key. The chapter's name is its `<summary>` or first heading.
+- **Questions.** Each recall question is a `<details class="q">` inside its chapter: the `<summary>` is the question and the rest is the answer.
+
 The three parts are the `localStorage` key the note saves to (a list of ids, or an object of id to value), a CSS selector that matches one element per item (it gives the total), and the word to show after the numbers. Without the tag, a note that uses a single `localStorage` key still gets a count ("7 done"), just no total and no bar.
 
 ## The index
 
 - **Search** looks inside the notes, not only at titles and tags. Matching sections are listed under each note, and a result opens the note at that section. Press `/` to jump to the search box, Escape to clear it.
 - **Continue reading** shows the note you opened last, and where you were in it.
+- **Revise today** lists the chapters that are due. A chapter marked as reviewed in a note comes back 3 days later, then 7, 16, 35 and 75 days after each further review. With little due, the next unread chapter of the notes you opened recently is listed too.
+- **Quiz me** asks ten recall questions from the notes the filters show, from chapters you have reviewed when there are enough of them. Answer in your head, show the answer, and mark it "Got it" or "Missed it". A missed question puts its chapter at the top of Revise today until you mark that chapter as reviewed again.
+- **Filters:** the first row is the category. A second row appears with the category's sub-folders (and with "Books" across all categories).
+- **List or grid:** the button next to the sort box switches between the list and a grid of covers. The choice is kept on that device.
 - The **sun or moon button** at the top switches between light and dark. The choice is kept on that device and also applies to the highlights page and to every note that supports `data-theme="light"` or `"dark"` on `<html>`. Switching back to what the device itself uses makes the site follow the device again.
 - Each note shows its **progress**, its number of highlights, and a reminder when progress has not moved for a month.
 - **Sort** by newest, recently opened, longest since progress, or title. The search, category and sort are kept while you visit a note and come back.

@@ -19,7 +19,7 @@
   try { ls = window.localStorage; ls.getItem("notes-sync:config"); } catch (e) { return; }
 
   var PREFIX = "notes-sync:", CONFIG = PREFIX + "config", META = PREFIX + "meta", STATUS = PREFIX + "status";
-  var LOCAL_ONLY = { "install-dismissed": 1, "notes-theme": 1 };   // per-device choices that should not travel
+  var LOCAL_ONLY = { "install-dismissed": 1, "notes-theme": 1, "notes-view": 1 };   // per-device choices that should not travel
 
   // The theme picked on the index page: "light" or "dark" under "notes-theme"; nothing
   // stored means follow the device. It is set here, before the page draws, as data-theme
