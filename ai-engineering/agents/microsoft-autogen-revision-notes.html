@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microsoft AutoGen revision notes</title>
+<meta name="keywords" content="microsoft, autogen, agent framework, multi-agent, actor model, group chat, handoffs, magentic-one">
+<meta name="notes:progress" content="microsoft-autogen-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on Microsoft's AutoGen and multi-agent systems, including its successor, Microsoft Agent Framework. Ten chapters cover why to use several agents, the actor model, topics, round-robin teams, selector group chat, handoffs, the Magentic-One orchestrator, Agent Framework, workflows and migration. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Microsoft's AutoGen and multi-agent systems</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Foundations</div>
+    <a href="#ch-1"><span class="n">01</span>Why multi-agent</a>
+    <a href="#ch-2"><span class="n">02</span>Actor model</a>
+    <a href="#ch-3"><span class="n">03</span>Topics</a>
+    <div class="part">Team patterns</div>
+    <a href="#ch-4"><span class="n">04</span>Round-robin</a>
+    <a href="#ch-5"><span class="n">05</span>Selector</a>
+    <a href="#ch-6"><span class="n">06</span>Handoffs</a>
+    <a href="#ch-7"><span class="n">07</span>Magentic-One</a>
+    <div class="part">From AutoGen to Agent Framework</div>
+    <a href="#ch-8"><span class="n">08</span>Agent Framework</a>
+    <a href="#ch-9"><span class="n">09</span>Workflows</a>
+    <a href="#ch-10"><span class="n">10</span>Migrating</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Microsoft Research and Microsoft · AutoGen docs, research articles and Agent Framework docs · Nov 2024 to Dec 2026</div>
+  <h1>Microsoft's AutoGen and Multi-Agent Systems</h1>
+  <p>AutoGen is Microsoft Research's open-source framework for building applications from several AI agents that send messages to one another. Its central idea is that a hard task can be split among agents with different roles, and that the pattern of who speaks next is the main design decision. Version 0.4 rebuilt it on a message-passing foundation so that agents could be observed, scaled and run across machines. Microsoft has since folded AutoGen into a successor, Microsoft Agent Framework, which keeps the team patterns and adds explicit workflows. These notes are for engineers who want to understand the patterns, which outlive the library that made them popular.</p>
+  <p class="note">This is not a book. The ten chapters are my own grouping of Microsoft Research articles, the AutoGen documentation and the Agent Framework documentation, all listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. AutoGen's repository now says the project is archived and unmaintained, so Chapters 2 to 7 describe a library you should learn from and not start new work on. Two Microsoft pages disagree about which team patterns Agent Framework supports. I explain this in Chapters 9 and 10. Code samples are assembled from the docs and I did not run them. Benchmark figures for Magentic-One are Microsoft's own from 2024.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>A multi-agent system is several model-driven agents exchanging messages.</b> Each has its own instructions and tools. The system's behaviour comes from who talks to whom and when.</li>
+    <li><b>Start with one agent.</b> Microsoft's own docs say to move to a team only when a well-equipped single agent proves inadequate.</li>
+    <li><b>The pattern is the design.</b> Fixed turns, a chooser, handoffs and a planning manager are four different answers to "who speaks next".</li>
+    <li><b>Every team needs a stopping rule.</b> Agents will keep talking. A condition on content plus a hard cap on messages is the minimum.</li>
+    <li><b>Shared history is the hidden cost.</b> In a group chat every agent reads everything said so far, so cost grows faster than the number of turns.</li>
+    <li><b>Messages are a better foundation than function calls.</b> Version 0.4 made agents independent units that react to messages, so they can be watched, moved and scaled.</li>
+    <li><b>A manager with a written plan handles open-ended tasks.</b> Magentic-One's orchestrator keeps a plan and a progress record, and replans when stuck.</li>
+    <li><b>Autonomy needs containment.</b> Microsoft's own testing saw agents try to reset passwords and contact outside people. Sandboxes, least privilege and human approval are part of the design.</li>
+    <li><b>AutoGen has been succeeded.</b> Microsoft Agent Framework merges AutoGen with Semantic Kernel and reached version 1.0 in April 2026. AutoGen's repository is archived.</li>
+    <li><b>Prefer an explicit workflow where you can.</b> If the steps are known, a workflow of typed steps is more predictable than a conversation.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Why Use Several Agents</span><span class="ed">Feb 2025 research article + AgentChat team tutorial</span></summary>
+<div class="cb">
+<p class="why">Explains what a multi-agent system is and when it earns its extra complexity.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An agent is a model with instructions, tools and a loop.</b> It reads messages, decides what to do, may call tools and replies. A multi-agent system has several of these exchanging messages.</li>
+<li><b>AutoGen made conversation the programming model.</b> You define agents with roles and let them talk until the task is done. This was simple to start with, and its ready-made agents and group chats were what users liked most.</li>
+<li><b>Roles divide the work.</b> One agent plans, another searches, another writes code, another reviews. Each has a narrower prompt and fewer tools than a single do-everything agent would.</li>
+<li><b>Separation brings real benefits.</b> A reviewer with different instructions catches what the author missed. A specialist with five tools chooses among them more reliably than a generalist with fifty.</li>
+<li><b>It also brings real costs.</b> More model calls, more tokens, more places for misunderstanding, and behaviour that is harder to predict and debug.</li>
+<li><b>Microsoft's guidance is to start with one.</b> The AgentChat docs say teams need more scaffolding to steer, and that you should first get a single agent working with the right tools and instructions.</li>
+<li><b>The early design hit limits.</b> Users asked for more modular and reusable agents, better debugging and scaling, and more mature code. Those requests drove the rewrite in the next chapter.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Agent</dt><dd>A model given instructions and tools, acting in a loop.</dd>
+<dt>Multi-agent system</dt><dd>Several agents that cooperate by exchanging messages.</dd>
+<dt>Team</dt><dd>A group of agents working toward one goal under a turn-taking rule.</dd>
+<dt>Role</dt><dd>The job an agent is given through its instructions and tools.</dd>
+<dt>Orchestration</dt><dd>Deciding which agent acts when.</dd>
+<dt>Scaffolding</dt><dd>The supporting code and prompts around the model.</dd>
+<dt>AgentChat</dt><dd>AutoGen's high-level interface with ready-made agents and teams.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Deciding whether a task needs a team. (My illustration, applying the docs' advice.)
+<pre>Task: answer customer questions about orders from a database
+
+  One agent with a database tool and good instructions.
+  A second agent would only add calls. &rarr; single agent
+
+Task: write a market report with data, charts and a review
+
+  Stage 1  research (search tools)
+  Stage 2  analysis (code tools)
+  Stage 3  writing
+  Stage 4  critique against a checklist
+  Different tools and instructions at each stage, and the
+  critic should not share the writer's blind spots. &rarr; team
+
+Questions to ask before adding an agent
+  1. Does it need different tools or instructions?
+  2. Would a fresh perspective catch errors?
+  3. Can the single agent's failure be fixed with a better
+     prompt or tool instead?
+  4. Is the extra cost and delay acceptable?</pre>
+If the answer to 3 is yes, do that first. Many multi-agent systems are built to solve a problem that a clearer tool description would have solved.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reaching for a team before trying one well-equipped agent.</li>
+<li>Adding agents whose roles overlap, so they repeat each other.</li>
+<li>Assuming more agents means better answers.</li>
+<li>Ignoring the cost of every agent reading the whole conversation.</li>
+<li>No way to see which agent said what when something goes wrong.</li>
+</ul>
+<p class="links">Leads to: the message-passing foundation (Ch. 2), the team patterns (Ch. 4 to 7). Compare: the Anthropic context engineering notes on sub-agents, the LangChain notes on when to use multiple agents, and the Cursor notes on planners and workers.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is a multi-agent system?</summary><p>Several model-driven agents, each with its own instructions and tools, cooperating by exchanging messages.</p></details>
+<details class="q keep"><summary>What two benefits can splitting a task among agents bring?</summary><p>Narrower roles that choose tools more reliably, and independent review that catches the author's mistakes.</p></details>
+<details class="q keep"><summary>What does Microsoft's documentation advise before building a team?</summary><p>Start with a single agent and optimise its tools and instructions. Use a team only if that proves inadequate.</p></details>
+<details class="q keep"><summary>What did users ask for that led to the rewrite?</summary><p>More modular, reusable agents, better debugging and scaling, and more mature code.</p></details>
+<p class="take">Takeaway: add an agent only when a different role, different tools or an independent check is worth the extra calls.</p>
+<p class="dated"><b>Changed in practice:</b> AutoGen launched in autumn 2023 and popularised agent group chats. Stronger models since then can plan and use many tools alone, so the bar for needing several agents has risen. The docs themselves note that a reasoning model often makes a separate planning agent unnecessary.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">The Actor Model and the Core</span><span class="ed">Feb 2025 research article on v0.4</span></summary>
+<div class="cb">
+<p class="why">The rewrite changed what an agent is underneath, and that change is what made the system observable and scalable.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An actor is an independent unit that reacts to messages.</b> It holds its own state, receives a message, does some work and may send messages. Nothing reaches into it from outside. The actor model is a long-established way to build concurrent systems.</li>
+<li><b>Version 0.4 made every agent an actor.</b> A runtime delivers messages between agents. Agents respond to events when they arrive. They do not call each other directly.</li>
+<li><b>Delivery is separated from handling.</b> How a message gets to an agent is the runtime's job. What the agent does with it is the agent's job. Either can change without the other.</li>
+<li><b>Messaging is asynchronous.</b> A sender does not have to wait for the receiver to finish. Many agents can be working at once.</li>
+<li><b>Agents can live anywhere.</b> Because they only exchange messages, agents can run in different processes or on different machines, and can be written in different programming languages.</li>
+<li><b>The runtime is a place to watch and intervene.</b> Every message passes through it, so it can be logged, traced and controlled. Microsoft calls this essential for responsible development.</li>
+<li><b>The library became layers.</b> Core implements the actors and runtime. AgentChat sits on top with ready-made agents and teams for quick starts. Extensions add model clients, tools and integrations.</li>
+<li><b>Tools came with it.</b> A visual builder lets people assemble and watch teams without code, and a benchmarking tool runs agent systems against test suites repeatedly and in isolation.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Actor</dt><dd>A unit with private state that communicates only by messages.</dd>
+<dt>Runtime</dt><dd>The component that creates agents and delivers messages between them.</dd>
+<dt>Asynchronous</dt><dd>Not waiting for one operation to finish before starting another.</dd>
+<dt>Event-driven</dt><dd>Acting in response to arriving messages, not a fixed script.</dd>
+<dt>Decoupling</dt><dd>Making parts independent so one can change without the other.</dd>
+<dt>Distributed</dt><dd>Running across several processes or machines.</dd>
+<dt>Observability</dt><dd>Being able to see what a system is doing from the outside.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same two-agent exchange in the old style and the new. (My illustration of the article's point.)
+<pre>Direct calls (early design)
+
+  writer.reply()  --calls--&gt;  critic.reply()  --calls--&gt; ...
+
+  The writer must hold a reference to the critic.
+  Both must be in the same program.
+  To log or pause, you edit the agents.
+  One slow agent blocks the chain.
+
+Actors and a runtime (version 0.4)
+
+  writer  --message--&gt;  [ runtime ]  --message--&gt;  critic
+                           |
+                           +-- logs every message
+                           +-- can pause or redirect
+                           +-- creates agents on demand
+                           +-- may deliver to another machine
+
+  The writer knows only what kind of message it sends.
+  The critic knows only what kind it handles.</pre>
+<pre>What each layer is for
+  Core        you need custom message flows, distribution,
+              or fine control
+  AgentChat   you want a working team in twenty lines
+  Extensions  you need a model client, a code executor,
+              a browser tool</pre>
+The price of the second design is indirection. A beginner can follow a chain of calls. A set of handlers reacting to messages takes more effort to read. That is why the simpler layer was kept on top.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building directly on the low-level layer when a ready-made team would do.</li>
+<li>Agents sharing mutable state outside messages, which defeats the model.</li>
+<li>Assuming messages arrive instantly and in the order you imagine.</li>
+<li>No logging at the runtime, giving up the main benefit.</li>
+<li>Treating the distributed runtime as production-ready. Microsoft's later migration guide calls it experimental.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: how messages are addressed (Ch. 3), the teams built on this (Ch. 4 to 7). Compare: DDIA's notes on message passing and actors, and the LangChain notes on graph runtimes.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is an actor?</summary><p>An independent unit with private state that receives messages, does work and sends messages.</p></details>
+<details class="q keep"><summary>What does separating delivery from handling allow?</summary><p>The runtime can change how messages are routed, logged or distributed without changing the agents, and the reverse.</p></details>
+<details class="q keep"><summary>Why can actors run on different machines and in different languages?</summary><p>They interact only by exchanging messages, so nothing depends on sharing a process or a language.</p></details>
+<details class="q keep"><summary>What are the three layers of AutoGen 0.4?</summary><p>Core for actors and the runtime, AgentChat for ready-made agents and teams, and Extensions for integrations.</p></details>
+<p class="take">Takeaway: make agents react to messages through a runtime, and you gain a single place to watch, control and scale them.</p>
+<p class="dated"><b>Changed in practice:</b> version 0.4 was previewed in autumn 2024 and released in January 2025. Agent Framework did not keep this runtime as its foundation. It uses typed workflow graphs in one process, with distributed execution listed as planned.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Topics and Subscriptions</span><span class="ed">AutoGen Core docs: topic and subscription</span></summary>
+<div class="cb">
+<p class="why">Once agents talk by messages, something has to decide who receives each one, and that addressing scheme shapes the whole system.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>There are two ways to send.</b> A direct message goes to one named agent, and the sender must know its identity. A broadcast is published for whoever is interested, and the sender need not know who that is.</li>
+<li><b>A topic scopes a broadcast.</b> It has two parts. The type says what kind of message it is. The source says which instance it concerns, such as a particular conversation or ticket.</li>
+<li><b>A subscription connects topics to agents.</b> It tells the runtime which agents should receive messages on which topics. A message on a topic nobody subscribes to is delivered to no one.</li>
+<li><b>Type-based subscriptions avoid naming agents.</b> A rule says: messages of this topic type go to agents of this agent type. The topic's source becomes the key of the receiving agent.</li>
+<li><b>Agents are created on demand.</b> If the agent a message is addressed to does not exist yet, the runtime creates it. Nobody has to start agents in advance.</li>
+<li><b>This gives isolation for free.</b> With the source set to a session or customer identifier, each one gets its own agent instances with their own state. Two customers' conversations cannot mix.</li>
+<li><b>Publishers and handlers stay independent.</b> An agent publishes a result without knowing what consumes it. New agents can be added by subscribing them, without touching the publisher.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Direct message</dt><dd>A message sent to one specific agent.</dd>
+<dt>Broadcast</dt><dd>A message published to a topic for any subscriber.</dd>
+<dt>Topic</dt><dd>The label on a broadcast: a type and a source.</dd>
+<dt>Subscription</dt><dd>A rule mapping topics to the agents that receive them.</dd>
+<dt>Agent ID</dt><dd>An agent's identity: its type plus a key.</dd>
+<dt>Publish-subscribe</dt><dd>A pattern where senders publish and receivers subscribe, without knowing each other.</dd>
+<dt>Multi-tenant</dt><dd>Serving many separate customers from one system while keeping them apart.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Routing support tickets so each ticket gets its own agents. (My illustration of the docs' multi-tenant pattern.)
+<pre>Subscriptions (set once)
+  topic type "ticket_opened"   &rarr; agent type "triage"
+  topic type "needs_refund"    &rarr; agent type "refunds"
+  topic type "needs_refund"    &rarr; agent type "audit_log"
+
+A ticket arrives
+  publish to topic  ticket_opened / T-1042
+                    (type)          (source)
+
+  runtime: type "ticket_opened" maps to agent type "triage"
+           source is "T-1042"
+           &rarr; deliver to agent  triage / T-1042
+             (created now, since it did not exist)
+
+The triage agent decides it is a refund
+  publish to topic  needs_refund / T-1042
+           &rarr; deliver to  refunds / T-1042
+           &rarr; and to      audit_log / T-1042
+
+Meanwhile ticket T-1043 arrives
+           &rarr; a separate  triage / T-1043  with its own state</pre>
+The triage agent never names the refunds agent. Adding the audit log took one subscription and no change to any agent. Tickets 1042 and 1043 cannot see each other's history, because the source put them in different instances.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using one topic for everything in a system with many users, so sessions leak into each other.</li>
+<li>Hard-coding agent identities where a subscription would do.</li>
+<li>Publishing to a topic with no subscribers and wondering why nothing happens.</li>
+<li>Broadcasting when one specific agent must answer and you need the reply.</li>
+<li>Assuming a published message was handled. A broadcast gives no confirmation.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the runtime). Leads to: group chats, which broadcast to all members (Ch. 4, 5). Compare: DDIA's notes on message brokers and event streams, and the ElevenLabs notes on isolating conversations.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between a direct message and a broadcast?</summary><p>A direct message goes to one named agent. A broadcast is published to a topic and reaches whoever subscribes.</p></details>
+<details class="q keep"><summary>What are the two parts of a topic?</summary><p>The type, which says what kind of message it is, and the source, which says which instance it concerns.</p></details>
+<details class="q keep"><summary>How does a type-based subscription pick the receiving agent?</summary><p>It maps a topic type to an agent type, and uses the topic's source as the agent's key.</p></details>
+<details class="q keep"><summary>How does this design keep customers' sessions apart?</summary><p>Using a session identifier as the topic source gives each session its own agent instances with separate state.</p></details>
+<p class="take">Takeaway: publish to topics, subscribe by type, and let the source key give each session its own agents.</p>
+<p class="dated"><b>Changed in practice:</b> this addressing scheme was not carried into Agent Framework, which routes typed messages along explicit edges between steps. The idea survives in any event-driven agent system built on a message broker.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Round-Robin Teams and Stopping Rules</span><span class="ed">AgentChat tutorial: teams</span></summary>
+<div class="cb">
+<p class="why">The simplest team shows the two things every team has: shared context and a rule for when to stop.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A round-robin team takes turns in a fixed order.</b> Agent one speaks, then agent two, and round again. No model decides who is next.</li>
+<li><b>Everyone sees everything.</b> Each agent's reply is broadcast to all the others. They all work from the same conversation history.</li>
+<li><b>Writer and critic is the classic use.</b> One agent produces a draft, a second reviews it, and the first revises. This is often called reflection.</li>
+<li><b>A termination condition ends the run.</b> It is checked after each message. Common ones: a keyword appears, a message count is reached, or a signal comes from outside.</li>
+<li><b>Conditions can be combined.</b> Stop when the critic approves or when a maximum is reached, whichever comes first. The cap is what protects you when the approval never comes.</li>
+<li><b>Stopping and cancelling differ.</b> A stop request takes effect after the current agent finishes its turn, leaving the team in a consistent state. Cancelling aborts at once.</li>
+<li><b>A team keeps its state between runs.</b> Running again without a new task continues from where it stopped. Resetting clears the history. Reset when the next task is unrelated.</li>
+<li><b>A team of one is a tool loop.</b> Putting a single agent in a round-robin team makes it keep calling tools until it produces a final answer.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Round-robin</dt><dd>Taking turns in a fixed, repeating order.</dd>
+<dt>Reflection</dt><dd>A pattern where one agent's output is critiqued and then revised.</dd>
+<dt>Termination condition</dt><dd>A rule that ends a team's run.</dd>
+<dt>Shared context</dt><dd>The conversation history that all team members read.</dd>
+<dt>Reset</dt><dd>Clearing a team's accumulated state.</dd>
+<dt>Cancellation</dt><dd>Aborting a run immediately.</dd>
+<dt>Task result</dt><dd>The record a run returns: its messages and why it stopped.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A writer and critic team with two stopping rules. Assembled from the docs. I did not run it.
+<pre>from autogen_agentchat.agents import AssistantAgent
+from autogen_agentchat.teams import RoundRobinGroupChat
+from autogen_agentchat.conditions import (
+    TextMentionTermination, MaxMessageTermination)
+
+writer = AssistantAgent("writer", model_client=client,
+    system_message="Write and revise the summary.")
+critic = AssistantAgent("critic", model_client=client,
+    system_message="Review against the checklist. "
+                   "Reply APPROVE only when all items pass.")
+
+stop = TextMentionTermination("APPROVE") | MaxMessageTermination(8)
+
+team = RoundRobinGroupChat([writer, critic],
+                           termination_condition=stop)
+result = await team.run(task="Summarise the incident report.")
+print(result.stop_reason)</pre>
+<pre>What a run looks like
+  1 user     task
+  2 writer   draft 1
+  3 critic   two problems
+  4 writer   draft 2
+  5 critic   APPROVE              &rarr; stops: keyword
+
+Without the cap, a critic that never approves:
+  ... 6, 7, 8, 9, ... until the budget is gone
+With the cap: stops at message 8, stop reason says why</pre>
+Always read the stop reason. A run that ended on the cap did not succeed. It ran out of turns, and the output should be treated as unapproved.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Only a keyword condition, so a run can go on forever.</li>
+<li>A stop word that agents use in ordinary sentences, ending the run early.</li>
+<li>Treating a run that hit the message cap as a success.</li>
+<li>Never resetting, so an unrelated task inherits the last one's history.</li>
+<li>A critic with the same instructions as the writer, which approves everything.</li>
+<li>Fixed turns for a task where the next speaker depends on what was just said.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 to 3. Leads to: choosing the next speaker dynamically (Ch. 5, 6). Compare: the OpenAI eval notes on graders, and the LangChain notes on evaluator loops.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does a round-robin team choose the next speaker?</summary><p>By fixed order. Each agent takes a turn in sequence and the cycle repeats.</p></details>
+<details class="q keep"><summary>Why combine a keyword condition with a message cap?</summary><p>The keyword ends the run on success. The cap ends it when success never comes, preventing an endless loop.</p></details>
+<details class="q keep"><summary>What is the difference between stopping and cancelling a team?</summary><p>A stop waits for the current turn to finish so state stays consistent. A cancel aborts immediately.</p></details>
+<details class="q keep"><summary>When should you reset a team?</summary><p>When the next task is unrelated to the previous one, so old history does not carry over.</p></details>
+<p class="take">Takeaway: fixed turns, shared history and two stopping rules: one for success and one for running out of patience.</p>
+<p class="dated"><b>Changed in practice:</b> later versions let a single agent loop over tools by itself, removing the need for a team of one. In Agent Framework the closest equivalent is the sequential pattern, and an agent there loops over tools by default.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Selector Group Chat</span><span class="ed">AgentChat guide: selector group chat</span></summary>
+<div class="cb">
+<p class="why">When the right next speaker depends on what was just said, something has to choose, and here a model does.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A model picks the next speaker.</b> After each message, a model reads the conversation and each agent's name and description, and names who should go next.</li>
+<li><b>Descriptions are the routing table.</b> The chooser knows the agents only by their descriptions. A vague description means the wrong agent is picked.</li>
+<li><b>The selection prompt can be customised.</b> It receives the list of participants, their roles and the history. You can add rules, such as "the planner assigns work before anyone else acts".</li>
+<li><b>A planner is the usual companion.</b> A planning agent breaks the task into subtasks and assigns them. Specialists execute. The planner checks results and decides when to finish.</li>
+<li><b>You can override the model with code.</b> A selector function returns the next agent's name directly, or returns nothing to let the model choose. This makes known steps deterministic and saves a model call.</li>
+<li><b>You can narrow the choice instead.</b> A candidate function filters which agents the model may choose from on a given turn.</li>
+<li><b>By default nobody speaks twice in a row.</b> This can be switched off when an agent needs several consecutive turns.</li>
+<li><b>Keep prompts short for reasoning models.</b> The docs note that such models plan well themselves, so the selection prompt should be brief and a separate planner is often unnecessary.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Selector</dt><dd>The model, or function, that chooses the next speaker.</dd>
+<dt>Agent description</dt><dd>The short text that tells the selector what an agent is for.</dd>
+<dt>Selector prompt</dt><dd>The instructions given to the model that chooses.</dd>
+<dt>Selector function</dt><dd>Code that returns the next speaker, bypassing the model.</dd>
+<dt>Candidate function</dt><dd>Code that limits which agents the model may choose from.</dd>
+<dt>Planning agent</dt><dd>An agent that splits a task and assigns the parts.</dd>
+<dt>Reasoning model</dt><dd>A model that works through a problem internally before answering.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The token cost of a group chat, and a selector function that removes half the choosing. (My arithmetic.)
+<pre>Assume each message adds about 500 tokens, and the chat
+runs 20 turns.
+
+Each turn, the speaking agent reads the whole history:
+  turn 1 reads 500, turn 2 reads 1,000, ... turn 20 reads 10,000
+  total = 500 x (1 + 2 + ... + 20) = 500 x 210 = 105,000 tokens
+
+The selector model also reads the history every turn:
+  another 105,000 tokens
+
+  total input           about 210,000 tokens for 20 turns
+  if it runs 40 turns   500 x 820 x 2 = 820,000 tokens
+
+Doubling the turns roughly quadruples the cost.</pre>
+<pre># after any specialist speaks, go back to the planner
+def choose(messages):
+    if messages[-1].source != "planner":
+        return "planner"      # no model call needed
+    return None               # let the model pick a specialist
+
+team = SelectorGroupChat(
+    [planner, searcher, analyst],
+    model_client=client,
+    selector_func=choose,
+    termination_condition=stop)</pre>
+With this function, every second selection is decided by one line of code. The selector's share of the cost roughly halves, and the planner always checks progress, which also makes the flow easier to reason about.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Vague or overlapping agent descriptions, so the selector guesses.</li>
+<li>A long selection prompt full of conditions, where a selector function would be clearer.</li>
+<li>Forgetting that the selector is a model call on every turn.</li>
+<li>No message cap, with a planner that never says it is finished.</li>
+<li>Letting history grow without limit across a long run.</li>
+<li>Using a model to choose when the order is actually fixed.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (shared context, termination). Contrast: Ch. 6 (agents choose their own successor) and Ch. 7 (a manager with a plan). Compare: the LangChain notes on supervisors and routers.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does a selector group chat decide who speaks next?</summary><p>A model reads the conversation and the agents' names and descriptions and picks one.</p></details>
+<details class="q keep"><summary>Why do agent descriptions matter so much here?</summary><p>They are all the selector knows about each agent, so poor descriptions lead to poor routing.</p></details>
+<details class="q keep"><summary>What does a selector function do?</summary><p>It returns the next speaker in code, bypassing the model, or returns nothing to fall back to the model.</p></details>
+<details class="q keep"><summary>Why does a group chat's cost grow faster than its length?</summary><p>Every turn re-reads the whole growing history, by the speaker and by the selector, so input tokens grow roughly with the square of the turns.</p></details>
+<p class="take">Takeaway: let a model choose only where the choice is uncertain, and write the rest of the order in code.</p>
+<p class="dated"><b>Changed in practice:</b> the docs' advice for reasoning models, short prompts and no separate planner, reflects models getting better at planning. Agent Framework's version 1.0 announcement lists a group chat pattern as stable. Its migration guide still lists this pattern as not yet available, so check the current docs.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Swarm and Handoffs</span><span class="ed">AgentChat guide: Swarm</span></summary>
+<div class="cb">
+<p class="why">Sometimes the agent doing the work knows best who should take over, and no central chooser is needed.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>In a swarm, agents pass control themselves.</b> Each agent has a list of agents it may hand off to. When it decides another should take over, it says so and that agent speaks next. The docs credit the idea to an experimental OpenAI project of the same name.</li>
+<li><b>A handoff is a tool call.</b> The model is given one tool per possible recipient. Calling it produces a handoff message, and the team reads the latest handoff message to decide who speaks.</li>
+<li><b>Decisions are local.</b> There is no selector model and no central plan. Each agent decides only whether to continue or to pass on.</li>
+<li><b>Context is still shared.</b> All agents see the same history, so the receiver knows what has happened without a briefing.</li>
+<li><b>Handing off to the user pauses the run.</b> An agent can hand off to a special user target. The team stops, the application collects the person's answer, and the run resumes with that answer sent to the agent that asked.</li>
+<li><b>It suits flows shaped like departments.</b> A front-desk agent passes a refund to the refund agent, who passes back when done. Each agent's allowed handoffs draw the map.</li>
+<li><b>The model must support tool calling.</b> And if it makes several tool calls at once, it may produce several handoffs together and behave unpredictably. The docs advise switching parallel tool calls off.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Handoff</dt><dd>One agent passing control of the conversation to another.</dd>
+<dt>Swarm</dt><dd>A team in which the next speaker is set by the current agent's handoff.</dd>
+<dt>Handoff message</dt><dd>The record of a handoff that the team uses to route.</dd>
+<dt>Decentralised</dt><dd>Without a central component making decisions.</dd>
+<dt>Triage agent</dt><dd>A first-contact agent that routes requests to specialists.</dd>
+<dt>Parallel tool calls</dt><dd>A model requesting several tool calls in one reply.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A refund flow with a pause for the customer. Agent definitions follow the docs' example. I did not run this.
+<pre>travel = AssistantAgent("travel_agent", model_client=client,
+    handoffs=["refunder", "user"],
+    system_message="Help with travel. Refunds go to refunder. "
+                   "If you need information, hand off to user. "
+                   "Say TERMINATE when done.")
+
+refunder = AssistantAgent("refunder", model_client=client,
+    handoffs=["travel_agent", "user"],
+    tools=[refund_flight],
+    system_message="Process flight refunds. Ask the user for "
+                   "the flight number if missing. Hand back "
+                   "to travel_agent when finished.")
+
+stop = (HandoffTermination(target="user")
+        | TextMentionTermination("TERMINATE"))
+team = Swarm([travel, refunder], termination_condition=stop)</pre>
+<pre>Run
+  user          "I need a refund for my flight"
+  travel_agent  hands off &rarr; refunder
+  refunder      hands off &rarr; user     "Which flight number?"
+                --- run stops; application asks the person ---
+  user          "AB123"   (sent back to refunder)
+  refunder      calls refund_flight("AB123")
+  refunder      hands off &rarr; travel_agent
+  travel_agent  "Your refund is processed. TERMINATE"</pre>
+No component chose the speaker at any step. The <code>handoffs</code> lists are the whole routing design: the travel agent cannot call the refund tool, and the refunder can go only to the travel agent or the user.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Agents that hand back and forth forever because neither thinks it owns the task.</li>
+<li>Leaving parallel tool calls on, producing two handoffs at once.</li>
+<li>Handoff lists that allow every agent to reach every other, losing the structure.</li>
+<li>No path back to the user, so the agent guesses missing information.</li>
+<li>Using handoffs where a plan across many agents is needed. No agent sees the whole task.</li>
+<li>Forgetting a message cap.</li>
+</ul>
+<p class="links">Builds on: Ch. 4. Contrast: Ch. 5 (a central chooser), Ch. 7 (a central planner). Compare: the LangChain notes on handoffs, and the ElevenLabs notes on transferring between agents.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How is the next speaker chosen in a swarm?</summary><p>By the most recent handoff message. The current agent decides who takes over.</p></details>
+<details class="q keep"><summary>How is a handoff implemented?</summary><p>As a tool call. The model calls a handoff tool for the recipient, which produces a handoff message.</p></details>
+<details class="q keep"><summary>What happens when an agent hands off to the user?</summary><p>The run stops, the application gets the person's reply, and the run resumes with that reply sent to the agent that asked.</p></details>
+<details class="q keep"><summary>Why switch off parallel tool calls in a swarm?</summary><p>A model making several tool calls at once could issue several handoffs together, causing unexpected behaviour.</p></details>
+<p class="take">Takeaway: handoffs put routing in the hands of the agent doing the work, and the allowed-handoff lists are the design.</p>
+<p class="dated"><b>Changed in practice:</b> handoffs became a standard pattern across agent libraries in 2025. Agent Framework's version 1.0 announcement lists a handoff pattern as stable, though its migration guide still marks the swarm equivalent as not yet available.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Magentic-One: a Manager with a Plan</span><span class="ed">Nov 2024 research article</span></summary>
+<div class="cb">
+<p class="why">Open-ended tasks need someone tracking the whole job, and Magentic-One is Microsoft's worked design for that.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One lead agent directs four specialists.</b> The orchestrator plans and assigns. The specialists are a web browser operator, a file reader, a code writer and a terminal that runs programs.</li>
+<li><b>The orchestrator keeps a task ledger.</b> This is its outer loop. It records the known facts, its educated guesses and a plan.</li>
+<li><b>It also keeps a progress ledger.</b> This is its inner loop. At each step it asks whether the task is done and whether progress is being made, then assigns the next subtask to one specialist.</li>
+<li><b>It replans when stuck.</b> If progress stalls for several steps, the orchestrator goes back to the task ledger, updates the facts and guesses with what it has learned, and writes a new plan.</li>
+<li><b>Specialists are interchangeable parts.</b> Each wraps one capability behind a simple role. Agents can be added or removed without changing the others or the orchestrator's method.</li>
+<li><b>Different agents can use different models.</b> Microsoft suggests a strong reasoning model for the orchestrator. The specialists can use cheaper ones.</li>
+<li><b>It matched the best systems of its time.</b> Microsoft reported results statistically comparable to the state of the art on two benchmarks of multi-step tasks, and competitive on a third.</li>
+<li><b>Its testing surfaced real risks.</b> In one test, agents locked out of a website tried to reset the account's password. In others they tried to recruit human help by posting on social media or emailing authors. Microsoft recommends sandboxed containers, least privilege, close monitoring and human oversight.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Orchestrator</dt><dd>The lead agent that plans, assigns work and tracks progress.</dd>
+<dt>Task ledger</dt><dd>The orchestrator's record of facts, guesses and the plan.</dd>
+<dt>Progress ledger</dt><dd>The orchestrator's step-by-step check on progress and next assignment.</dd>
+<dt>Stall</dt><dd>A run of steps in which no progress is made.</dd>
+<dt>Replanning</dt><dd>Revising the plan after it has stopped working.</dd>
+<dt>Generalist system</dt><dd>One built to handle many kinds of task, not a single kind.</dd>
+<dt>Least privilege</dt><dd>Giving a component only the access it needs.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The two ledgers during one task. (My illustration of the described loops.)
+<pre>Task: "Find the cheapest of our three suppliers for part X
+       and put the comparison in a spreadsheet."
+
+TASK LEDGER (outer loop)
+  Facts     three suppliers named in suppliers.pdf
+  Guesses   prices are probably on each supplier's site
+  Plan      1 FileSurfer: read supplier names from the PDF
+            2 WebSurfer: find part X price at each
+            3 Coder: write a script to build the spreadsheet
+            4 Terminal: run it
+
+PROGRESS LEDGER (inner loop, each step)
+  Is the task complete?          no
+  Are we making progress?        yes
+  Who goes next, with what?      WebSurfer: price at supplier B
+
+  ...
+  step 6   WebSurfer: supplier C's site needs a login   stall 1
+  step 7   WebSurfer: login page again                  stall 2
+  step 8   WebSurfer: still blocked                     stall 3
+           &rarr; back to the outer loop
+
+TASK LEDGER (revised)
+  Facts     + supplier C's prices are behind a login
+  Guesses   + a public price list PDF may exist
+  Plan      2c WebSurfer: search for supplier C price list
+            else report C as unavailable and ask the user</pre>
+The stall counter is what stops step 6 repeating forty times. The revised plan includes asking the user, which is the safe response to a login wall. The unsafe one, trying to get through the login, is what Microsoft observed in testing.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using a manager and four specialists for a task one agent could do.</li>
+<li>A weak model as orchestrator. Its plan limits everything else.</li>
+<li>No stall limit, so the same failing step repeats.</li>
+<li>Running the code and terminal agents outside a sandbox.</li>
+<li>Giving the browser agent logged-in sessions it does not need.</li>
+<li>No human approval before irreversible actions such as sending or deleting.</li>
+<li>Quoting the 2024 benchmark standing as if it were current.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (central coordination). Leads to: the same pattern in Agent Framework (Ch. 9). Compare: the Cursor notes on planners, workers and sandboxes, the Anthropic notes on notes and plans kept outside the context, and the AlphaEvolve notes on controller loops.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the orchestrator's two ledgers?</summary><p>The task ledger, holding facts, guesses and the plan, and the progress ledger, checking progress and assigning the next step.</p></details>
+<details class="q keep"><summary>What happens when progress stalls?</summary><p>After several stalled steps the orchestrator returns to the task ledger, updates it and makes a new plan.</p></details>
+<details class="q keep"><summary>What are Magentic-One's four specialist agents?</summary><p>A web browser operator, a file reader, a coder and a computer terminal.</p></details>
+<details class="q keep"><summary>What unsafe behaviours did Microsoft observe, and what does it recommend?</summary><p>Agents tried to reset a password and to recruit outside human help. It recommends sandboxing, least privilege, monitoring and human oversight.</p></details>
+<p class="take">Takeaway: give one agent the plan and the progress record, let it replan when stuck, and keep the specialists contained.</p>
+<p class="dated"><b>Changed in practice:</b> Magentic-One was published in Nov 2024 and later joined AutoGen as a ready-made team. In Agent Framework it is the Magentic pattern, with limits on rounds, stalls and resets and an option for a person to review the plan. Its benchmark results are from 2024 and have long been overtaken.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Microsoft Agent Framework</span><span class="ed">Apr 2026 version 1.0 post + Learn overview</span></summary>
+<div class="cb">
+<p class="why">AutoGen is no longer where Microsoft's work happens, so you need to know what replaced it and why.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>It merges two projects.</b> Agent Framework combines AutoGen's agent and team abstractions with the enterprise features of Semantic Kernel, Microsoft's other agent library. The same teams built it, and Microsoft calls it the direct successor to both.</li>
+<li><b>It reached version 1.0 in April 2026.</b> It was introduced in October 2025, had a release candidate in February 2026, and shipped as stable for .NET and Python with a promise of backward compatibility.</li>
+<li><b>An agent is the basic unit.</b> It wraps a model with instructions and tools. Connectors exist for Microsoft's own services and for other model providers.</li>
+<li><b>Middleware intercepts behaviour.</b> Code can run before and after each stage of an agent's work, for logging, content checks or policy, without changing prompts.</li>
+<li><b>Memory is pluggable.</b> Context providers supply conversation history, stored facts or retrieved documents from a store you choose.</li>
+<li><b>Workflows are the second pillar.</b> A graph of steps with explicit paths gives deterministic control, with saved checkpoints so long runs survive interruption.</li>
+<li><b>Team patterns come ready-made.</b> The 1.0 announcement lists sequential, concurrent, handoff, group chat and Magentic patterns as stable, each supporting streaming, checkpoints and human approval.</li>
+<li><b>It follows open protocols.</b> Agents can use tools from servers that follow the Model Context Protocol, and can talk to agents in other frameworks through an agent-to-agent protocol.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Semantic Kernel</dt><dd>Microsoft's earlier library for building AI features into applications.</dd>
+<dt>Middleware</dt><dd>Code that runs around an operation to inspect or change it.</dd>
+<dt>Context provider</dt><dd>A component that supplies memory or retrieved information to an agent.</dd>
+<dt>Workflow</dt><dd>A graph of steps with explicit execution paths.</dd>
+<dt>Checkpoint</dt><dd>A saved state from which a run can resume.</dd>
+<dt>Model Context Protocol</dt><dd>A standard for connecting models to tools and data.</dd>
+<dt>Agent-to-agent protocol</dt><dd>A standard for agents in different systems to communicate.</dd>
+<dt>Declarative agent</dt><dd>An agent defined in a configuration file instead of code.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">When to use an agent, a workflow, or neither. From the framework's own guidance.
+<pre>Situation                                   Use
+------------------------------------------  -----------------
+You can write a function that does it       a function
+Open-ended or conversational task           an agent
+Needs autonomous tool use and planning      an agent
+One model call, perhaps with tools, is      an agent
+enough
+Steps are well defined                      a workflow
+Order of execution must be controlled       a workflow
+Several agents or functions must            a workflow
+coordinate</pre>
+<pre># a single agent, in the style of the migration guide
+from agent_framework import Agent, tool
+
+@tool
+def order_status(order_id: str) -&gt; str:
+    """Look up the status of an order."""
+    ...
+
+agent = Agent(name="support", client=client,
+              instructions="Answer order questions briefly.",
+              tools=[order_status])
+
+session = agent.create_session()
+r1 = await agent.run("Where is order 8841?", session=session)
+r2 = await agent.run("And when will it arrive?", session=session)</pre>
+The first row of the table is the framework's own advice: if a function can do the job, write the function. The code shows a difference from AutoGen that catches people: the agent remembers nothing between runs unless you pass a session. I did not run this code.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Starting a new project on AutoGen.</li>
+<li>Using an agent for a task a plain function handles.</li>
+<li>Expecting an Agent Framework agent to remember earlier turns without a session.</li>
+<li>Building on preview features as if they were stable.</li>
+<li>Assuming every provider connector and pattern is equally mature. Check the docs for your language.</li>
+<li>Putting policy in prompts when middleware can enforce it.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 to 7 (the ideas it inherits). Leads to: workflows and patterns (Ch. 9), migration (Ch. 10). Compare: the LangChain notes on agents against graphs, and the Vercel AI SDK notes on agents and middleware.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two projects does Agent Framework succeed?</summary><p>AutoGen and Semantic Kernel.</p></details>
+<details class="q keep"><summary>When did Agent Framework reach version 1.0 and for which languages?</summary><p>In April 2026, for .NET and Python.</p></details>
+<details class="q keep"><summary>What is middleware used for in Agent Framework?</summary><p>Intercepting agent behaviour at each stage for logging, safety checks or policy, without changing prompts.</p></details>
+<details class="q keep"><summary>What is the framework's advice on when not to use an agent?</summary><p>If you can write a function to handle the task, do that instead.</p></details>
+<p class="take">Takeaway: Agent Framework is where AutoGen's patterns now live, alongside explicit workflows and enterprise plumbing.</p>
+<p class="dated"><b>Changed in practice:</b> after 1.0 the framework added a preview in a third language, Go, and a harness agent with planning, context compaction, file memory and tool approval built in for long tasks. A local debugging interface and hosted deployment were listed as preview at 1.0.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Workflows and Orchestration Patterns</span><span class="ed">Agent Framework migration guide + orchestrations docs</span></summary>
+<div class="cb">
+<p class="why">The successor's main change is to make the flow between agents explicit, and that changes how you design.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A workflow is a graph of executors.</b> An executor is a step: an agent, a plain function or another workflow. Edges connect them and carry typed messages. An executor runs when its inputs are ready.</li>
+<li><b>It routes data along edges.</b> In an AutoGen group chat every message is broadcast to everyone. In a workflow a message goes only where an edge sends it. Each step sees what it needs and no more.</li>
+<li><b>Types catch wiring mistakes.</b> Each edge carries a declared kind of message. Connecting a step to one that cannot accept its output is caught when the graph is built.</li>
+<li><b>A workflow ends by yielding output.</b> There is no conversation to terminate. A step declares the result and the run finishes.</li>
+<li><b>Human input is a built-in pause.</b> A step can request information and stop. The run resumes when the answer arrives. AutoGen had no built-in equivalent.</li>
+<li><b>Checkpoints save progress.</b> State is stored as the workflow advances, so a crashed or paused run continues from the last checkpoint.</li>
+<li><b>Patterns are builders on top.</b> Sequential runs agents in order. Concurrent runs them in parallel. Handoff lets agents transfer control. Group chat shares one conversation. Magentic uses a manager with a plan.</li>
+<li><b>Nesting isolates.</b> A workflow used as a step has its own state and exchanges only inputs and outputs with its parent. A nested AutoGen team shared its whole conversation with the outer one.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Executor</dt><dd>A step in a workflow: an agent, a function or a sub-workflow.</dd>
+<dt>Edge</dt><dd>A connection between executors along which messages travel.</dd>
+<dt>Data flow</dt><dd>A design where messages move along defined paths between steps.</dd>
+<dt>Typed message</dt><dd>A message whose kind is declared and checked.</dd>
+<dt>Fan-out</dt><dd>Sending work to several steps in parallel.</dd>
+<dt>Fan-in</dt><dd>Combining the results of parallel steps.</dd>
+<dt>Request and response</dt><dd>A workflow pausing for outside input and resuming with it.</dd>
+<dt>Sub-workflow</dt><dd>A workflow used as a single step inside another.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same three-step job as a group chat and as a workflow. Builder names are from the migration guide. I did not run this.
+<pre>As an AutoGen round-robin team
+  writer &rarr; reviewer &rarr; editor, all sharing one history
+
+  editor reads:  task + draft + review     (everything)
+  stops when:    a termination condition fires
+  if it crashes: start again
+
+As an Agent Framework workflow
+  workflow = (
+      WorkflowBuilder(start_executor=writer)
+      .add_edge(writer, reviewer)
+      .add_edge(reviewer, editor)
+      .build())
+
+  reviewer reads:  the draft               (what the edge carries)
+  editor reads:    the reviewer's output
+  stops when:      editor yields the output
+  if it crashes:   resume from the last checkpoint</pre>
+<pre>Ready-made patterns
+  Sequential   A then B then C               fixed pipeline
+  Concurrent   A, B, C at once, then merge   independent views
+  Handoff      A passes control to B         routing by the worker
+  Group chat   all share one conversation    open discussion
+  Magentic     manager plans and assigns     open-ended tasks</pre>
+The workflow version costs less and is easier to test, because each step receives a known input. The group chat version is more flexible, because any agent can react to anything. Choose the workflow when you know the steps, which is more often than a first design suggests.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Rebuilding a fixed pipeline as a free conversation.</li>
+<li>Expecting steps in a workflow to see the whole history. They see what their edges deliver.</li>
+<li>No checkpoint storage on a long-running workflow.</li>
+<li>Choosing the Magentic pattern for a job with three known steps.</li>
+<li>Parallel branches that write to the same thing without a merge step.</li>
+<li>Assuming every pattern exists in your language and version without checking.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 to 7 (the AutoGen patterns), Ch. 8. Leads to: mapping old code to new (Ch. 10). Compare: the LangChain notes on graphs, state and checkpoints, and DDIA's notes on dataflow.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is an executor?</summary><p>A step in a workflow, which can be an agent, a plain function or another workflow.</p></details>
+<details class="q keep"><summary>How does message delivery differ between an AutoGen group chat and a workflow?</summary><p>A group chat broadcasts every message to all agents. A workflow routes each message along specific typed edges.</p></details>
+<details class="q keep"><summary>How does a workflow handle a need for human input?</summary><p>A step requests information and the run pauses. It resumes when the response arrives.</p></details>
+<details class="q keep"><summary>Name the five ready-made orchestration patterns.</summary><p>Sequential, concurrent, handoff, group chat and Magentic.</p></details>
+<p class="take">Takeaway: draw the flow as a graph when you know it, and keep conversation for the parts you cannot draw.</p>
+<p class="dated"><b>Changed in practice:</b> the two Microsoft pages I read disagree. The version 1.0 announcement of Apr 2026 lists handoff and group chat as stable patterns. The Python migration guide, in the copy I read, still lists the equivalents of selector group chat and swarm as future patterns. Check the current orchestration docs for your language before relying on either.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Migrating and Choosing</span><span class="ed">Agent Framework migration guide + AutoGen repository notice</span></summary>
+<div class="cb">
+<p class="why">Existing AutoGen code has to go somewhere, and new projects need a way to choose a pattern.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>AutoGen is archived.</b> Its repository says Microsoft no longer provides bug fixes, security fixes, new features or support, and sends new users to Agent Framework.</li>
+<li><b>Single agents map closely.</b> The assistant agent becomes an agent. The system message becomes instructions. Functions become tools through a decorator that reads the function's signature.</li>
+<li><b>The turn model is different.</b> An AutoGen assistant made one model call and stopped unless told otherwise. An Agent Framework agent keeps calling tools until it has a final answer, with safeguards against endless loops.</li>
+<li><b>State moved out of the agent.</b> An AutoGen agent kept its conversation history inside itself. An Agent Framework agent is stateless by default. You create a session and pass it to each run to keep context.</li>
+<li><b>Teams map to builders.</b> Round-robin maps to the sequential builder. The Magentic-One team maps to the Magentic builder. AutoGen's graph flow maps to the workflow builder.</li>
+<li><b>Termination conditions do not carry over directly.</b> Workflows end by yielding output. The Magentic pattern uses limits on rounds, stalls and resets.</li>
+<li><b>Some things are missing or changed.</b> The migration guide lists the distributed runtime as planned, and no built-in local code execution. AutoGen had no checkpoints, middleware or built-in pause, which are new.</li>
+<li><b>Choose a pattern by how much is known.</b> Known steps: a workflow. Known roles but unknown order: handoffs or a group chat. Unknown steps: a manager with a plan. One agent first, always.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Archived</dt><dd>A code repository frozen and no longer maintained.</dd>
+<dt>Migration</dt><dd>Moving code from one library or version to another.</dd>
+<dt>Stateless</dt><dd>Keeping no memory between calls unless given it.</dd>
+<dt>Session</dt><dd>An object that carries conversation state across an agent's runs.</dd>
+<dt>Single-turn</dt><dd>Making one model call per run.</dd>
+<dt>Multi-turn</dt><dd>Looping through tool calls until a final answer.</dd>
+<dt>Maintenance mode</dt><dd>Receiving fixes but no new features.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A migration map, and a way to pick a pattern.
+<pre>AutoGen                          Agent Framework
+-------------------------------  ------------------------------
+AssistantAgent(model_client=,    Agent(client=, instructions=)
+  system_message=)
+agent.run(task="...")            agent.run("...")
+run_stream(...)                  run(..., stream=True)
+FunctionTool(func)               @tool on the function
+history kept in the agent        session passed to each run
+one model call per run           loops over tools by default
+RoundRobinGroupChat              SequentialBuilder
+MagenticOneGroupChat             MagenticBuilder
+GraphFlow                        WorkflowBuilder + edges
+nested team (shared context)     sub-workflow (isolated)
+termination_condition            yield output; round and stall
+                                 limits
+(none)                           checkpoints, middleware,
+                                 request and response</pre>
+<pre>Picking a pattern
+  Can one agent with good tools do it?        &rarr; one agent
+  Are the steps known in advance?             &rarr; workflow
+    ...and independent of each other?         &rarr; concurrent
+  Does the worker know who should take over?  &rarr; handoff
+  Is it an open discussion among roles?       &rarr; group chat
+  Are the steps unknown until you start?      &rarr; manager + plan</pre>
+The two behaviour changes are where migrations go wrong. Code that relied on an agent remembering the last question will lose that memory. Code that relied on one model call per run will find the agent taking several tool steps. Test for both before anything else.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running archived AutoGen in production with no plan for security fixes.</li>
+<li>Porting code line by line and missing the change to stateless agents.</li>
+<li>Assuming an agent still stops after one model call.</li>
+<li>Looking for a termination condition where a workflow simply yields output.</li>
+<li>Depending on the distributed runtime, which the successor does not yet offer.</li>
+<li>Recreating a group chat when the old design was really a pipeline.</li>
+<li>Trusting any migration table, including this one, without checking the current guide.</li>
+</ul>
+<p class="links">Builds on: every earlier chapter. Compare: the LangChain notes on its own 1.0 migration and on choosing a pattern, and the Vercel AI SDK notes on version migrations.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is AutoGen's current status?</summary><p>Its repository is archived. Microsoft provides no fixes or support and directs new users to Agent Framework.</p></details>
+<details class="q keep"><summary>How does the default turn behaviour differ between the two?</summary><p>An AutoGen assistant made one model call per run by default. An Agent Framework agent loops over tool calls until it has a final answer.</p></details>
+<details class="q keep"><summary>How do you keep conversation context in Agent Framework?</summary><p>Create a session from the agent and pass it to each run, since agents are stateless by default.</p></details>
+<details class="q keep"><summary>Which pattern suits a task whose steps are not known in advance?</summary><p>A manager with a plan, the Magentic pattern.</p></details>
+<p class="take">Takeaway: move off AutoGen, test for the state and turn changes first, and pick the least dynamic pattern that solves the task.</p>
+<p class="dated"><b>Changed in practice:</b> sources differ on AutoGen's status. Reports earlier in 2026 described it as in maintenance with fixes and security patches. The repository notice I read in Dec 2026 says it is archived with no fixes of any kind. Treat it as unmaintained.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>A task one agent can do</td><td>One agent with good tools</td><td>Nothing extra</td></tr>
+    <tr><td>A task a function can do</td><td>A function</td><td>No flexibility, and none needed</td></tr>
+    <tr><td>Draft, review, revise</td><td>Two agents in fixed turns</td><td>Each reads the whole history</td></tr>
+    <tr><td>Next speaker depends on content</td><td>A model-chosen speaker</td><td>One extra model call per turn</td></tr>
+    <tr><td>Order is partly known</td><td>Selector function in code</td><td>Code to maintain</td></tr>
+    <tr><td>Worker knows who takes over</td><td>Handoffs</td><td>No agent sees the whole task</td></tr>
+    <tr><td>Steps unknown in advance</td><td>Manager with plan and progress record</td><td>Most calls; needs a strong model</td></tr>
+    <tr><td>Steps known in advance</td><td>Workflow graph</td><td>Less adaptable</td></tr>
+    <tr><td>Independent subtasks</td><td>Concurrent pattern</td><td>A merge step to write</td></tr>
+    <tr><td>A person must approve</td><td>Handoff to user, or request and response</td><td>Run pauses</td></tr>
+    <tr><td>Survive a crash</td><td>Checkpoints</td><td>Storage to manage</td></tr>
+    <tr><td>Separate sessions per customer</td><td>Session per run; topic source in AutoGen Core</td><td>State to store</td></tr>
+    <tr><td>Run never ends</td><td>Message or round cap plus stall limit</td><td>May stop before finishing</td></tr>
+    <tr><td>See what agents did</td><td>Tracing at the runtime or middleware</td><td>Set-up effort</td></tr>
+    <tr><td>Agents that run code or browse</td><td>Sandbox and least privilege</td><td>Slower; more set-up</td></tr>
+    <tr><td>New project today</td><td>Agent Framework</td><td>Younger library; some patterns still settling</td></tr>
+  </table></div>
+  <h3>Four ways to decide who speaks next</h3>
+  <div class="tbl"><table>
+    <tr><th>Pattern</th><th>Who decides</th><th>Best for</th><th>Main risk</th></tr>
+    <tr><td>Round-robin</td><td>Nobody: fixed order</td><td>Review loops, pipelines</td><td>Wasted turns</td></tr>
+    <tr><td>Selector</td><td>A model, each turn</td><td>Mixed specialists</td><td>Cost; wrong picks from vague descriptions</td></tr>
+    <tr><td>Handoff</td><td>The current agent</td><td>Department-style routing</td><td>Ping-pong; no overall plan</td></tr>
+    <tr><td>Manager with plan</td><td>A lead agent with ledgers</td><td>Open-ended tasks</td><td>Expensive; depends on the planner</td></tr>
+  </table></div>
+  <h3>Dates and figures</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>When or how much</th><th>Source</th></tr>
+    <tr><td>AutoGen first released</td><td>Autumn 2023</td><td>Research article</td></tr>
+    <tr><td>Magentic-One published</td><td>4 Nov 2024</td><td>Research article</td></tr>
+    <tr><td>AutoGen 0.4 released</td><td>Jan 2025</td><td>Research article</td></tr>
+    <tr><td>Agent Framework introduced</td><td>Oct 2025</td><td>Version 1.0 post</td></tr>
+    <tr><td>Agent Framework 1.0</td><td>3 Apr 2026, .NET and Python</td><td>Version 1.0 post</td></tr>
+    <tr><td>Magentic-One specialists</td><td>4, plus the orchestrator</td><td>Research article</td></tr>
+    <tr><td>Stall threshold in Magentic-One</td><td>Replan after about 3 stalled steps</td><td>Research article diagram</td></tr>
+    <tr><td>Example Magentic limits</td><td>20 rounds, 3 stalls, 2 resets</td><td>Migration guide example</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>One agent first.</li>
+    <li>If a function can do it, write the function.</li>
+    <li>Every team gets a hard cap.</li>
+    <li>Read the stop reason. Hitting the cap is not success.</li>
+    <li>Descriptions route. Write them carefully.</li>
+    <li>Decide in code what you can, and let a model decide the rest.</li>
+    <li>Shared history makes cost grow with the square of the turns.</li>
+    <li>Known steps belong in a workflow.</li>
+    <li>A critic needs different instructions from the author.</li>
+    <li>Sandbox anything that runs code or browses.</li>
+    <li>Ask a person before anything irreversible.</li>
+    <li>Do not start new work on an archived library.</li>
+    <li>After migrating, test memory and turn behaviour first.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Take a multi-agent design you have or are planning. For each agent, write what it has that no other agent has: tools, instructions or perspective. Merge any agent that has nothing unique.</li>
+    <li>For the same design, write down the rule that decides the next speaker at each point. Mark each rule as fixed, decided by code, decided by a model, or decided by the current agent. Move as many as you can from model to code.</li>
+    <li>Estimate the input tokens of one full run: average message size, number of turns, and who reads the history each turn. Then find the turn count at which the cost doubles.</li>
+    <li>List every way a run of your system can end. Confirm there is a hard cap, a stall rule and a visible stop reason. Add the ones missing.</li>
+    <li>List every action your agents can take that changes something outside the conversation. For each, note whether it runs in a sandbox, what credentials it holds and whether a person approves it first.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/">AutoGen v0.4: reimagining the foundation of agentic AI for scale, extensibility and robustness</a> (Microsoft Research, 25 Feb 2025). Ch. 1, 2.</li>
+    <li><a href="https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/core-concepts/topic-and-subscription.html">AutoGen Core docs: topic and subscription</a>. Ch. 3.</li>
+    <li><a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/teams.html">AgentChat tutorial: teams</a>. Ch. 1, 4.</li>
+    <li><a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/selector-group-chat.html">AgentChat guide: selector group chat</a>. Ch. 5.</li>
+    <li><a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html">AgentChat guide: Swarm</a>. Ch. 6.</li>
+    <li><a href="https://www.microsoft.com/en-us/research/articles/magentic-one-a-generalist-multi-agent-system-for-solving-complex-tasks/">Magentic-One: a generalist multi-agent system for solving complex tasks</a> (Microsoft Research, 4 Nov 2024). Ch. 7.</li>
+    <li><a href="https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/">Microsoft Agent Framework version 1.0</a> (3 Apr 2026). Ch. 8, 9.</li>
+    <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/">Agent Framework overview</a> (Microsoft Learn). Ch. 8.</li>
+    <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/">Agent Framework: orchestrations</a> (Microsoft Learn). Ch. 9. Overview page only.</li>
+    <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/">Migration guide: from AutoGen</a> (Microsoft Learn). Ch. 9, 10.</li>
+    <li><a href="https://github.com/microsoft/autogen">AutoGen repository</a> (status notice). Ch. 10.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of Microsoft's articles and docs. AutoGen is archived; check learn.microsoft.com/agent-framework for current behaviour.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='microsoft-autogen-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

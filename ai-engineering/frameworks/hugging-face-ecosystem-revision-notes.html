@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hugging Face ecosystem revision notes</title>
+<meta name="keywords" content="hugging face, hub, transformers, datasets, model cards, safetensors, spaces, inference">
+<meta name="notes:progress" content="huggingface-ecosystem-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on the Hugging Face open-source ecosystem: the Hub and the libraries around it. Ten chapters cover what the ecosystem is, repositories and storage, model cards and metadata, datasets, the Hub client library, Transformers, safe file formats and security, inference, Spaces, and evaluation and community. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Hugging Face's open-source ecosystem</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">The Hub</div>
+    <a href="#ch-1"><span class="n">01</span>The ecosystem</a>
+    <a href="#ch-2"><span class="n">02</span>Repositories</a>
+    <a href="#ch-3"><span class="n">03</span>Model cards</a>
+    <a href="#ch-4"><span class="n">04</span>Datasets</a>
+    <div class="part">The libraries</div>
+    <a href="#ch-5"><span class="n">05</span>Client library</a>
+    <a href="#ch-6"><span class="n">06</span>Transformers</a>
+    <a href="#ch-7"><span class="n">07</span>Security</a>
+    <div class="part">Running and measuring</div>
+    <a href="#ch-8"><span class="n">08</span>Inference</a>
+    <a href="#ch-9"><span class="n">09</span>Spaces</a>
+    <a href="#ch-10"><span class="n">10</span>Evaluation</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Hugging Face · Hub documentation, library docs and blog · Oct 2025 to Dec 2026</div>
+  <h1>Hugging Face's Open-Source Ecosystem</h1>
+  <p>Hugging Face runs the Hub, the website where most openly released AI models, datasets and demo applications are published, and maintains the open-source libraries most people use to load and run them. Together these work as shared infrastructure: a model released by one lab can be downloaded, fine-tuned, compressed, evaluated and served by others without anyone exchanging files by hand. The design argument is that openness needs plumbing. Standard file formats, versioned storage, machine-readable descriptions and one way of loading things matter as much as the models themselves. These notes are for engineers who use open models and want to understand the system they are relying on.</p>
+  <p class="note">This is not a book. The ten chapters are my own grouping of Hugging Face's Hub documentation, library documentation and blog posts, all listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. Several documentation pages I fetched were overview pages that link to detail I did not read. That affects Chapter 4 on datasets most, and I say so there. The code samples use long-standing function names from the libraries, and I did not run them, so check them against the current docs. Counts of models, datasets and users are Hugging Face's own and change quickly. Prices are as listed on the day I read them.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>The Hub is a registry and the libraries are its clients.</b> Models, datasets and apps live in repositories. Libraries know how to fetch and use them.</li>
+    <li><b>Everything is a versioned repository.</b> Each model, dataset and app has a history of commits, and you can pin an exact revision.</li>
+    <li><b>Large files need different storage from code.</b> The Hub splits files into small chunks and stores each distinct chunk once, so a small change uploads a small amount.</li>
+    <li><b>A model card is documentation and metadata.</b> The text explains the model. The header block makes it searchable and links it to its datasets and parent model.</li>
+    <li><b>Derivatives form a family tree.</b> Fine-tunes, adapters, compressed versions and merges all point back to a base model.</li>
+    <li><b>One client library does the fetching.</b> It downloads files into a shared local cache and is the dependency underneath most other tools.</li>
+    <li><b>Transformers defines models and others run them.</b> It aims to be the reference definition of each architecture, which training tools and inference engines build on.</li>
+    <li><b>Weight files can carry code.</b> The older format can execute code when loaded. Prefer the safe format and treat unknown files as untrusted software.</li>
+    <li><b>There are three ways to run a model.</b> A shared serverless service, a dedicated endpoint, or your own machine. Each trades cost, control and effort.</li>
+    <li><b>Scores are claims until verified.</b> Evaluation results on a model page can be self-reported, community-submitted or verified, and the page shows which.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">What the Ecosystem Is</span><span class="ed">Hub documentation index + Oct 2025 client-library post</span></summary>
+<div class="cb">
+<p class="why">Gives a map of the parts before looking at any of them closely.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The Hub is a hosting platform for machine learning.</b> It stores models, datasets and demo apps called Spaces. Hugging Face reports over two million public models, well over a million datasets and over a million Spaces.</li>
+<li><b>Libraries are the other half.</b> Open-source packages load models, process data, train, compress and serve. The best known are Transformers for model definitions, Datasets for data, and a client library that talks to the Hub.</li>
+<li><b>The Hub is not only for Hugging Face's own libraries.</b> Dozens of third-party libraries publish to it and load from it. It works as a neutral registry, in the way a package index does for code.</li>
+<li><b>Standard formats make sharing work.</b> A model is useful to others only if they can open it. Shared file formats for weights, a standard description file and common loading functions are what let a stranger's model run on your machine.</li>
+<li><b>Organisations and access control sit on top.</b> Companies, universities and labs have organisation accounts. Repositories can be public, private, or gated so that users must accept terms before downloading.</li>
+<li><b>Compute is offered alongside storage.</b> The same account can run models through hosted inference, host an app, or run batch jobs. Storage is free for public work, and compute is where the charges are.</li>
+<li><b>The business depends on the commons.</b> Hugging Face gives away hosting for public repositories and maintains the libraries. It earns from paid compute, private storage and enterprise features. The more the open ecosystem is used, the more reason there is to pay for those.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Hub</dt><dd>The website and service that hosts models, datasets and Spaces.</dd>
+<dt>Repository</dt><dd>A versioned collection of files for one model, dataset or app.</dd>
+<dt>Space</dt><dd>A hosted demo application on the Hub.</dd>
+<dt>Checkpoint</dt><dd>A saved set of model weights.</dd>
+<dt>Open weights</dt><dd>Model weights published for anyone to download and run.</dd>
+<dt>Gated repository</dt><dd>A repository whose files can be downloaded only after the user accepts conditions.</dd>
+<dt>Organisation</dt><dd>A shared account that groups members and repositories.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The life of one open model, and which part of the ecosystem handles each step. (My illustration.)
+<pre>Step                               Part of the ecosystem
+---------------------------------  ---------------------------
+Lab releases weights and a card    model repository on the Hub
+Card lists licence, training data  metadata in the card header
+Engineer finds it by task filter   Hub search, driven by metadata
+Downloads it with one line         client library + local cache
+Runs it                            Transformers (or another
+                                   library that reads the format)
+Fine-tunes on company data         training libraries; dataset
+                                   repository for the data
+Publishes the fine-tune            new repository, linked to the
+                                   base model as a derivative
+Someone compresses the fine-tune   another repository, linked as
+to run on a laptop                 a quantised version
+Community reports a benchmark      evaluation result on the model
+score                              page, marked by its origin
+Team tries it without hardware     hosted inference
+Team builds a demo                 a Space</pre>
+Nobody in this chain needed to contact anybody else. The formats, the metadata and the loading functions carried all the coordination. That is the sense in which the ecosystem is infrastructure and not just a website.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Thinking of the Hub as a file-download site and ignoring versions, metadata and licences.</li>
+<li>Assuming everything on the Hub is made or vetted by Hugging Face. Almost all of it is uploaded by others.</li>
+<li>Assuming "open" means "free for any use". Each repository has its own licence.</li>
+<li>Treating the libraries and the Hub as one product. You can use either without the other.</li>
+</ul>
+<p class="links">Leads to: repositories and storage (Ch. 2), cards and metadata (Ch. 3), the client library (Ch. 5), running models (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three kinds of thing does the Hub host?</summary><p>Models, datasets and Spaces, which are demo applications.</p></details>
+<details class="q keep"><summary>Why do standard formats matter to an open ecosystem?</summary><p>Without shared file formats, descriptions and loading functions, a published model cannot be used by people who did not make it.</p></details>
+<details class="q keep"><summary>What are the three access levels for a repository?</summary><p>Public, private, and gated, where users must accept conditions before downloading.</p></details>
+<details class="q keep"><summary>Where does Hugging Face charge money?</summary><p>For compute, private storage and enterprise features. Hosting public repositories is free.</p></details>
+<p class="take">Takeaway: the Hub is the registry, the libraries are the clients, and shared formats are what make the two useful to strangers.</p>
+<p class="dated"><b>Changed in practice:</b> counts move fast. The client-library post of Oct 2025 gave over 2 million models, 500,000 datasets and 1 million Spaces. The docs I read in Dec 2026 give over 2 million models, 1.5 million datasets and 1.5 million Spaces. A newer storage type without version history, called buckets, was also added.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Repositories and Storage</span><span class="ed">Hub docs: repositories and storage backend + 2025 blog posts</span></summary>
+<div class="cb">
+<p class="why">A 50-gigabyte model file breaks the tools built for source code, and how the Hub stores it shapes what you can do.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Each model, dataset and Space is a Git repository.</b> It has commits, branches and tags. Every change is recorded, and any earlier state can be retrieved.</li>
+<li><b>A revision pins exactly what you use.</b> You can refer to a branch, a tag or a specific commit. Loading by commit means the files can never change under you.</li>
+<li><b>Plain Git cannot hold large binary files.</b> Git keeps every version of every file, and cloning fetches all of them. With multi-gigabyte weights that is unusable.</li>
+<li><b>Large files are stored outside Git.</b> The repository holds a small pointer for each large file. The real bytes live in separate storage and are fetched on demand.</li>
+<li><b>Files are split into chunks by content.</b> The Hub's storage system cuts each file into pieces of about 64 kilobytes, with the cut points decided by the content itself. Each distinct chunk is stored once, wherever it appears.</li>
+<li><b>So small changes are cheap.</b> If a fine-tune changes a fraction of a file, only the changed chunks are uploaded and stored. The older file-level system re-uploaded the whole file for any change.</li>
+<li><b>The migration was invisible.</b> Hugging Face moved tens of petabytes across millions of repositories to the new system in the background, keeping older clients working through a compatibility layer.</li>
+<li><b>A shared local cache avoids repeat downloads.</b> Files are downloaded once into a cache organised by repository and revision, and every library reads from it.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Commit</dt><dd>A recorded set of changes with an identifier.</dd>
+<dt>Revision</dt><dd>A branch name, tag or commit identifier that selects a version of a repository.</dd>
+<dt>Git LFS</dt><dd>An older extension that stores large files outside Git, one whole file per version.</dd>
+<dt>Content-defined chunking</dt><dd>Splitting a file into pieces at positions determined by its content.</dd>
+<dt>Deduplication</dt><dd>Storing identical data only once.</dd>
+<dt>Content-addressed storage</dt><dd>Storage where each piece is identified by a hash of its contents.</dd>
+<dt>Cache</dt><dd>A local copy of downloaded files, reused on later requests.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">What chunk-level storage saves on one fine-tune. (My arithmetic, using the 64-kilobyte chunk size the docs give.)
+<pre>Base model file                     10 GB
+Chunks at about 64 KB               about 156,000
+
+You fine-tune and 5% of the bytes change.
+
+Whole-file storage (older system)
+  upload     10 GB again
+  stored     20 GB for the two versions
+
+Chunk-level storage
+  changed chunks    about 7,800
+  upload            about 0.5 GB
+  stored            10.5 GB for the two versions
+
+Ten such fine-tunes of the same base
+  whole-file        110 GB
+  chunk-level       about 15 GB</pre>
+The saving depends on how much really changes, and some training changes nearly every weight. It is largest for the common cases: adding a few files to a dataset, changing a small part of a model, or storing many checkpoints of one training run. Why content-defined cut points? If chunks were cut at fixed offsets, inserting one byte near the start would shift every later chunk and nothing would match.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Loading a model by its default branch in production, so an upstream update silently changes your system.</li>
+<li>Cloning a large repository with plain Git and all its history when you need one file.</li>
+<li>Assuming a re-upload of a slightly changed file costs the full size.</li>
+<li>Filling a disk with the cache and never pruning it.</li>
+<li>Using versioned repositories for scratch data that needs no history.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: what goes in the repository's description (Ch. 3), the library that uploads and downloads (Ch. 5). Compare: DDIA's notes on storage and on content hashes, and the Cursor notes on hash trees for syncing.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can't plain Git store model weights well?</summary><p>It keeps every version of every file and fetches all of them on clone, which is impractical for multi-gigabyte binaries.</p></details>
+<details class="q keep"><summary>What does pinning a revision achieve?</summary><p>You load exactly the same files every time, regardless of later changes to the repository.</p></details>
+<details class="q keep"><summary>How does chunk-level deduplication reduce uploads?</summary><p>Files are split into small content-defined chunks and each distinct chunk is stored once, so only changed chunks are sent.</p></details>
+<details class="q keep"><summary>Why are chunk boundaries decided by content and not fixed positions?</summary><p>So that inserting or deleting bytes shifts only nearby chunks, and the rest still match what is already stored.</p></details>
+<p class="take">Takeaway: treat a model like versioned software, pin the revision you tested, and let chunk-level storage make small changes cheap.</p>
+<p class="dated"><b>Changed in practice:</b> Hugging Face bought the company behind this storage system in Aug 2024 and made it the default for new users in 2025. A year into the migration it reported over 77 petabytes across more than 6 million repositories moved, with no action needed from users.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Model Cards and Metadata</span><span class="ed">Hub docs: model cards</span></summary>
+<div class="cb">
+<p class="why">A model nobody can find or assess is of no use, and the card is where both problems are solved.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A model card is the repository's README.</b> It is a text file describing the model, with a structured header block at the top.</li>
+<li><b>The text is for people.</b> It should say what the model is, what it is meant for, its limits and known biases, how it was trained and on what data, and how it scores.</li>
+<li><b>The header is for machines.</b> It lists fields such as licence, languages, task, the library that loads the model, training datasets and tags. The Hub reads these to build search filters and the model page.</li>
+<li><b>The task field drives a lot.</b> It decides which filter the model appears under, which test widget the page shows and which hosted interfaces apply.</li>
+<li><b>Say which library loads it.</b> The Hub no longer assumes a repository with a configuration file is a Transformers model. The library must be named, or code snippets and counts will be wrong.</li>
+<li><b>Derivatives point to their parent.</b> A base-model field links a repository to the model it came from. The Hub works out, or is told, whether it is a fine-tune, an adapter, a quantised version or a merge. This builds a browsable family tree.</li>
+<li><b>Licences are per repository.</b> A common licence is chosen from a list. A custom one is named and linked. The licence tells you whether commercial use, modification or redistribution is allowed.</li>
+<li><b>Gating adds a condition.</b> A gated model asks users to agree to terms or share contact details before download. The author can approve requests by hand or automatically.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Model card</dt><dd>The README of a model repository: description plus metadata.</dd>
+<dt>Metadata</dt><dd>Structured information about the model, written in a header block.</dd>
+<dt>YAML</dt><dd>A plain-text format for structured data, used for the header.</dd>
+<dt>Pipeline tag</dt><dd>The field naming the task the model performs.</dd>
+<dt>Base model</dt><dd>The model a derivative was made from.</dd>
+<dt>Adapter</dt><dd>A small set of extra weights that modifies a base model without replacing it.</dd>
+<dt>Quantised model</dt><dd>A model whose numbers are stored at lower precision to save memory.</dd>
+<dt>Merge</dt><dd>A model made by combining the weights of two or more models.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The header of a card for a fine-tuned model, and what each line does on the Hub.
+<pre>---
+license: apache-2.0            # shown on the page; a search filter
+language:
+  - en
+  - hi                         # language filters
+library_name: transformers     # which loading code to show
+pipeline_tag: text-classification   # task filter and test widget
+base_model: org/base-model-v2  # links to the parent model
+datasets:
+  - my-org/support-tickets     # "trained on" link and filter
+tags:
+  - customer-support
+---
+
+# Ticket classifier
+
+Classifies support tickets into 12 categories...
+## Intended use        who should use it and for what
+## Limitations         where it fails; known biases
+## Training data       what, how much, how labelled
+## Evaluation          scores, and on which test set</pre>
+Leave out <code>pipeline_tag</code> and the model does not appear when someone filters by task. Leave out <code>base_model</code> and it is missing from the parent's list of fine-tunes. Leave out <code>license</code> and a careful company cannot use it at all. The header is nine lines and decides whether anyone finds or trusts the model.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Publishing weights with an empty card.</li>
+<li>No licence stated, which makes the model unusable for anyone cautious.</li>
+<li>No link to the base model, hiding where the weights came from.</li>
+<li>A card that reports scores without naming the test set.</li>
+<li>Using a model without reading the limitations section and the licence.</li>
+<li>Relying on the Hub to guess the library or the task.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the card is a file in the repository). Leads to: dataset cards (Ch. 4), evaluation results on the page (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the two parts of a model card and who is each for?</summary><p>Descriptive text for people, and a structured metadata header that the Hub reads for search and display.</p></details>
+<details class="q keep"><summary>What does the pipeline tag control?</summary><p>Which task filter the model appears under, which widget the page shows and which hosted interfaces are used.</p></details>
+<details class="q keep"><summary>What kinds of relation can a model have to its base model?</summary><p>Fine-tune, adapter, quantised version or merge.</p></details>
+<details class="q keep"><summary>What does gating a model do?</summary><p>It requires users to accept conditions or provide information before they can download the files.</p></details>
+<p class="take">Takeaway: write the header for the search engine and the text for the person deciding whether to trust the model.</p>
+<p class="dated"><b>Changed in practice:</b> since Aug 2024 the library must be stated explicitly. Newer fields let an author point to a successor version and link storage buckets. A simpler format for evaluation results is replacing the older block inside the card (Ch. 10).</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Datasets on the Hub</span><span class="ed">Hub docs: datasets overview</span></summary>
+<div class="cb">
+<p class="why">Models are trained and tested on data, and the Hub treats datasets as first-class repositories for that reason.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A dataset is a repository too.</b> It holds data files and a dataset card. Everything from Chapter 2 applies: versions, revisions, access control and chunk-level storage.</li>
+<li><b>A dataset card documents the data.</b> It should explain where the data came from, how it was collected and labelled, what it contains, its licence and its known problems. Its header carries metadata for search, such as language, task and licence.</li>
+<li><b>Structure makes it loadable.</b> If the files follow a supported layout, the Hub can tell the training, validation and test splits apart and libraries can load them by name.</li>
+<li><b>A viewer shows the data in the browser.</b> For supported layouts the dataset page displays the rows, so you can inspect the data before downloading anything.</li>
+<li><b>Streaming avoids downloading everything.</b> A library can read a dataset over the network as it goes, which matters when the dataset is larger than your disk.</li>
+<li><b>Access can be restricted.</b> Datasets can be private or gated, which is common for data with privacy or licensing limits.</li>
+<li><b>Models and datasets link to each other.</b> A model card names its training datasets, and the dataset page lists the models trained on it. Benchmarks are datasets too, which is what Chapter 10 builds on.</li>
+<li><b>I read only the overview here.</b> The detail of file formats, automatic conversion and streaming is on pages I did not fetch. The points on the viewer and streaming reflect long-standing features, and you should check the dataset docs before depending on specifics.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Dataset repository</dt><dd>A versioned repository holding data files and a dataset card.</dd>
+<dt>Dataset card</dt><dd>The README of a dataset: documentation plus metadata.</dd>
+<dt>Split</dt><dd>A named portion of a dataset, such as train, validation or test.</dd>
+<dt>Streaming</dt><dd>Reading data progressively over the network without a full download.</dd>
+<dt>Viewer</dt><dd>The Hub feature that displays a dataset's rows on its page.</dd>
+<dt>Parquet</dt><dd>A column-oriented file format widely used for tabular data.</dd>
+<dt>Data provenance</dt><dd>The record of where data came from and how it was produced.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Loading the same dataset three ways. The function names are long-standing ones from the Datasets library. I did not run this.
+<pre>from datasets import load_dataset
+
+# 1. Download everything, then use it
+ds = load_dataset("org/reviews", split="train")
+# good for small data; needs disk space for all of it
+
+# 2. Pin the exact version you evaluated on
+ds = load_dataset("org/reviews", split="test",
+                  revision="a1b2c3d")
+# results stay comparable even if the dataset is later edited
+
+# 3. Stream a very large dataset
+ds = load_dataset("org/web-crawl", split="train",
+                  streaming=True)
+for row in ds.take(1000):
+    process(row)
+# reads rows as needed; nothing large is stored locally</pre>
+<pre>Before any of that, on the dataset page
+  read the card: source, licence, known problems
+  open the viewer: look at 50 real rows
+  check the splits: is there a test split, and how big?</pre>
+The second form is the one people skip. A benchmark score means little if the test set was quietly corrected between two runs. Pinning the revision is what makes "we scored 81.3" a statement someone else can check.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Training on a dataset without reading its card or licence.</li>
+<li>Never looking at the actual rows before using them.</li>
+<li>Downloading hundreds of gigabytes when streaming a sample would do.</li>
+<li>Evaluating on a dataset by its default branch, so results cannot be reproduced later.</li>
+<li>Uploading data that contains personal information into a public repository.</li>
+<li>Testing on data the model was trained on because the splits were not checked.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (repositories), Ch. 3 (cards). Leads to: benchmarks as datasets (Ch. 10). Compare: the OpenAI eval-driven development notes on building test sets.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does a dataset repository contain?</summary><p>Data files and a dataset card with documentation and metadata.</p></details>
+<details class="q keep"><summary>Why pin a dataset revision when evaluating?</summary><p>So the test data is exactly the same each time and results can be reproduced.</p></details>
+<details class="q keep"><summary>When is streaming the right way to load a dataset?</summary><p>When the dataset is too large to download or you only need part of it.</p></details>
+<details class="q keep"><summary>What should you check on a dataset page before using the data?</summary><p>The card for source, licence and known problems, the viewer for real rows, and the splits.</p></details>
+<p class="take">Takeaway: read the card, look at the rows, pin the version.</p>
+<p class="dated"><b>Changed in practice:</b> the dataset pages now offer a richer in-browser explorer and the Hub has added a dataset type for recorded agent runs. I saw these only as headings, so treat them as pointers.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">The Hub Client Library</span><span class="ed">Oct 2025 version 1.0 post</span></summary>
+<div class="cb">
+<p class="why">One small library sits under nearly every tool in this ecosystem, and its design explains how they all behave.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>It began as code shared out of Transformers.</b> In 2020 the functions for talking to the Hub were pulled into a separate package so other libraries could use them. It is now a dependency of hundreds of thousands of projects.</li>
+<li><b>It moved from Git commands to web requests.</b> Early versions drove Git on your machine. In 2022 an interface was added to create commits over HTTP, so uploading no longer needed Git or its large-file extension installed.</li>
+<li><b>Downloads go into one shared cache.</b> A file is fetched once and stored by repository and revision. Every library that uses the client sees the same cache, so the same model is not downloaded twice by two tools.</li>
+<li><b>Authentication is one token.</b> A single access token identifies you for private repositories, uploads, gated models and paid compute.</li>
+<li><b>It grew to cover the whole platform.</b> Repository management, pull requests, Spaces, dedicated endpoints, batch jobs and inference calls are all exposed as functions.</li>
+<li><b>A command-line tool wraps the same functions.</b> Logging in, downloading, uploading and inspecting the cache can be done from a terminal.</li>
+<li><b>Version 1.0 was a clean-up.</b> It replaced the networking layer, made the chunk-based transfer package the default, introduced a new command-line tool and removed the old Git-based class. Most libraries work with both old and new major versions.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Client library</dt><dd>A package that lets programs talk to a service.</dd>
+<dt>Access token</dt><dd>A secret string that identifies you to the Hub.</dd>
+<dt>Commit API</dt><dd>The interface that creates repository commits through web requests.</dd>
+<dt>Snapshot</dt><dd>The complete set of files of a repository at one revision.</dd>
+<dt>Dependency</dt><dd>A package that another package needs in order to run.</dd>
+<dt>Command-line interface</dt><dd>A tool operated by typing commands in a terminal.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The common operations. Function names are long-standing ones. Check current signatures before use.
+<pre>from huggingface_hub import hf_hub_download, snapshot_download, HfApi
+
+# one file, pinned to an exact commit
+path = hf_hub_download(
+    repo_id="org/model",
+    filename="config.json",
+    revision="4f2c9e1")
+
+# a whole repository at that commit
+folder = snapshot_download("org/model", revision="4f2c9e1")
+
+# upload a folder as one commit, no Git needed
+HfApi().upload_folder(
+    repo_id="my-org/my-finetune",
+    folder_path="./out",
+    commit_message="epoch 3, eval loss 0.41")</pre>
+<pre># the same from a terminal
+hf auth login
+hf download org/model --revision 4f2c9e1
+hf upload my-org/my-finetune ./out
+hf cache ls</pre>
+Both downloads return a path inside the shared cache. A second call for the same revision returns at once without touching the network. Any other tool that asks for that model, through this library, finds it already there.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Shelling out to Git to fetch model files when one function call would do.</li>
+<li>Hard-coding an access token in source code or committing it.</li>
+<li>Downloading in a build step without pinning a revision.</li>
+<li>Each tool configured with its own cache directory, multiplying disk use.</li>
+<li>Mixing an old major version of this library with tools that need the new one.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (repositories, cache, chunked transfer). Leads to: the libraries built on it (Ch. 6), inference calls through the same client (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why was the client library split out of Transformers?</summary><p>So other libraries could share models and datasets on the Hub using the same functions.</p></details>
+<details class="q keep"><summary>What changed in 2022 about how uploads work?</summary><p>Commits could be created over HTTP, so Git and its large-file extension were no longer required.</p></details>
+<details class="q keep"><summary>What is the benefit of the shared cache?</summary><p>Each file is downloaded once and reused by every library, across revisions and tools.</p></details>
+<details class="q keep"><summary>What did version 1.0 change?</summary><p>The networking layer, the default transfer package, the command-line tool, and it removed the old Git-based class.</p></details>
+<p class="take">Takeaway: let the client fetch into the shared cache, and always say which revision you mean.</p>
+<p class="dated"><b>Changed in practice:</b> version 1.0 shipped on 27 Oct 2025. The post reported 113 million downloads a month. Transformers version 4 needs the older client and version 5 needs the new one, which is the usual cause of install conflicts during the changeover.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Transformers: the Model-Definition Layer</span><span class="ed">Dec 2025 version 5 post</span></summary>
+<div class="cb">
+<p class="why">Transformers is the best known library here, and its version 5 says plainly what it is for and what it has stopped trying to be.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Its job is to define models.</b> Transformers holds the reference code for each architecture: the layers, how they connect and how weights load into them. Hugging Face calls it the source of truth for model definitions.</li>
+<li><b>Others build on those definitions.</b> Training tools and inference engines use Transformers' definitions as their starting point. When a new architecture is added there, it becomes available in those tools soon after.</li>
+<li><b>It grew enormously.</b> Between version 4 in 2020 and version 5, daily installs went from about 20,000 to over 3 million, supported architectures from 40 to over 400, and compatible checkpoints on the Hub from about 1,000 to over 750,000.</li>
+<li><b>Version 5 narrowed the focus to one framework.</b> Support for two of the three machine learning frameworks it used to cover was ended. PyTorch is now the only backend, which lets the code be simpler and better optimised.</li>
+<li><b>Model code is modular without being hidden.</b> Each model keeps a readable definition in one place. Shared pieces, such as the attention calculation, are standardised behind a common interface so that faster implementations can be swapped in without rewriting every model.</li>
+<li><b>Tokenisers were consolidated.</b> There used to be a slow and a fast version of each. The fast, compiled backend is now the default and the distinction is gone.</li>
+<li><b>Quantised models are first class.</b> Many current models are released with weights at 8-bit or 4-bit precision. Loading was reworked so those are a normal case.</li>
+<li><b>It does not try to be the fastest server.</b> Dedicated inference engines are faster for production serving. Transformers aims to be compatible with them and to export to formats used on laptops and phones.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Architecture</dt><dd>The structure of a model: its layers and how they connect.</dd>
+<dt>Model definition</dt><dd>The code that implements an architecture.</dd>
+<dt>Backend</dt><dd>The underlying framework that performs the computation.</dd>
+<dt>Tokeniser</dt><dd>The component that converts text into the numbers a model takes as input.</dd>
+<dt>Quantisation</dt><dd>Storing a model's numbers at lower precision to cut memory use.</dd>
+<dt>Inference engine</dt><dd>Software specialised in running models fast for many requests.</dd>
+<dt>Interoperability</dt><dd>Different tools being able to work with the same models and files.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One model's path through tools from different makers, with Transformers as the common definition. The tool names are those in Hugging Face's post.
+<pre>Stage           Example tools                What they share
+--------------  ---------------------------  ------------------
+Define          Transformers                 the architecture code
+Fine-tune       Unsloth, Axolotl, TRL        load that definition
+Serve at scale  vLLM, SGLang                 use it as a backend
+Run on laptop   llama.cpp, MLX               converted or read
+                                             from the same weights
+Run on phone    ExecuTorch                   exported from it</pre>
+<pre># loading and running a model with the definition layer
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+name = "org/small-chat-model"
+tok = AutoTokenizer.from_pretrained(name, revision="9d1e0aa")
+model = AutoModelForCausalLM.from_pretrained(
+    name, revision="9d1e0aa", device_map="auto")
+
+msgs = [{"role": "user", "content": "Explain a hash in one line."}]
+ids = tok.apply_chat_template(msgs, add_generation_prompt=True,
+                              return_tensors="pt").to(model.device)
+out = model.generate(ids, max_new_tokens=60)
+print(tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True))</pre>
+The table is the point of version 5. A team can fine-tune with one tool, serve with a second and ship to devices with a third, because all three agree on what the model is. The code uses function names that have been stable for years. I did not run it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using Transformers as a production server for heavy traffic when a dedicated engine is designed for that.</li>
+<li>Expecting the two dropped frameworks to work in version 5.</li>
+<li>Copying version 4 code that uses removed tokeniser methods or old cache settings.</li>
+<li>Ignoring the chat template and formatting prompts by hand, which often degrades output.</li>
+<li>Loading a model without pinning the revision of both the model and its tokeniser.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (the client that fetches files). Leads to: the file formats being loaded (Ch. 7), serving options (Ch. 8). Compare: the Vercel AI SDK notes on a common model specification.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does Hugging Face say Transformers is for?</summary><p>Defining model architectures, as the reference that training tools and inference engines build on.</p></details>
+<details class="q keep"><summary>What was the largest backend change in version 5?</summary><p>PyTorch became the only supported framework, and support for the other two was ended.</p></details>
+<details class="q keep"><summary>How does version 5 keep model code readable while sharing components?</summary><p>Each model keeps its own definition, and shared parts such as attention sit behind a common interface.</p></details>
+<details class="q keep"><summary>How does Transformers relate to dedicated inference engines?</summary><p>It does not try to match their speed. It aims to be compatible so they can use its model definitions.</p></details>
+<p class="take">Takeaway: one agreed definition of each model lets many tools train, serve and export it.</p>
+<p class="dated"><b>Changed in practice:</b> the first release candidate of version 5 came out on 1 Dec 2025, five years after version 4, and the full release followed in 2026. It also added an OpenAI-compatible local server command and features for training from scratch at scale, which earlier versions left to other tools.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Safe Formats and Security</span><span class="ed">Hub docs: pickle scanning + safetensors docs</span></summary>
+<div class="cb">
+<p class="why">Downloading a model is downloading something that runs on your machine, and one common file format can run arbitrary code.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The traditional weight format is a program.</b> PyTorch's default way of saving uses Python's pickle format. Loading a pickle file can import modules and call functions. A malicious file can run any code on your machine the moment it is loaded.</li>
+<li><b>So an untrusted weight file is untrusted software.</b> The standard advice applies: do not load pickle files from sources you do not trust.</li>
+<li><b>Safetensors stores only numbers.</b> It is a format designed to hold tensors, the arrays of numbers that make up a model, and nothing executable. Loading it cannot run code.</li>
+<li><b>It is also fast.</b> The format lets tensors be read directly from disk without copying, and lets you load part of a file, which helps when splitting a model across devices.</li>
+<li><b>The Hub scans uploads.</b> Every file is checked with an antivirus tool. Pickle files get an extra scan that lists what they would import, without running them, and the file page highlights suspicious imports.</li>
+<li><b>Scanning is a warning, not a guarantee.</b> The Hub says its scan is best-effort and that users remain responsible. A clean scan does not prove a file is safe.</li>
+<li><b>Provenance helps.</b> Prefer files from organisations you recognise. Commits can be cryptographically signed, which confirms who uploaded a file. It does not confirm the file is harmless.</li>
+<li><b>Code in a repository is a separate risk.</b> Some models ship custom loading code. Running it is running a stranger's program, whatever format the weights are in.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Pickle</dt><dd>Python's general format for saving objects, which can execute code when loaded.</dd>
+<dt>Safetensors</dt><dd>A file format that stores tensors only, with no executable content.</dd>
+<dt>Tensor</dt><dd>A multi-dimensional array of numbers.</dd>
+<dt>Arbitrary code execution</dt><dd>An attacker being able to run any program on your machine.</dd>
+<dt>Zero-copy</dt><dd>Reading data directly from where it is stored without duplicating it in memory.</dd>
+<dt>Supply-chain attack</dt><dd>Compromising a system through something it downloads and trusts.</dd>
+<dt>Signed commit</dt><dd>A commit carrying a cryptographic signature that identifies its author.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two ways to store the same weights, and what loading each can do.
+<pre>                    pickle (.bin, .pt)      safetensors
+------------------  ----------------------  ----------------------
+Contains            instructions to         a small header, then
+                    rebuild Python objects  raw tensor bytes
+Can run code        yes, on load            no
+Load part of file   no                      yes
+Hub treatment       scanned; imports        shown as the safe
+                    listed and flagged      format</pre>
+<pre># saving and loading in the safe format
+import torch
+from safetensors.torch import save_file, load_file
+
+save_file({"embedding": torch.zeros((2, 2)),
+           "attention": torch.zeros((2, 3))},
+          "model.safetensors")
+
+weights = load_file("model.safetensors")   # numbers only</pre>
+<pre>Before using an unfamiliar model
+  1. Is there a safetensors file? Use that one.
+  2. Who published it? A known organisation or an unknown
+     account created last week?
+  3. Does the page flag anything on its files?
+  4. Does loading require running the repository's own
+     code? If so, read it or run it in a sandbox.</pre>
+The four questions take a minute. Skipping them is the equivalent of running an installer from an unknown website, and the consequence is the same.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Loading a pickle weight file from an unknown uploader.</li>
+<li>Treating "no warning on the Hub page" as proof of safety.</li>
+<li>Enabling a repository's custom code without reading it.</li>
+<li>Believing a signed commit means the content is safe.</li>
+<li>Converting an untrusted pickle file to the safe format on a machine you care about, since conversion loads it.</li>
+<li>Running downloaded models with access to credentials and production networks.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (files in repositories), Ch. 6 (loading weights). Leads to: running models in isolation (Ch. 8, 9). Compare: the Cursor notes on sandboxes and the Anthropic notes on trusting skills.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is a pickle weight file dangerous?</summary><p>Loading it can import modules and call functions, so a malicious file can execute arbitrary code.</p></details>
+<details class="q keep"><summary>What makes safetensors safe?</summary><p>It stores only tensor data and a header, with nothing executable, so loading cannot run code.</p></details>
+<details class="q keep"><summary>What does the Hub's pickle scan do, and what are its limits?</summary><p>It lists the imports a file would make without executing it and flags suspicious ones. It is best-effort and not a guarantee.</p></details>
+<details class="q keep"><summary>What does a signed commit prove?</summary><p>Who uploaded the file. It does not prove the file is safe.</p></details>
+<p class="take">Takeaway: prefer the format that cannot run code, and treat every other download as software from a stranger.</p>
+<p class="dated"><b>Changed in practice:</b> the safe format is now the default for most major releases and is read directly by many tools outside Hugging Face's own. The scanning page still lists loading weights saved by the dropped frameworks as an alternative, which no longer applies under Transformers version 5.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Inference: Three Ways to Run a Model</span><span class="ed">Inference Providers docs</span></summary>
+<div class="cb">
+<p class="why">Finding a model is half the job, and the choice of where it runs decides cost, speed and control.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Serverless inference is the quickest start.</b> You send a request to a shared service and pay for what you use. No machine is yours to manage. Hugging Face's version routes each request to one of several partner companies that host the model.</li>
+<li><b>One interface covers many hosts.</b> The same request format and the same access token work whichever partner serves the model. Hugging Face says it adds no charge on top of the partner's price.</li>
+<li><b>Routing can be steered.</b> By default the service balances price, speed and reliability, and retries on another host if one fails. You can instead ask for the fastest host, the cheapest, or a named one.</li>
+<li><b>It speaks a familiar protocol.</b> The chat interface is compatible with the widely used OpenAI format, so existing client code works by changing the address and key.</li>
+<li><b>A dedicated endpoint is yours alone.</b> You rent specific hardware running one model. Performance is predictable and the data path is private. You pay for the time it runs, busy or idle.</li>
+<li><b>Running it yourself gives full control.</b> You download the weights and run them on your own hardware with an inference engine. Nothing leaves your machines. You take on the hardware, the scaling and the upkeep.</li>
+<li><b>Not every model is available every way.</b> Serverless hosts carry a subset of popular models. An obscure fine-tune will usually need a dedicated endpoint or your own hardware.</li>
+<li><b>Choose by load and sensitivity.</b> Occasional or experimental use suits serverless. Steady heavy load or strict latency suits dedicated. Strict data rules or special hardware suit self-hosting.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Inference</dt><dd>Running a trained model to get outputs.</dd>
+<dt>Serverless</dt><dd>A service where you pay per request and manage no machines.</dd>
+<dt>Inference provider</dt><dd>A company that hosts models and serves requests for them.</dd>
+<dt>Routing</dt><dd>Deciding which host handles a request.</dd>
+<dt>Dedicated endpoint</dt><dd>Hardware reserved to run one model for one customer.</dd>
+<dt>Self-hosting</dt><dd>Running the model on infrastructure you operate.</dd>
+<dt>Throughput</dt><dd>How much output a system produces per unit of time.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Calling an open model through the router, then the same decision as a table. The code follows the documented pattern.
+<pre>import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://router.huggingface.co/v1",
+    api_key=os.environ["HF_TOKEN"])
+
+reply = client.chat.completions.create(
+    model="org/open-chat-model:fastest",   # or :cheapest,
+    messages=[{"role": "user",             # or :provider-name
+               "content": "Hello"}])
+print(reply.choices[0].message.content)</pre>
+<pre>                Serverless       Dedicated         Self-hosted
+                (routed)         endpoint
+--------------  ---------------  ----------------  ----------------
+Set-up          minutes          under an hour     days or more
+You pay for     each request     hours it runs     hardware + staff
+Idle cost       none             full              full
+Any model?      popular ones     most              any you can run
+Data leaves     to a partner     to the host       stays with you
+Speed           varies by host   predictable       what you build</pre>
+A sensible path for a new project: start on serverless with the suffix that suits you, measure real traffic for a month, and move to a dedicated endpoint only when the monthly per-request bill exceeds the cost of renting hardware full time, or when you need a model no shared host carries.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Renting a dedicated endpoint for a prototype that gets ten requests a day.</li>
+<li>Staying on serverless at a volume where dedicated hardware would be far cheaper.</li>
+<li>Assuming an obscure fine-tune will be available on shared hosts.</li>
+<li>Sending regulated data to a routed service without checking which company processes it.</li>
+<li>Benchmarking one host and assuming another serving the "same" model performs alike.</li>
+<li>Leaving a dedicated endpoint running when nobody is using it.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (same token and client), Ch. 6 (engines that run the definitions), Ch. 7 (isolation). Leads to: hosting an app around a model (Ch. 9). Compare: the Vercel AI SDK notes on gateways and fallbacks, and the Perplexity notes on serving.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three ways to run an open model?</summary><p>A shared serverless service, a dedicated endpoint, or self-hosting on your own hardware.</p></details>
+<details class="q keep"><summary>How can you influence which host serves a serverless request?</summary><p>Accept the default balance, or ask for the fastest, the cheapest or a specific named provider.</p></details>
+<details class="q keep"><summary>Why can existing chat client code often be reused?</summary><p>The router offers an interface compatible with the OpenAI chat format, so only the address and key change.</p></details>
+<details class="q keep"><summary>When does a dedicated endpoint become the better choice?</summary><p>When load is steady and heavy, latency must be predictable, or the model is not offered by shared hosts.</p></details>
+<p class="take">Takeaway: start serverless, measure, and take on hardware only when volume or data rules require it.</p>
+<p class="dated"><b>Changed in practice:</b> until early 2025 Hugging Face ran a single shared inference service itself. It then switched to routing across partner companies. The docs I read say that routing is now powered by OpenRouter, a separate routing company, which is a further change worth checking.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Spaces: Demos and Apps</span><span class="ed">Hub docs: Spaces overview</span></summary>
+<div class="cb">
+<p class="why">A model is easier to judge when you can try it, and Spaces are how models become things people can click on.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A Space is an app in a repository.</b> Its code lives in a versioned repository like a model's. Pushing a commit rebuilds and restarts the app automatically.</li>
+<li><b>There are three kinds.</b> Gradio Spaces use a Python library for building model demos with little code. Docker Spaces run any container. Static Spaces serve plain web pages.</li>
+<li><b>Hardware is chosen per Space.</b> The default is a small shared processor. A Space can be upgraded to more processors or to a graphics card, billed by the hour.</li>
+<li><b>Idle Spaces sleep.</b> On free hardware a Space stops after a period without visitors and wakes on the next visit. Paid hardware can stay awake. A Space can be paused by hand, and paused time is not billed.</li>
+<li><b>Configuration is split by sensitivity.</b> Variables are for non-secret settings and are visible to anyone. Secrets are for keys and tokens: they are hidden after being set and are not copied when someone duplicates the Space.</li>
+<li><b>Visibility has three levels.</b> Public: anyone can use it and read its code. Private: only owners and collaborators. Protected: the app is reachable and the source is hidden.</li>
+<li><b>Disk is temporary by default.</b> Files written at run time vanish on restart unless storage is attached.</li>
+<li><b>A Space can be more than a demo.</b> It can be called as an interface by other programs and used as a tool by agents. It links to the models and datasets it uses, which appear on their pages.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Space</dt><dd>An application hosted on the Hub from a repository.</dd>
+<dt>Gradio</dt><dd>A Python library for building simple web interfaces to models.</dd>
+<dt>Container</dt><dd>A packaged application with everything it needs to run.</dd>
+<dt>Secret</dt><dd>A sensitive setting, such as a key, stored hidden from view.</dd>
+<dt>Variable</dt><dd>A non-sensitive setting, visible publicly.</dd>
+<dt>Ephemeral storage</dt><dd>Disk space that is wiped on restart.</dd>
+<dt>Duplicate</dt><dd>Copying someone's Space into your own account to run or modify.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A Space's header, and what leaving a graphics card on costs. Prices are from the docs on the day I read them.
+<pre>---
+title: Ticket classifier demo
+sdk: gradio
+models:
+  - my-org/ticket-classifier     # linked on the model's page
+---</pre>
+<pre>Hardware                      per hour    left on all month
+----------------------------  --------    -----------------
+Basic processor               free        free (sleeps when idle)
+Small graphics card (T4)      $0.40       $0.40 x 720 = $288
+Larger graphics card (L40S)   $1.80       $1.80 x 720 = $1,296
+
+A demo used 2 hours a day on the small card
+  2 x 30 x $0.40                          = $24
+  the other $264 pays for an idle machine</pre>
+<pre>Settings for this Space
+  variable   MODEL_REPO_ID = my-org/ticket-classifier   (public)
+  secret     HF_TOKEN      = ...                        (hidden)</pre>
+The arithmetic shows why sleep and pause exist. A demo that people open a few times a day does not need a machine running all month. The settings show the other common error: a token typed into the code of a public Space is readable by everyone and copied by every duplicate. As a secret it is neither.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Putting an access token in a public Space's source code.</li>
+<li>Leaving a paid graphics card running on a demo nobody visits.</li>
+<li>Writing user uploads or results to local disk and losing them on restart.</li>
+<li>Assuming a private model stays private when a public Space serves its outputs.</li>
+<li>Treating a community Space as a reliable production service.</li>
+<li>Storing a secret as a variable.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (repositories), Ch. 7 (secrets and running others' code), Ch. 8 (where the model runs). Leads to: leaderboards, which are often Spaces (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three kinds of Space?</summary><p>Gradio, Docker and static.</p></details>
+<details class="q keep"><summary>What happens to a Space on free hardware when nobody uses it?</summary><p>It goes to sleep and wakes on the next visit.</p></details>
+<details class="q keep"><summary>What is the difference between a variable and a secret?</summary><p>A variable is public and copied on duplication. A secret is hidden after being set and is not copied.</p></details>
+<details class="q keep"><summary>What happens to files a Space writes to its default disk?</summary><p>They are lost on restart unless persistent storage is attached.</p></details>
+<p class="take">Takeaway: a Space is a versioned app next to the model, so keep its secrets secret and its hardware off when idle.</p>
+<p class="dated"><b>Changed in practice:</b> creating Gradio and Docker Spaces now requires a paid plan, with a small free allowance on shared graphics hardware for personal accounts. Static Spaces remain free. Spaces can also be exposed as tool servers for agents. I read these as short statements only.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Evaluation and Community</span><span class="ed">Hub docs: evaluation results</span></summary>
+<div class="cb">
+<p class="why">With millions of models, the question is which to trust, and the Hub's answer is to make claims visible and traceable.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Scores live with the model.</b> Evaluation results are stored as small files in the model's repository and shown on its page.</li>
+<li><b>A benchmark is a dataset with a definition.</b> A dataset repository can be registered as a benchmark by adding a file that defines its tasks and how they are scored. Its page then shows a leaderboard gathered from model repositories across the Hub.</li>
+<li><b>Anyone can propose a score.</b> A result is added to a model by opening a pull request on its repository. While the request is open, the score is shown and marked as community-provided. The model's author can close it.</li>
+<li><b>Origin is labelled.</b> Badges show whether a score was submitted by the community, where its evidence is, and whether it is verified.</li>
+<li><b>Verified means it was re-run in a controlled way.</b> A verified badge is given when the evaluation ran on Hugging Face's own job system with a standard evaluation framework and carries proof of that run.</li>
+<li><b>Benchmark owners can remove entries.</b> The maintainer of a benchmark can hide a model from its leaderboard if they dispute the result.</li>
+<li><b>The same mechanism carries the community.</b> Every repository has discussions and pull requests. People report bugs in a model, suggest fixes to a card and contribute files in the same place.</li>
+<li><b>Benchmarks wear out.</b> A public test set can leak into training data, and top models bunch together at the top. A leaderboard position is a starting point for your own testing, not a substitute for it.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evaluation result</dt><dd>A recorded score for a model on a specific task of a benchmark.</dd>
+<dt>Benchmark</dt><dd>A dataset and scoring method used to compare models.</dd>
+<dt>Leaderboard</dt><dd>A ranked table of models on a benchmark.</dd>
+<dt>Pull request</dt><dd>A proposed change to a repository that the owner can accept or reject.</dd>
+<dt>Self-reported</dt><dd>Stated by the model's own author without independent checking.</dd>
+<dt>Verified</dt><dd>Confirmed by a controlled, reproducible run.</dd>
+<dt>Contamination</dt><dd>Test data having been seen by a model during training.</dd>
+<dt>Reproducibility</dt><dd>The ability of someone else to get the same result by the same method.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An evaluation result file, and how to read the labels. The format is from the docs.
+<pre># .eval_results/reasoning.yaml in the model repository
+- dataset:
+    id: bench-org/hard-reasoning     # must be a benchmark
+    task_id: default
+    revision: 7c1f0d2                # which version of the test
+  value: 41.2
+  date: "2026-03-10"
+  source:
+    url: https://huggingface.co/spaces/someone/eval-logs
+    name: Evaluation logs
+  notes: "no tools"</pre>
+<pre>Three scores on one model page
+
+  41.2   author's own file, with a link to logs
+         &rarr; a claim, with evidence you can read
+
+  38.9   added by an outside user through an open
+         pull request, marked "community"
+         &rarr; a second opinion; check the set-up notes
+
+  40.6   "verified": re-run on the platform's job system
+         with a standard framework
+         &rarr; the most trustworthy of the three</pre>
+The three numbers differ, and that is normal: prompts, settings and tool access change results. The notes field and the dataset revision are what let you tell a real disagreement from a different set-up. For a decision that matters, none of the three replaces running your own test on your own data.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Choosing a model by leaderboard rank alone.</li>
+<li>Reading a self-reported score as if it were independently checked.</li>
+<li>Comparing scores produced with different settings or different versions of the test set.</li>
+<li>Ignoring that a model may have been trained on the benchmark.</li>
+<li>Reporting a score without the dataset revision or the set-up.</li>
+<li>Never reading the discussions tab, where known problems are usually raised first.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (the model page), Ch. 4 (benchmarks are datasets). Compare: the OpenAI eval-driven development notes on benchmarks against custom evals, the Cursor notes on why public benchmarks saturate, and the Perplexity notes on dynamic benchmarks.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Where are evaluation results stored and shown?</summary><p>In files inside the model's repository, displayed on the model page and gathered into the benchmark's leaderboard.</p></details>
+<details class="q keep"><summary>How can someone outside the model's team add a score?</summary><p>By opening a pull request on the model repository. The score is shown as community-provided while the request is open.</p></details>
+<details class="q keep"><summary>What does a verified badge mean?</summary><p>The evaluation was run on Hugging Face's job system with a standard framework and carries proof of that run.</p></details>
+<details class="q keep"><summary>Why should a leaderboard not be the last word?</summary><p>Scores depend on set-up, benchmarks can leak into training data and saturate, and none of them is your own task.</p></details>
+<p class="take">Takeaway: read who produced each score and how, then test the short list on your own data.</p>
+<p class="dated"><b>Changed in practice:</b> this results system is described in the docs as work in progress, and registering a benchmark is by invitation. It is replacing an older block inside the model card that followed an external specification. Hugging Face's own flagship leaderboard for language models was retired in 2025, which is part of the background to this move toward decentralised, labelled results.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Same model files every run</td><td>Pin a revision by commit</td><td>Updates must be adopted on purpose</td></tr>
+    <tr><td>Many versions of one large file</td><td>Rely on chunk-level storage</td><td>Saving depends on how much changes</td></tr>
+    <tr><td>Scratch storage with no history</td><td>A storage bucket</td><td>No versions to roll back to</td></tr>
+    <tr><td>Others to find your model</td><td>Fill in the card header: task, library, licence</td><td>A few minutes</td></tr>
+    <tr><td>Others to trust your model</td><td>Card text: use, limits, data, scores</td><td>Honest documentation effort</td></tr>
+    <tr><td>Control who downloads</td><td>Gate the repository</td><td>Friction for users</td></tr>
+    <tr><td>Data bigger than your disk</td><td>Streaming</td><td>Network dependence; slower passes</td></tr>
+    <tr><td>Reproducible evaluation</td><td>Pin the dataset revision</td><td>Must record it with results</td></tr>
+    <tr><td>Fetch files in code</td><td>The client library and shared cache</td><td>One more dependency</td></tr>
+    <tr><td>A model definition several tools agree on</td><td>Transformers</td><td>PyTorch only from version 5</td></tr>
+    <tr><td>Fast serving under load</td><td>A dedicated inference engine</td><td>Another system to run</td></tr>
+    <tr><td>Weights that cannot run code</td><td>Safetensors</td><td>Older repositories may lack it</td></tr>
+    <tr><td>Try a model with no hardware</td><td>Serverless routed inference</td><td>Popular models only; data goes to a partner</td></tr>
+    <tr><td>Predictable speed and privacy</td><td>Dedicated endpoint</td><td>Paid by the hour, idle or not</td></tr>
+    <tr><td>Full control of data</td><td>Self-host</td><td>Hardware and operations</td></tr>
+    <tr><td>A demo people can click</td><td>A Space</td><td>Paid plan for most kinds; sleeps when idle</td></tr>
+    <tr><td>Know which model is better</td><td>Labelled results, then your own test</td><td>Time to evaluate</td></tr>
+  </table></div>
+  <h3>How much to trust a file or a score</h3>
+  <div class="tbl"><table>
+    <tr><th>Signal</th><th>What it tells you</th><th>What it does not</th></tr>
+    <tr><td>Safetensors format</td><td>Loading cannot run code</td><td>That the model behaves well</td></tr>
+    <tr><td>Clean scan on the Hub</td><td>No known-bad pattern was found</td><td>That the file is safe</td></tr>
+    <tr><td>Signed commit</td><td>Who uploaded it</td><td>That the content is harmless</td></tr>
+    <tr><td>Known organisation</td><td>A reputation is at stake</td><td>That every file was reviewed</td></tr>
+    <tr><td>Self-reported score</td><td>What the author measured</td><td>That others can reproduce it</td></tr>
+    <tr><td>Community score</td><td>An outside measurement</td><td>That the set-up matched</td></tr>
+    <tr><td>Verified score</td><td>A controlled re-run happened</td><td>That it predicts your task</td></tr>
+  </table></div>
+  <h3>Figures Hugging Face reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th><th>When</th></tr>
+    <tr><td>Public models</td><td>Over 2 million</td><td>2025 to 2026</td></tr>
+    <tr><td>Public datasets</td><td>500,000, later 1.5 million</td><td>Oct 2025; Dec 2026</td></tr>
+    <tr><td>Spaces</td><td>1 million, later 1.5 million</td><td>Oct 2025; Dec 2026</td></tr>
+    <tr><td>Client library downloads</td><td>113 million a month</td><td>Oct 2025</td></tr>
+    <tr><td>Data moved to chunk storage</td><td>Over 77 petabytes, 6 million repositories</td><td>Oct 2025</td></tr>
+    <tr><td>Chunk size</td><td>About 64 kilobytes</td><td>Docs</td></tr>
+    <tr><td>Transformers daily installs</td><td>Over 3 million</td><td>Dec 2025</td></tr>
+    <tr><td>Architectures in Transformers</td><td>Over 400, from 40</td><td>Dec 2025</td></tr>
+    <tr><td>Compatible checkpoints</td><td>Over 750,000, from about 1,000</td><td>Dec 2025</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Pin the revision of every model and dataset you depend on.</li>
+    <li>No licence, no use.</li>
+    <li>Read the card before the weights.</li>
+    <li>Look at the rows before you train on them.</li>
+    <li>Prefer the format that cannot run code.</li>
+    <li>An unknown uploader's file is an unknown program.</li>
+    <li>A clean scan is not a guarantee.</li>
+    <li>Never put a token in code. Use a secret.</li>
+    <li>Start serverless. Buy hardware when the numbers say so.</li>
+    <li>Turn off what you are not using.</li>
+    <li>Link derivatives to their base model.</li>
+    <li>A leaderboard is where testing starts.</li>
+    <li>Record the test set version with every score.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>List every open model and dataset your project loads. For each, check whether the code pins a revision. Pin the ones that do not, and note the commit you tested against.</li>
+    <li>For each of those models, open the card and write down the licence and one stated limitation. Flag any with no licence or a licence you have not read.</li>
+    <li>Check which weight format your code loads for each model. If any is the older pickle format, find out whether a safe-format file exists in the same repository and switch.</li>
+    <li>Take one model you call often. Estimate a month's cost three ways: per request on a routed service, on a dedicated endpoint, and on your own hardware. Note the volume at which the order changes.</li>
+    <li>Pick two models you are choosing between. Find each one's scores on the Hub and note whether each is self-reported, community or verified. Then write a ten-example test from your own data and run both.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://huggingface.co/docs/hub/index">Hugging Face Hub documentation</a> (index and counts). Ch. 1.</li>
+    <li><a href="https://huggingface.co/docs/hub/repositories">Hub docs: repositories</a> and <a href="https://huggingface.co/docs/hub/xet/index">storage backend</a>. Ch. 2. Overview pages only.</li>
+    <li><a href="https://huggingface.co/docs/hub/model-cards">Hub docs: model cards</a>. Ch. 3.</li>
+    <li><a href="https://huggingface.co/docs/hub/datasets-overview">Hub docs: datasets overview</a>. Ch. 4. Overview page only.</li>
+    <li><a href="https://huggingface.co/blog/huggingface-hub-v1">huggingface_hub v1.0: five years of building the foundation of open machine learning</a> (27 Oct 2025). Ch. 1, 2, 5.</li>
+    <li><a href="https://huggingface.co/blog/transformers-v5">Transformers v5: simple model definitions powering the AI ecosystem</a> (1 Dec 2025). Ch. 6.</li>
+    <li><a href="https://huggingface.co/docs/hub/security-pickle">Hub docs: pickle scanning</a> and <a href="https://huggingface.co/docs/safetensors/index">Safetensors docs</a>. Ch. 7.</li>
+    <li><a href="https://huggingface.co/docs/inference-providers/index">Inference Providers docs</a>. Ch. 8.</li>
+    <li><a href="https://huggingface.co/docs/hub/spaces-overview">Hub docs: Spaces overview</a>. Ch. 9.</li>
+    <li><a href="https://huggingface.co/docs/hub/eval-results">Hub docs: evaluation results</a>. Ch. 10.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of Hugging Face's docs and posts; check huggingface.co/docs for current behaviour, limits and prices.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='huggingface-ecosystem-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
