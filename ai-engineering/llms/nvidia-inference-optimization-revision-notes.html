@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA inference optimization revision notes</title>
+<meta name="keywords" content="nvidia, inference optimization, kv cache, quantization, speculative decoding, tensorrt, nim, dynamo">
+<meta name="notes:progress" content="nvidia-inference-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on NVIDIA's inference optimization for large language models. Ten chapters cover prefill and decode, latency and throughput metrics, the key-value cache, quantization, batching and speculative decoding, compiled engines and kernels, multi-GPU parallelism, model servers and NIM, the Dynamo distributed framework, and cost per token. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">NVIDIA's inference optimization</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Fundamentals</div>
+    <a href="#ch-1"><span class="n">01</span>Prefill and decode</a>
+    <a href="#ch-2"><span class="n">02</span>Metrics</a>
+    <a href="#ch-3"><span class="n">03</span>KV cache</a>
+    <div class="part">Making one model faster</div>
+    <a href="#ch-4"><span class="n">04</span>Quantization</a>
+    <a href="#ch-5"><span class="n">05</span>Batching</a>
+    <a href="#ch-6"><span class="n">06</span>Engines and kernels</a>
+    <a href="#ch-7"><span class="n">07</span>Multi-GPU</a>
+    <div class="part">Serving at scale</div>
+    <a href="#ch-8"><span class="n">08</span>Servers and NIM</a>
+    <a href="#ch-9"><span class="n">09</span>Dynamo</a>
+    <a href="#ch-10"><span class="n">10</span>Economics</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">NVIDIA · developer blog, product documentation and announcements · Nov 2023 to Dec 2026</div>
+  <h1>NVIDIA's Inference Optimization</h1>
+  <p>Inference is running a trained model to answer requests, and for a deployed AI product it is the cost that never stops. NVIDIA's argument is that this cost is set by the whole stack and not by the chip alone: how numbers are stored, how memory is managed, how requests are grouped, and how work is spread across machines. Its software, from optimised libraries to a distributed serving framework, applies a small set of ideas that any serving system uses. These notes explain those ideas from the ground up, using NVIDIA's own explanations and tools as the worked case. They are for engineers who run or pay for model serving and want to know where the time and money go.</p>
+  <p class="note">This is not a book. The ten chapters are my own grouping of NVIDIA's developer blog, product documentation and announcements, all listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. Every performance and cost figure is NVIDIA's own claim, usually measured on its newest hardware under conditions the pages do not fully state. I give the conditions where the source gave them. NVIDIA is a vendor describing its own products, so treat comparisons as marketing until you reproduce them. The TensorRT page I read was a high-level overview, and Chapter 6 says where that limits it. Worked examples marked as mine use round numbers for illustration.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Inference has two phases with different limits.</b> Reading the prompt is parallel and compute-heavy. Writing the answer is one token at a time and limited by how fast memory can be read.</li>
+    <li><b>Measure what the user feels and what you pay for.</b> Time to first token and time between tokens describe the experience. Tokens per second across the system describe the cost.</li>
+    <li><b>Throughput and latency pull against each other.</b> Serving more users at once raises total output and slows each user down.</li>
+    <li><b>The key-value cache trades memory for speed.</b> It avoids recomputing earlier tokens, and its size grows with every user and every token of context.</li>
+    <li><b>Memory, not arithmetic, is usually the limit.</b> How many requests fit on a GPU is decided by weights plus caches.</li>
+    <li><b>Fewer bits per number is the biggest single lever.</b> Storing weights at 8 or 4 bits instead of 16 cuts memory and raises speed, at some risk to accuracy that must be tested.</li>
+    <li><b>Batch continuously.</b> Letting finished requests leave and new ones join at every step keeps the GPU full.</li>
+    <li><b>Guess ahead and verify.</b> A small draft model proposes several tokens and the large model checks them in one pass.</li>
+    <li><b>At cluster scale, routing matters as much as speed.</b> Sending a request to a machine that already holds its context avoids redoing work.</li>
+    <li><b>The number that matters is cost per token at your latency target.</b> Hardware price alone says little. Utilisation and software decide the rest.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Prefill and Decode</span><span class="ed">Nov 2023 developer post, updated 2025</span></summary>
+<div class="cb">
+<p class="why">Almost every optimisation in these notes makes sense only once you see that a model does two different kinds of work per request.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A language model writes one token at a time.</b> A token is a piece of text, about four English characters. Each new token depends on all the ones before it. This is called autoregressive generation.</li>
+<li><b>Prefill processes the prompt.</b> All input tokens are known at once, so they are processed together in parallel. This is large matrix arithmetic and keeps the GPU's processors fully busy.</li>
+<li><b>Decode produces the output.</b> One token is generated per step, and each step needs the stored results of every earlier token. Each step is small arithmetic over a lot of data.</li>
+<li><b>Decode is limited by memory traffic.</b> The time goes into moving weights and stored values from memory to the processors, not into the arithmetic. This is what "memory-bound" means.</li>
+<li><b>So the two phases want different things.</b> Prefill wants raw compute. Decode wants fast memory and many requests sharing each pass over the weights.</li>
+<li><b>Prompt length and output length cost differently.</b> A long prompt raises the wait before the first token. A long answer raises the total time, one step per token.</li>
+<li><b>Inference is the recurring cost.</b> Training happens once. Inference happens on every request for the life of the product, which is why it gets this much engineering.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Inference</dt><dd>Running a trained model to produce output.</dd>
+<dt>Token</dt><dd>A unit of text a model reads or writes, roughly four English characters.</dd>
+<dt>Autoregressive</dt><dd>Generating each output element from all the previous ones.</dd>
+<dt>Prefill</dt><dd>The phase that processes the input prompt in parallel.</dd>
+<dt>Decode</dt><dd>The phase that generates output tokens one at a time.</dd>
+<dt>Memory-bound</dt><dd>Limited by the speed of moving data, not by computation.</dd>
+<dt>Memory bandwidth</dt><dd>How much data per second can move between memory and processors.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One request, split into its two phases. (My illustration with round numbers.)
+<pre>Request: 3,000-token prompt, 300-token answer
+
+PREFILL
+  work     3,000 tokens processed together in one pass
+  GPU      processors saturated
+  time     0.30 s
+  result   stored keys and values for 3,000 tokens,
+           and the first output token
+
+DECODE
+  work     299 more steps, one token each
+  GPU      processors mostly waiting on memory
+  time     299 x 0.02 s = 5.98 s
+
+  total    about 6.3 s
+  share    prefill 5%, decode 95% of the time
+           prefill 91%, decode 9% of the tokens</pre>
+<pre>What speeds up each phase
+  prefill   more compute; reuse of an already-processed prefix
+  decode    less data to move per step (smaller numbers);
+            more requests sharing each pass (batching);
+            fewer passes (guessing ahead)</pre>
+The split explains why "tokens per second" alone misleads. This request spent 95% of its time on 9% of its tokens. An application with long prompts and short answers, such as retrieval or classification, is a prefill workload. A chat or writing application is a decode workload.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating input and output tokens as costing the same.</li>
+<li>Tuning for throughput on a benchmark whose prompt and output lengths differ from yours.</li>
+<li>Assuming a faster processor helps decode as much as it helps prefill.</li>
+<li>Ignoring prompt length when the complaint is a slow first token.</li>
+<li>Comparing token rates between models with different tokenisers.</li>
+</ul>
+<p class="links">Leads to: how to measure each phase (Ch. 2), the stored values decode depends on (Ch. 3), splitting the phases across machines (Ch. 9). Compare: the Perplexity notes on serving latency and the ElevenLabs notes on time to first audio.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the two phases of language-model inference?</summary><p>Prefill, which processes the prompt in parallel, and decode, which generates output one token at a time.</p></details>
+<details class="q keep"><summary>Why is decode described as memory-bound?</summary><p>Each step does little arithmetic but must move weights and stored values from memory, and that movement dominates the time.</p></details>
+<details class="q keep"><summary>Which phase does a long prompt mainly slow down?</summary><p>Prefill, which raises the wait before the first token.</p></details>
+<details class="q keep"><summary>Why can token rates be misleading across models?</summary><p>Different models split text into tokens differently, so the same text is a different number of tokens.</p></details>
+<p class="take">Takeaway: prefill is a compute problem and decode is a memory problem, and they are optimised differently.</p>
+<p class="dated"><b>Changed in practice:</b> this split was written up in 2023 as background. By 2025 it had become an architecture: serving systems now run the two phases on separate machines (Ch. 9). Reasoning models, which write long hidden working before answering, have made decode-heavy workloads more common.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Measuring Inference</span><span class="ed">NIM benchmarking docs: metrics</span></summary>
+<div class="cb">
+<p class="why">You cannot optimise or compare serving systems until the measurements are defined, and tools define them differently.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Time to first token is the wait before anything appears.</b> It runs from sending the request to receiving the first token. It includes queueing, prefill and network time. Longer prompts make it longer.</li>
+<li><b>Inter-token latency is the gap between tokens.</b> It is the generation time after the first token divided by the remaining tokens. It measures decode speed alone.</li>
+<li><b>End-to-end latency is the whole request.</b> It equals time to first token plus generation time.</li>
+<li><b>Tokens per second has two meanings.</b> Per user, it is one request's output divided by its latency, and for long outputs approaches one over the inter-token latency. Per system, it is all output tokens from all requests divided by the time window.</li>
+<li><b>The two move in opposite directions.</b> As more requests run at once, system tokens per second rises until the GPU is saturated. Tokens per second per user falls throughout, because each request waits longer.</li>
+<li><b>Requests per second counts completions.</b> It is useful when requests are similar in size and misleading when they are not.</li>
+<li><b>Tools disagree on details.</b> Whether the first token is counted in the inter-token average, how empty responses are handled and how the time window is set all vary. Compare numbers only when the definitions match.</li>
+<li><b>A result is a point on a curve.</b> A throughput figure means nothing without the latency it was measured at, and the reverse.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Time to first token</dt><dd>Time from sending a request to receiving the first output token.</dd>
+<dt>Inter-token latency</dt><dd>Average time between consecutive output tokens after the first.</dd>
+<dt>End-to-end latency</dt><dd>Total time from request to final token.</dd>
+<dt>Throughput</dt><dd>Work completed per unit of time, such as tokens per second.</dd>
+<dt>Concurrency</dt><dd>The number of requests being served at the same moment.</dd>
+<dt>Saturation</dt><dd>The point where adding load no longer raises throughput.</dd>
+<dt>Interactivity</dt><dd>Tokens per second experienced by one user.</dd>
+<dt>Service-level objective</dt><dd>A target a service commits to, such as a latency limit.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The formulas on one request, then the trade-off across load levels. The table values are mine, for illustration.
+<pre>One request
+  time to first token       0.40 s
+  output tokens             201
+  end-to-end latency        4.40 s
+
+  inter-token latency  = (4.40 - 0.40) / (201 - 1) = 0.020 s
+  tokens/s per user    = 201 / 4.40                = 45.7
+  1 / inter-token      = 50   (the long-output limit)</pre>
+<pre>The same server at different loads
+
+Concurrent   System      Per-user    First token
+requests     tokens/s    tokens/s    wait
+----------   --------    --------    -----------
+     1           50         50         0.2 s
+     8          360         45         0.3 s
+    32        1,150         36         0.5 s
+    64        1,600         25         0.9 s
+   128        1,700         13         2.4 s
+   256        1,650          6         6.0 s   (past saturation)
+
+Target: at least 25 tokens/s per user, first token under 1 s
+  &rarr; run at about 64 concurrent requests
+  &rarr; usable capacity is 1,600 tokens/s, not the peak 1,700</pre>
+The last two lines are how capacity should be stated. The peak system figure is reached at a load where every user has a poor experience. Quote throughput at the latency target you must meet.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Quoting peak throughput without the latency it came with.</li>
+<li>Comparing figures from two tools that define inter-token latency differently.</li>
+<li>Measuring with one request at a time and assuming it predicts behaviour under load.</li>
+<li>Using requests per second when request sizes vary widely.</li>
+<li>Benchmarking with prompt and output lengths unlike production.</li>
+<li>Reporting averages only, hiding the slow tail of requests.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (the phases each metric measures). Leads to: every later chapter's trade-offs, and cost per token at a latency target (Ch. 10). Compare: the Perplexity notes on tail latency and DDIA's notes on percentiles.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does time to first token include?</summary><p>Queueing, prefill, network time and producing the first token.</p></details>
+<details class="q keep"><summary>How is inter-token latency calculated?</summary><p>End-to-end latency minus time to first token, divided by the number of output tokens minus one.</p></details>
+<details class="q keep"><summary>How do system and per-user tokens per second change as concurrency rises?</summary><p>System throughput rises until saturation. Per-user throughput falls because each request takes longer.</p></details>
+<details class="q keep"><summary>Why should throughput be quoted with a latency target?</summary><p>Peak throughput occurs at loads where each user's experience is poor, so only throughput at an acceptable latency is usable capacity.</p></details>
+<p class="take">Takeaway: state throughput at the latency you must meet, and check that two numbers share a definition before comparing them.</p>
+<p class="dated"><b>Changed in practice:</b> NVIDIA's benchmarking tool was renamed and its docs now also cite a general load-testing tool. The industry has moved toward reporting throughput at a fixed interactivity, such as tokens per second per GPU at 50 tokens per second per user, which is the form NVIDIA's own 2025 and 2026 claims take.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">The Key-Value Cache and Memory</span><span class="ed">Nov 2023 developer post, updated 2025</span></summary>
+<div class="cb">
+<p class="why">One data structure decides how many requests fit on a GPU, and most serving optimisations are ways of managing it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Each token leaves behind stored values.</b> For every layer of the model, processing a token produces a key and a value used by later tokens. Keeping them is called the key-value cache, or KV cache.</li>
+<li><b>Without it, every step would redo everything.</b> Generating token 500 would reprocess the previous 499. With the cache, each step processes only the new token.</li>
+<li><b>The price is memory.</b> The cache holds two sets of values per layer for every token of every active request.</li>
+<li><b>Its size follows a simple formula.</b> Batch size times sequence length times two times number of layers times hidden size times bytes per number.</li>
+<li><b>It grows with users and with context.</b> Twice the concurrent requests, or twice the context length, means twice the cache.</li>
+<li><b>Weights are shared and caches are not.</b> All requests on a GPU use the same copy of the weights. Each has its own cache. So after the weights are loaded, the remaining memory decides how many requests can run together.</li>
+<li><b>Reserving the maximum wastes memory.</b> If each request is given space for the longest possible sequence, most of it sits unused. Paging fixes this: the cache is split into fixed-size blocks, allocated only as tokens arrive and stored wherever there is room.</li>
+<li><b>Model design can shrink it.</b> Sharing keys and values among groups of attention heads reduces the cache with little quality loss. Many current models are built this way.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Key-value cache</dt><dd>Stored per-token results from each layer, reused by later tokens.</dd>
+<dt>Hidden size</dt><dd>The length of the vector a model uses to represent each token internally.</dd>
+<dt>Layer</dt><dd>One of the stacked processing stages of a model.</dd>
+<dt>Sequence length</dt><dd>The number of tokens in the prompt plus the output so far.</dd>
+<dt>Fragmentation</dt><dd>Memory wasted because free space is in unusable pieces.</dd>
+<dt>Paging</dt><dd>Managing memory in fixed-size blocks allocated on demand.</dd>
+<dt>Grouped-query attention</dt><dd>A design in which groups of attention heads share keys and values.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">NVIDIA's own example, then what it means for capacity.
+<pre>Model: 7 billion parameters, 32 layers, hidden size 4,096,
+       16-bit numbers (2 bytes each)
+
+Weights
+  7 billion x 2 bytes                          = 14 GB
+
+Cache per token
+  2 x 32 layers x 4,096 x 2 bytes              = 0.5 MB
+
+Cache for one request with 4,096 tokens
+  4,096 x 0.5 MB                               = 2 GB</pre>
+<pre>How many such requests fit on a 24 GB GPU? (my arithmetic)
+
+  16-bit weights, 16-bit cache
+    24 - 14 = 10 GB free   &rarr; 10 / 2  = 5 requests
+
+  8-bit weights, 8-bit cache
+    weights 7 GB, cache 1 GB each
+    24 - 7 = 17 GB free    &rarr; 17 / 1  = 17 requests
+
+  and if requests average 1,000 tokens, not 4,096,
+  with paging so only used blocks are held
+    cache about 0.12 GB each &rarr; about 140 requests</pre>
+Three changes, none of them a faster chip, took capacity from 5 to about 140. That is the pattern of this whole subject. The last step matters most in practice: real requests are far shorter than the maximum, and paging lets you use the difference.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Sizing a GPU by the model's weights alone.</li>
+<li>Setting a very large maximum context "to be safe" on a system that reserves for it.</li>
+<li>Forgetting that long conversations grow the cache every turn.</li>
+<li>Assuming the cache is small because it is "only a cache".</li>
+<li>Evicting a conversation's cache and paying full prefill again on the next turn.</li>
+<li>Comparing memory needs between models without checking their attention design.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (decode reads this cache every step). Leads to: storing it in fewer bits (Ch. 4), paging and batching (Ch. 5), moving and tiering it across machines (Ch. 9). Compare: the Anthropic context engineering notes on prompt caching.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the key-value cache store and why?</summary><p>Each layer's key and value for every processed token, so later tokens do not recompute earlier ones.</p></details>
+<details class="q keep"><summary>What is the formula for its size?</summary><p>Batch size times sequence length times two times layers times hidden size times bytes per number.</p></details>
+<details class="q keep"><summary>Why does the cache limit how many requests a GPU can serve?</summary><p>Weights are shared across requests but each request needs its own cache, so free memory after the weights sets the limit.</p></details>
+<details class="q keep"><summary>What problem does paging the cache solve?</summary><p>Reserving the maximum length per request wastes memory. Paging allocates fixed-size blocks only as needed.</p></details>
+<p class="take">Takeaway: after the weights are loaded, the cache is the budget, and every saved byte of it is another request served.</p>
+<p class="dated"><b>Changed in practice:</b> the cache has become something to route on, move and store. Systems now keep caches for reuse across requests, send requests to the machine that already holds the matching cache, and push idle caches out to cheaper memory and disk (Ch. 9).</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Quantization</span><span class="ed">TensorRT LLM quantization docs + 2023 developer post</span></summary>
+<div class="cb">
+<p class="why">Using fewer bits per number is the largest single saving available, and it is the one that can quietly damage quality.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Quantization stores numbers with less precision.</b> A model's weights are usually 16-bit numbers. Quantization converts them to 8-bit or 4-bit forms. The model takes less memory and less data moves per step.</li>
+<li><b>It helps twice.</b> Smaller weights leave more room for caches, so more requests fit. And because decode is limited by moving data, moving half as much is roughly twice as fast. NVIDIA claims 8-bit doubles performance and halves memory against 16-bit with minimal accuracy impact.</li>
+<li><b>Weights are easier than activations.</b> Weights are fixed and well behaved. Activations, the values computed during a run, have occasional extreme values that low precision handles badly.</li>
+<li><b>Recipes are named by what they shrink.</b> A label such as W4A16 means 4-bit weights and 16-bit activations. Different recipes choose which parts to shrink and how to set the scale for each group of numbers.</li>
+<li><b>The cache can be quantized too.</b> Storing keys and values at 8 or 4 bits shrinks the per-request memory from Chapter 3 directly.</li>
+<li><b>Hardware decides what is available.</b> Running 4-bit arithmetic natively needs the newest generation of GPUs. The generation before supports 8-bit. Older ones support fewer recipes.</li>
+<li><b>Calibration data sets the scales.</b> Most methods run sample inputs through the model to see the range of values, then choose scales to fit. This is post-training quantization and needs no retraining.</li>
+<li><b>Accuracy must be measured, not assumed.</b> The loss is usually small at 8 bits and larger at 4. It varies by model and by task. Run your own evaluation before and after.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Quantization</dt><dd>Converting a model's numbers to a lower-precision format.</dd>
+<dt>Precision</dt><dd>How many bits are used to store each number.</dd>
+<dt>Weights</dt><dd>The learned numbers that define a model.</dd>
+<dt>Activations</dt><dd>Values computed inside the model during a run.</dd>
+<dt>Post-training quantization</dt><dd>Quantizing an already trained model using sample data.</dd>
+<dt>Calibration</dt><dd>Running sample inputs to measure value ranges for setting scales.</dd>
+<dt>FP8 and FP4</dt><dd>Floating-point number formats using 8 and 4 bits.</dd>
+<dt>Pre-quantized checkpoint</dt><dd>A model published already converted to low precision.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Memory for a 70-billion-parameter model at three precisions, then loading a pre-quantized model. The code follows the documented pattern.
+<pre>Weights, 70 billion parameters (my arithmetic)
+
+  16-bit    70 billion x 2 bytes     = 140 GB
+   8-bit    70 billion x 1 byte      =  70 GB
+   4-bit    70 billion x 0.5 byte    =  35 GB
+
+On GPUs with 80 GB each
+  16-bit    needs 2 GPUs, little room for caches
+   8-bit    fits on 1 GPU with 10 GB for caches
+   4-bit    fits on 1 GPU with 45 GB for caches</pre>
+<pre>from tensorrt_llm import LLM
+from tensorrt_llm.llmapi import KvCacheConfig
+
+# weights already quantized to 8-bit by the publisher;
+# also store the cache at 8-bit
+llm = LLM(model="nvidia/Llama-3.1-8B-Instruct-FP8",
+          kv_cache_config=KvCacheConfig(dtype="fp8"))
+print(llm.generate("Hello, my name is"))</pre>
+<pre>Before shipping a quantized model
+  1. Run your evaluation set on the 16-bit model.
+  2. Run it on the quantized one.
+  3. Compare by task, not only on average.
+  4. Look at the worst cases: long outputs, numbers, code.</pre>
+Step 3 is where problems hide. An average that drops by half a point can conceal one task that dropped by ten. I did not run this code.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Shipping a quantized model without re-running your evaluations.</li>
+<li>Assuming a 4-bit recipe is supported on older hardware.</li>
+<li>Calibrating on data unlike your real inputs.</li>
+<li>Judging accuracy by a single average score.</li>
+<li>Quantizing the weights and forgetting the cache, or the reverse.</li>
+<li>Mixing servers with different cache formats in a system that passes caches between them.</li>
+<li>Reading "minimal impact" in a vendor document as a measurement on your task.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (decode is limited by data moved), Ch. 3 (memory budget). Leads to: kernels that execute low-precision arithmetic (Ch. 6), cost per token (Ch. 10). Compare: the Hugging Face notes on quantized models as first-class, and the OpenAI eval notes on regression testing.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does quantization do?</summary><p>It stores a model's numbers at lower precision, such as 8 or 4 bits instead of 16.</p></details>
+<details class="q keep"><summary>Why does quantization speed up decode as well as save memory?</summary><p>Decode is limited by moving data from memory, so smaller numbers mean less to move each step.</p></details>
+<details class="q keep"><summary>What does a label like W4A16 mean?</summary><p>Weights at 4 bits and activations at 16 bits.</p></details>
+<details class="q keep"><summary>What must you do before deploying a quantized model?</summary><p>Run your own evaluation on the original and quantized versions and compare by task.</p></details>
+<p class="take">Takeaway: fewer bits is the cheapest speed-up there is, provided you measure what it cost in quality.</p>
+<p class="dated"><b>Changed in practice:</b> in 2023 the common targets were 8-bit integers. By 2026 NVIDIA's library lists 4-bit floating-point formats on its newest GPUs, 4-bit caches, and model publishers releasing pre-quantized checkpoints as the normal form. The docs I read were last built on 13 Dec 2026.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Batching, Paging and Speculative Decoding</span><span class="ed">2023 developer post + TensorRT LLM overview</span></summary>
+<div class="cb">
+<p class="why">A GPU serving one request at a time wastes most of its capacity, and these three techniques are how it gets filled.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Batching serves several requests in one pass.</b> The weights are read once and used for all of them. Since reading the weights dominates decode, the extra requests are nearly free until memory runs out.</li>
+<li><b>Static batching wastes time.</b> If a batch is fixed until all its requests finish, short requests wait for the longest, and their slots sit idle.</li>
+<li><b>In-flight batching refills every step.</b> A finished request leaves immediately and a waiting one takes its place. The GPU stays full with mixed lengths. This is also called continuous batching.</li>
+<li><b>Paging makes the memory side work.</b> Because cache blocks are allocated on demand (Ch. 3), requests of different and unknown lengths can share memory without reserving the maximum for each.</li>
+<li><b>Speculative decoding guesses ahead.</b> A small, fast draft model proposes the next few tokens. The large model checks them all in one pass. Tokens that match are accepted. At the first mismatch the rest are discarded and the large model's own token is used.</li>
+<li><b>The output is unchanged.</b> Because the large model verifies every token, the result matches what it would have produced alone. Only the speed changes.</li>
+<li><b>Its gain depends on agreement.</b> Easy, predictable text gives long accepted runs. Unusual text gives short ones, and the draft's work is wasted.</li>
+<li><b>Long prompts can be chunked.</b> Splitting prefill into pieces lets decode steps for other requests run in between, so one large prompt does not stall everyone.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Batch</dt><dd>A group of requests processed together.</dd>
+<dt>Static batching</dt><dd>Fixing a batch until every request in it finishes.</dd>
+<dt>In-flight batching</dt><dd>Adding and removing requests from the batch at every step.</dd>
+<dt>Speculative decoding</dt><dd>A draft model proposes tokens that the main model verifies in one pass.</dd>
+<dt>Draft model</dt><dd>The small, fast model that makes the proposals.</dd>
+<dt>Acceptance rate</dt><dd>The share of proposed tokens the main model agrees with.</dd>
+<dt>Chunked prefill</dt><dd>Processing a long prompt in pieces interleaved with other work.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Why static batching wastes the GPU, and what guessing ahead is worth. (My arithmetic.)
+<pre>Four requests needing 20, 50, 100 and 400 output tokens
+
+Static batch of 4
+  runs for 400 steps (the longest)
+  slot-steps available     4 x 400      = 1,600
+  slot-steps used          20+50+100+400 =   570
+  utilisation              570 / 1,600   =  36%
+
+In-flight batching
+  step 20: first request leaves, a waiting one joins
+  step 50: second leaves, another joins ...
+  slots stay full while there is a queue &rarr; near 100%</pre>
+<pre>Speculative decoding: draft proposes 4 tokens per round,
+each accepted with probability 0.8 while the run holds
+
+  expected accepted = 0.8 + 0.8^2 + 0.8^3 + 0.8^4 = 2.36
+  plus the main model's own token                 = 3.36
+
+  &rarr; about 3.4 tokens per pass of the large model
+    instead of 1
+
+  at acceptance 0.5:  0.5+0.25+0.125+0.0625 + 1   = 1.94
+  at acceptance 0.3:  0.3+0.09+0.027+0.008 + 1    = 1.43</pre>
+The second table is a simplified model, and the draft's own cost must be subtracted. It shows the shape: at high agreement the large model does a third of the passes, and at low agreement you have added a second model for little return. Measure the acceptance rate on your own traffic.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Static batches on traffic with widely varying output lengths.</li>
+<li>Batch size set by guesswork instead of by free memory.</li>
+<li>Enabling speculative decoding without measuring acceptance on real prompts.</li>
+<li>A draft model so large that its cost cancels the gain.</li>
+<li>Assuming speculative decoding changes the output. It should not.</li>
+<li>One very long prompt blocking everyone because prefill is not chunked.</li>
+<li>Raising batch size until per-user speed falls below the target.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (decode shares a pass over the weights), Ch. 2 (throughput against per-user speed), Ch. 3 (paging). Leads to: the same ideas across machines (Ch. 9). Compare: the Cursor notes on speculative edits and fast-apply models.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is batching nearly free during decode?</summary><p>The weights are read once per step and used for every request in the batch, and reading them is the main cost.</p></details>
+<details class="q keep"><summary>What is wrong with static batching?</summary><p>Short requests wait for the longest one and their slots sit idle, wasting most of the capacity.</p></details>
+<details class="q keep"><summary>How does speculative decoding keep the output unchanged?</summary><p>The large model verifies every proposed token, accepts those that match and replaces from the first mismatch.</p></details>
+<details class="q keep"><summary>What determines the gain from speculative decoding?</summary><p>How often the draft model's tokens are accepted, minus the cost of running the draft.</p></details>
+<p class="take">Takeaway: keep the batch full at every step, and let a cheap model guess wherever the expensive one would agree.</p>
+<p class="dated"><b>Changed in practice:</b> in-flight batching and paged caches were notable features in 2023 and are now standard in every serious serving engine. NVIDIA's library lists several speculative methods, including ones that use a small trained predictor on the main model instead of a separate draft model. NVIDIA reported one such method tripling throughput on one model at a fixed interactivity.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Compiled Engines and Kernels</span><span class="ed">TensorRT docs: how it works + TensorRT LLM overview</span></summary>
+<div class="cb">
+<p class="why">The same model on the same GPU can run at very different speeds depending on the code that executes each operation.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A kernel is the code that runs one operation on the GPU.</b> A matrix multiply or an attention step can be implemented many ways. The fastest depends on the hardware, the sizes involved and the number format.</li>
+<li><b>TensorRT compiles a model for one target.</b> In a build phase it takes the model's network and, for each layer, times candidate implementations on the actual GPU and keeps the fastest. The result is a file called an engine.</li>
+<li><b>Building is separate from running.</b> The build is slow and memory-hungry and is done once. A small runtime then loads the engine and executes it.</li>
+<li><b>An engine is tied to where it was built.</b> By default it is guaranteed to work only with the same GPU model, operating system and library version. Move to different hardware and you rebuild.</li>
+<li><b>Builds are not perfectly repeatable.</b> Because selection is by timing, and timing is noisy, two builds can choose different implementations for the same layer.</li>
+<li><b>An engine is executable code.</b> The documentation warns to load only engines you built or received through a trusted channel.</li>
+<li><b>For language models the approach changed.</b> NVIDIA's language-model library is now built on PyTorch with models defined in editable code, and its TensorRT backend has been removed. The speed comes from hand-optimised kernels and from the serving techniques in earlier chapters.</li>
+<li><b>I read only a high-level page here.</b> The details of how layers are merged and how precision is chosen are on pages I did not fetch, so this chapter stays at the level of the build-and-run idea.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Kernel</dt><dd>A routine that performs one operation on a GPU.</dd>
+<dt>Engine</dt><dd>A compiled, optimised form of a model for a specific target.</dd>
+<dt>Build phase</dt><dd>The step that analyses a model and produces an engine.</dd>
+<dt>Runtime</dt><dd>The component that loads and executes an engine.</dd>
+<dt>Tactic</dt><dd>One candidate implementation of a layer that the builder can choose.</dd>
+<dt>Layer fusion</dt><dd>Merging adjacent operations into one to save time.</dd>
+<dt>Ahead-of-time compilation</dt><dd>Optimising a program before it runs, not while it runs.</dd>
+<dt>Portability</dt><dd>Whether something built in one place works in another.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The two approaches side by side, and the operational consequences. (My summary of the docs.)
+<pre>                   Compiled engine          Framework-native
+                   (TensorRT)               (TensorRT LLM today)
+-----------------  -----------------------  ----------------------
+Model defined as   an exported graph        editable PyTorch code
+Before serving     build: time each layer,  load weights
+                   pick fastest, write
+                   engine file
+Start-up cost      minutes or more to       seconds to minutes
+                   build, per target
+Tied to            GPU model, OS, version   library version
+New model support  wait for export path     write or adapt the
+                                            model code
+Speed comes from   per-layer selection      optimised kernels,
+                   and fusion               batching, caching,
+                                            low-precision formats
+Typical use        vision, speech, fixed    large language models
+                   networks; edge devices</pre>
+<pre>If you deploy compiled engines
+  build one per GPU type you run on
+  rebuild when the library version changes
+  keep the build inputs, since builds can differ
+  set an explicit memory limit for the build
+  never load an engine from an untrusted source</pre>
+The left column still fits models whose structure is fixed and whose latency budget is tight, such as an image model on a device. The right column won for language models because new architectures arrive weekly and the big gains come from memory management and scheduling, not from per-layer tuning.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building an engine on one GPU model and deploying it on another.</li>
+<li>Upgrading the library and reusing old engines.</li>
+<li>Expecting two builds to behave identically.</li>
+<li>Loading an engine file from an untrusted source.</li>
+<li>Assuming NVIDIA's language-model library still compiles to TensorRT engines. Its docs say that backend was removed.</li>
+<li>Counting the build's memory needs as the runtime's.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (kernels for low-precision arithmetic). Leads to: servers that load these models (Ch. 8). Compare: the Hugging Face notes on Transformers as a model-definition layer that engines build on, and on weight files that can run code.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is a kernel in this context?</summary><p>The code that performs one operation, such as a matrix multiply, on the GPU.</p></details>
+<details class="q keep"><summary>What happens in TensorRT's build phase?</summary><p>The builder times candidate implementations for each layer on the target GPU, keeps the fastest and writes an engine file.</p></details>
+<details class="q keep"><summary>Why is an engine not portable by default?</summary><p>Implementations are chosen for a specific GPU, operating system and library version, so it is guaranteed only there.</p></details>
+<details class="q keep"><summary>How has NVIDIA's language-model library changed its foundation?</summary><p>It is now built on PyTorch with models in editable code, and its TensorRT backend was removed.</p></details>
+<p class="take">Takeaway: fast inference needs code chosen for the hardware, whether by a compiler picking per layer or by hand-tuned kernels inside a framework.</p>
+<p class="dated"><b>Changed in practice:</b> this is the largest shift on the page. In 2023 NVIDIA's language-model library compiled models into TensorRT engines. Its current docs describe a PyTorch-based design with the TensorRT backend removed, and NVIDIA says it contributes its kernels to an open-source kernel project so other engines can use them.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Spreading a Model across GPUs</span><span class="ed">Nov 2023 developer post, updated 2025</span></summary>
+<div class="cb">
+<p class="why">The largest models do not fit on one GPU, and how they are split decides both speed and waste.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A model too big for one GPU must be divided.</b> The weights and the working values are spread across several devices so each holds a share.</li>
+<li><b>Pipeline parallelism splits by layer.</b> The first group of layers lives on one GPU, the next group on another, and data flows through in sequence. Four devices each hold about a quarter of the weights.</li>
+<li><b>Its weakness is idle time.</b> While one stage works, the others may wait. These gaps are called bubbles. Feeding smaller pieces through reduces them and does not remove them.</li>
+<li><b>Tensor parallelism splits within a layer.</b> Each layer's large matrices are divided among devices, and attention heads are shared out. All devices work on every layer at once.</li>
+<li><b>Its weakness is communication.</b> Devices must exchange results within each layer, so it needs very fast links between GPUs.</li>
+<li><b>Some operations need a third method.</b> A few steps cannot be divided that way and are split along the sequence instead, to avoid duplicating working memory.</li>
+<li><b>Mixture-of-experts models add another option.</b> These models route each token through a few of many specialist sub-networks. The experts can be placed on different devices. NVIDIA's library lists this as expert parallelism.</li>
+<li><b>The methods combine.</b> A deployment may split within layers across the GPUs in one machine and by layer across machines.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Model parallelism</dt><dd>Dividing one model across several devices.</dd>
+<dt>Pipeline parallelism</dt><dd>Placing consecutive groups of layers on different devices.</dd>
+<dt>Tensor parallelism</dt><dd>Dividing the matrices within each layer across devices.</dd>
+<dt>Pipeline bubble</dt><dd>Idle time on a device waiting for its stage's input.</dd>
+<dt>Interconnect</dt><dd>The link that carries data between GPUs.</dd>
+<dt>Mixture of experts</dt><dd>A model design that sends each token through a few of many sub-networks.</dd>
+<dt>Data parallelism</dt><dd>Running full copies of a model on different devices, each with different inputs.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Fitting a 140 GB model on GPUs with 80 GB each. (My illustration.)
+<pre>Model: 70 billion parameters at 16-bit = 140 GB of weights
+
+Pipeline parallelism, 2 GPUs
+  GPU A  layers 1-40    70 GB
+  GPU B  layers 41-80   70 GB
+  flow   token &rarr; A &rarr; B &rarr; out
+  cost   while A works on a step, B waits, and the reverse
+  link   only the hand-off between A and B crosses
+
+Tensor parallelism, 2 GPUs
+  GPU A  half of every layer   70 GB
+  GPU B  half of every layer   70 GB
+  flow   both compute each layer together, then combine
+  cost   an exchange between A and B in every layer
+  link   must be fast, or the exchanges dominate
+
+The alternative from Chapter 4
+  quantize to 8-bit: 70 GB, fits on one GPU
+  no splitting, no bubbles, no exchanges
+  cost: an accuracy check</pre>
+<pre>Rule of thumb
+  same machine, fast links   &rarr; tensor parallelism
+  across machines, slow link &rarr; pipeline parallelism
+  if it can fit on one GPU   &rarr; make it fit</pre>
+The third option is the one to try first. Every way of splitting a model adds overhead. Two GPUs running one model as a split are usually slower in total than two GPUs each running a quantized copy.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Splitting a model that would fit on one GPU after quantization.</li>
+<li>Tensor parallelism over a slow link between machines.</li>
+<li>Expecting twice the GPUs to give twice the speed.</li>
+<li>Ignoring idle time in a layer-wise split.</li>
+<li>Confusing splitting one model with running several copies of it.</li>
+<li>Leaving no memory for caches after dividing the weights exactly.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (memory budget), Ch. 4 (shrinking before splitting). Leads to: orchestration across many machines (Ch. 9). Compare: DDIA's notes on partitioning and the AlphaEvolve notes on hardware-aware optimisation.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does pipeline parallelism divide a model?</summary><p>By layer. Consecutive groups of layers sit on different devices and data flows through them in sequence.</p></details>
+<details class="q keep"><summary>What is the main cost of pipeline parallelism?</summary><p>Idle time, called bubbles, when devices wait for their stage's input.</p></details>
+<details class="q keep"><summary>How does tensor parallelism differ, and what does it need?</summary><p>It divides the matrices within each layer so all devices work together, which needs very fast links for the exchanges.</p></details>
+<details class="q keep"><summary>What should you try before splitting a model across GPUs?</summary><p>Quantizing it so that it fits on one device.</p></details>
+<p class="take">Takeaway: split a model only when it cannot be made to fit, and match the method to the speed of the link.</p>
+<p class="dated"><b>Changed in practice:</b> mixture-of-experts models became common in 2025 and brought their own way of splitting. NVIDIA's rack-scale systems are designed around very fast links between many GPUs so that within-layer splitting works across a whole rack, which is the hardware side of this chapter.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Model Servers and Packaged Microservices</span><span class="ed">Dynamo-Triton page + NIM docs</span></summary>
+<div class="cb">
+<p class="why">A fast model still needs something to receive requests, group them, report health and be deployed, and NVIDIA offers that at two levels.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A model server turns a model into a service.</b> It loads models, accepts requests over the network, groups them, runs them and returns results, and it reports metrics.</li>
+<li><b>Triton serves any kind of model.</b> NVIDIA's general server runs models from many frameworks behind one interface, on GPUs or ordinary processors. It handles real-time, batched and streaming workloads. It is now named Dynamo-Triton.</li>
+<li><b>It batches and runs models side by side.</b> It groups incoming requests into batches automatically and can run several models, or several copies of one, at the same time on the same hardware.</li>
+<li><b>Pipelines can be chained.</b> Steps such as preparing input, running a model and tidying output can be joined into one server-side pipeline.</li>
+<li><b>A NIM is a packaged model service.</b> It is a container holding an inference engine, model weights and tested settings, started with one command and exposing a standard interface compatible with the OpenAI format.</li>
+<li><b>It picks a configuration for your hardware.</b> On start-up it detects the GPUs present and selects a matching profile, such as the right precision and settings.</li>
+<li><b>The engine inside is open source.</b> The current docs say each container packages one open-source engine, either vLLM or SGLang, with NVIDIA's optimisations added.</li>
+<li><b>The trade is control for convenience.</b> A packaged service gets you running in minutes with vendor-tested settings. Assembling the pieces yourself gives more control and takes more work.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Model server</dt><dd>Software that hosts models and answers requests for them over a network.</dd>
+<dt>Backend</dt><dd>The framework-specific component a server uses to execute a model.</dd>
+<dt>Dynamic batching</dt><dd>A server grouping separate incoming requests into one batch.</dd>
+<dt>Ensemble</dt><dd>A server-side chain of models and processing steps.</dd>
+<dt>Container</dt><dd>A packaged application with its dependencies.</dd>
+<dt>Microservice</dt><dd>A small, independently deployed service with one job.</dd>
+<dt>Profile</dt><dd>A tested configuration of a model for particular hardware.</dd>
+<dt>OpenAI-compatible</dt><dd>Accepting requests in the format of OpenAI's interface.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three levels of doing it yourself, and what each asks of you. (My summary.)
+<pre>                Library            General server     Packaged service
+                (TensorRT LLM,     (Dynamo-Triton)    (NIM)
+                vLLM, SGLang)
+--------------  -----------------  -----------------  -----------------
+You get         an engine and a    a server for any   a container: engine
+                Python interface   model type         + weights + settings
+You provide     serving, scaling,  model repository,  a GPU and a key
+                monitoring         configuration
+Model types     language models    vision, speech,    the packaged model
+                                   tabular, language  (or one you supply)
+Time to first   hours to days      hours              minutes
+request
+Tuning          everything         per-model config   chosen for you
+Best when       you need full      you serve many     you want a tested
+                control            kinds of model     default quickly</pre>
+<pre># calling a locally running packaged service
+from openai import OpenAI
+client = OpenAI(base_url="http://localhost:8000/v1",
+                api_key="not-used")
+r = client.chat.completions.create(
+        model="meta/llama-3.1-8b-instruct",
+        messages=[{"role": "user", "content": "Hello"}])</pre>
+The code is the reason the standard interface matters: an application written against one provider's format can point at your own hardware by changing an address. The port and model name here are illustrative. Check the service's own documentation.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a custom serving layer when a packaged service would meet the need.</li>
+<li>Using a packaged service and never checking which profile it selected.</li>
+<li>Running a language model on a general server without the batching and caching of a dedicated engine.</li>
+<li>Assuming a packaged service's default settings match your latency target.</li>
+<li>No metrics collection, so problems are found by users.</li>
+<li>Treating the vendor's convenience layer as the source of the speed. The engine and techniques underneath do the work.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 to 7 (what the engine does). Leads to: coordinating many servers (Ch. 9). Compare: the Hugging Face notes on three ways to run a model, and the Vercel AI SDK notes on provider-compatible interfaces.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does a model server do?</summary><p>It loads models, accepts network requests, batches and runs them, returns results and reports metrics.</p></details>
+<details class="q keep"><summary>What is distinctive about Dynamo-Triton?</summary><p>It serves models from many frameworks behind one interface, with automatic batching and several models running concurrently.</p></details>
+<details class="q keep"><summary>What is inside a NIM container?</summary><p>An inference engine, model weights and tested configurations, exposed through an OpenAI-compatible interface.</p></details>
+<details class="q keep"><summary>What does a NIM do at start-up to suit your hardware?</summary><p>It detects the GPUs and selects a matching profile of precision and settings.</p></details>
+<p class="take">Takeaway: choose the level of packaging by how much control you need, and remember the speed comes from the engine inside.</p>
+<p class="dated"><b>Changed in practice:</b> Triton was renamed Dynamo-Triton in March 2025 when NVIDIA made it part of its Dynamo platform. NIM version 2 moved to one engine per container, and the docs I read name vLLM and SGLang, both open source, with no mention of NVIDIA's own library on that page.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Dynamo: Inference across a Cluster</span><span class="ed">Dynamo architecture docs + Mar 2026 announcement</span></summary>
+<div class="cb">
+<p class="why">Once a service spans many machines, where each request goes and where each cache lives matter as much as how fast one machine is.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Dynamo coordinates inference across many GPUs.</b> It is open-source software that sits above the engines from earlier chapters. It works with several of them, NVIDIA's own and others. NVIDIA calls it an operating system for inference.</li>
+<li><b>It runs prefill and decode on separate workers.</b> This is disaggregated serving. Prefill is compute-heavy and sets the first-token wait. Decode is memory-heavy and sets the token rate. Separating them lets each be sized and tuned independently.</li>
+<li><b>The cache must then travel.</b> After prefill, the stored keys and values are sent to a decode worker. A dedicated transfer library moves them quickly between GPUs and other kinds of memory.</li>
+<li><b>The router sends requests where their cache already is.</b> If a worker still holds the cache for the start of a conversation, sending the next turn there avoids recomputing it. The router weighs that against how busy each worker is.</li>
+<li><b>It tracks who holds what.</b> A central registry records which prefixes are cached on which workers, so the router can estimate how much each worker could reuse.</li>
+<li><b>Caches are tiered by cost.</b> Idle caches move from GPU memory to ordinary memory, then to disk, then to remote storage, and come back when needed. Reloading a cache is cheaper than recomputing it.</li>
+<li><b>A planner adjusts the mix.</b> It watches load and adds or removes prefill and decode workers. More long prompts call for more prefill workers.</li>
+<li><b>NVIDIA's measured gains are specific.</b> Its docs report about 30% more throughput per GPU from disaggregation on one node and over twice on two nodes, and first tokens about three times faster with cache-aware routing than with random routing, each on a stated model and hardware.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Disaggregated serving</dt><dd>Running the prefill and decode phases on separate workers.</dd>
+<dt>Worker</dt><dd>A process on a GPU that performs inference work.</dd>
+<dt>Router</dt><dd>The component that decides which worker handles each request.</dd>
+<dt>Cache-aware routing</dt><dd>Choosing the worker that already holds a request's cached prefix.</dd>
+<dt>Prefix</dt><dd>The beginning of a prompt shared with an earlier request.</dd>
+<dt>Offloading</dt><dd>Moving idle caches from GPU memory to cheaper storage.</dd>
+<dt>Memory tier</dt><dd>A level of storage with its own speed and cost.</dd>
+<dt>Planner</dt><dd>The component that scales worker types up and down with demand.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Routing the tenth turn of a conversation. (My illustration of the described design.)
+<pre>Turn 10 arrives: 6,000 tokens of history + 100 new tokens
+
+Worker A   holds the cache for the first 5,900 tokens
+           currently busy:  70%
+Worker B   holds nothing for this conversation
+           currently busy:  30%
+
+Random or least-busy routing &rarr; B
+  prefill 6,100 tokens from scratch
+  first token after a long wait
+
+Cache-aware routing &rarr; A
+  reuse 5,900 cached tokens, prefill only 200
+  about 30 times less prefill work for this turn
+
+If A had been at 98% busy
+  the router would weigh the wait at A against
+  the recompute at B, and might choose B</pre>
+<pre>Where a cache lives over time
+  active conversation        GPU memory        instant
+  idle for a minute          system memory     fast reload
+  idle for an hour           local disk        slower reload
+  idle for a day             remote storage    slowest reload
+  each tier is cheaper per gigabyte than the one above</pre>
+The first example is why agents and long chats changed serving. Each turn resends the whole history, so most of every prompt has been seen before. A router that ignores this recomputes it every time.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Load balancing by busyness alone when requests share long prefixes.</li>
+<li>Evicting caches from GPU memory with nowhere to put them.</li>
+<li>A fixed ratio of prefill to decode workers while the traffic mix shifts.</li>
+<li>Disaggregating a small deployment, where the transfer overhead may outweigh the gain.</li>
+<li>Quoting the headline multiple without the conditions it was measured under.</li>
+<li>Changing prompts in ways that break shared prefixes, such as putting a timestamp at the start.</li>
+<li>Assuming the cluster layer replaces the need for a fast engine underneath.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (the two phases), Ch. 3 (the cache), Ch. 5 (batching per worker), Ch. 8 (servers). Leads to: what this does to cost (Ch. 10). Compare: the Anthropic context engineering notes on stable prefixes for caching, the Cursor notes on cache-friendly prompts, and DDIA's notes on routing and replication.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is disaggregated serving and why do it?</summary><p>Running prefill and decode on separate workers, so each phase can be sized and tuned for its own bottleneck.</p></details>
+<details class="q keep"><summary>What does cache-aware routing try to avoid?</summary><p>Recomputing a prompt prefix that some worker already has cached.</p></details>
+<details class="q keep"><summary>Why move idle caches to cheaper storage instead of deleting them?</summary><p>Reloading a stored cache costs less than recomputing it, and GPU memory is freed meanwhile.</p></details>
+<details class="q keep"><summary>What does the planner do?</summary><p>It watches demand and scales the numbers of prefill and decode workers to match.</p></details>
+<p class="take">Takeaway: at cluster scale, route to where the context already is, keep caches somewhere cheap, and size the two phases separately.</p>
+<p class="dated"><b>Changed in practice:</b> Dynamo was announced in March 2025 and reached version 1.0 on 16 March 2026. NVIDIA claimed up to seven times more inference performance on its newest GPUs in recent benchmarks, without detailing them in the announcement. The docs' own figures, quoted above, are far more modest and come with stated conditions.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">The Economics: Cost per Token</span><span class="ed">NVIDIA blog and performance pages, 2025 to 2026</span></summary>
+<div class="cb">
+<p class="why">Every technique in these notes exists to lower one number, and you need to be able to compute and question it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Cost per token is the unit of account.</b> It is what you pay to generate a fixed number of tokens, usually quoted per million. It folds hardware price, speed and utilisation into one figure.</li>
+<li><b>The formula is simple.</b> Cost per hour of the hardware divided by tokens produced per hour. Double the throughput and the cost per token halves.</li>
+<li><b>So software changes the price of hardware you already own.</b> NVIDIA reports that software updates alone cut the cost per million tokens on one model and GPU by five times in two months.</li>
+<li><b>The latency target is part of the price.</b> A system pushed to maximum throughput gives each user slow output. Costs must be quoted at a stated interactivity, such as tokens per second per user.</li>
+<li><b>Utilisation is the hidden multiplier.</b> A GPU that is busy half the time costs twice as much per token as the formula suggests. Idle capacity is paid for.</li>
+<li><b>Power is the limit at large scale.</b> A data centre has a fixed power supply, so output per watt decides how much it can produce. NVIDIA now leads with tokens per megawatt.</li>
+<li><b>A dearer GPU can be cheaper per token.</b> NVIDIA's own comparison shows a newer system costing about twice as much per hour and producing tokens at about one thirty-fifth of the cost, because its throughput rose far more than its price.</li>
+<li><b>These are vendor figures.</b> They are measured on chosen models, on the newest hardware, at chosen settings. They show what is possible, not what you will get.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Cost per million tokens</dt><dd>The cost of generating one million output tokens.</dd>
+<dt>Utilisation</dt><dd>The share of time or capacity actually in use.</dd>
+<dt>Total cost of ownership</dt><dd>The full cost of running a system: purchase, power, space and staff.</dd>
+<dt>Tokens per watt</dt><dd>Output produced per unit of power.</dd>
+<dt>Interactivity</dt><dd>Tokens per second delivered to one user.</dd>
+<dt>Co-design</dt><dd>Designing hardware and software together.</dd>
+<dt>Return on investment</dt><dd>Revenue or savings gained relative to what was spent.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Computing cost per token, with NVIDIA's published comparison alongside. The first block is my illustration.
+<pre>A GPU rented at $3.00 per hour
+
+  at 2,000 tokens/s, fully busy
+    tokens per hour   2,000 x 3,600        = 7.2 million
+    cost per million  $3.00 / 7.2          = $0.42
+
+  the same GPU, busy half the time
+    effective         1,000 tokens/s
+    cost per million  $3.00 / 3.6          = $0.83
+
+  after quantization and better batching double throughput,
+  still half busy
+    cost per million                       = $0.42
+
+  the per-user target forces lower concurrency,
+  cutting usable throughput by 30%
+    cost per million  $0.42 / 0.7          = $0.60</pre>
+<pre>NVIDIA's published comparison of two of its systems
+
+                          Older      Newer      Ratio
+  cost per GPU per hour   $1.41      $2.65      2x dearer
+  tokens/s per GPU        90         6,000      65x
+  cost per million        $4.20      $0.12      35x cheaper
+
+  check: $2.65 / (6,000 x 3,600) x 1,000,000 = $0.12</pre>
+The first block has four prices for one GPU, from $0.42 to $0.83, and the hardware never changed. The second block is the vendor's best case on its chosen workload. Its arithmetic checks out, and the open question is always whether your workload reaches that throughput.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Comparing GPUs by price per hour instead of cost per token.</li>
+<li>Computing cost at full utilisation when real utilisation is half.</li>
+<li>Quoting cost per token without the interactivity it was measured at.</li>
+<li>Taking a vendor's best-case figure as a forecast for your workload.</li>
+<li>Ignoring input tokens, which also cost compute, when prompts are long.</li>
+<li>Forgetting staff time and idle capacity in the total.</li>
+<li>Buying hardware before measuring what software changes would give.</li>
+</ul>
+<p class="links">Builds on: every earlier chapter, especially Ch. 2 (throughput at a latency target). Compare: the Hugging Face notes on serverless against dedicated cost, the Perplexity notes on serving cost, and the Stripe notes on computing break-even points.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do you compute cost per million tokens?</summary><p>Hardware cost per hour divided by tokens produced per hour, times one million.</p></details>
+<details class="q keep"><summary>Why must a cost per token come with a latency target?</summary><p>Maximum throughput gives each user slow output, so only the cost at an acceptable per-user speed is meaningful.</p></details>
+<details class="q keep"><summary>How does utilisation affect cost per token?</summary><p>Idle time is still paid for, so a GPU busy half the time costs twice as much per token.</p></details>
+<details class="q keep"><summary>How can a more expensive GPU be cheaper per token?</summary><p>If its throughput rises by more than its price, the cost of each token falls.</p></details>
+<p class="take">Takeaway: compute cost per token at your own latency target and utilisation, and treat every published figure as a ceiling.</p>
+<p class="dated"><b>Changed in practice:</b> NVIDIA's reporting shifted from speed to economics during 2025 and 2026. It cites an independent benchmark that publishes cost per million tokens at fixed interactivity, and its newest material leads with output per megawatt and with claims for a further hardware generation. The specific figures date quickly.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Slow first token</td><td>Shorter prompt; prefix reuse; more prefill capacity</td><td>Prompt redesign or more compute</td></tr>
+    <tr><td>Slow token rate</td><td>Quantization; lower concurrency; speculative decoding</td><td>Accuracy check; less throughput; a draft model</td></tr>
+    <tr><td>Too few requests fit</td><td>Quantize weights and cache; page the cache</td><td>Accuracy check</td></tr>
+    <tr><td>Model does not fit one GPU</td><td>Quantize first; then split</td><td>Accuracy check; splitting overhead</td></tr>
+    <tr><td>Split within one machine</td><td>Tensor parallelism</td><td>Needs fast links</td></tr>
+    <tr><td>Split across machines</td><td>Pipeline parallelism</td><td>Idle time between stages</td></tr>
+    <tr><td>Mixed request lengths</td><td>In-flight batching</td><td>None; it is the default now</td></tr>
+    <tr><td>Predictable output text</td><td>Speculative decoding</td><td>Draft cost; little gain if agreement is low</td></tr>
+    <tr><td>Fixed vision or speech model</td><td>Compiled engine</td><td>Rebuild per GPU and version</td></tr>
+    <tr><td>New language models weekly</td><td>Framework-native engine</td><td>Less per-layer tuning</td></tr>
+    <tr><td>Many model types, one service</td><td>General model server</td><td>Configuration per model</td></tr>
+    <tr><td>Running in minutes</td><td>Packaged microservice</td><td>Less control over settings</td></tr>
+    <tr><td>Long conversations at scale</td><td>Cache-aware routing</td><td>A cluster layer to operate</td></tr>
+    <tr><td>Caches exceed GPU memory</td><td>Offload to cheaper tiers</td><td>Reload delay</td></tr>
+    <tr><td>Prompt-heavy and output-heavy traffic mixed</td><td>Disaggregated prefill and decode</td><td>Cache transfer between workers</td></tr>
+    <tr><td>A fair capacity number</td><td>Throughput at your latency target</td><td>Lower than the peak figure</td></tr>
+  </table></div>
+  <h3>Which metric answers which question</h3>
+  <div class="tbl"><table>
+    <tr><th>Question</th><th>Metric</th><th>Driven mainly by</th></tr>
+    <tr><td>How long until something appears?</td><td>Time to first token</td><td>Queue, prompt length, prefill</td></tr>
+    <tr><td>How fast does text stream?</td><td>Inter-token latency</td><td>Decode, memory traffic, batch size</td></tr>
+    <tr><td>How long for the whole answer?</td><td>End-to-end latency</td><td>Both, plus output length</td></tr>
+    <tr><td>How much can the system produce?</td><td>System tokens per second</td><td>Concurrency up to saturation</td></tr>
+    <tr><td>What does one user experience?</td><td>Tokens per second per user</td><td>Falls as concurrency rises</td></tr>
+    <tr><td>What does it cost?</td><td>Cost per million tokens</td><td>Throughput, hardware price, utilisation</td></tr>
+  </table></div>
+  <h3>Figures NVIDIA reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th><th>Conditions given</th></tr>
+    <tr><td>Weights, 7-billion model, 16-bit</td><td>14 GB</td><td>Worked example</td></tr>
+    <tr><td>Cache, same model, 4,096 tokens</td><td>About 2 GB per request</td><td>Batch of 1, 16-bit</td></tr>
+    <tr><td>8-bit against 16-bit</td><td>Twice the performance, half the memory</td><td>No set-up stated</td></tr>
+    <tr><td>Disaggregation, one node</td><td>About 30% more throughput per GPU</td><td>70B model, 8-bit, older GPUs, 3,000 in and 150 out</td></tr>
+    <tr><td>Disaggregation, two nodes</td><td>Over 2 times</td><td>Same</td></tr>
+    <tr><td>Cache-aware routing</td><td>First token about 3 times faster than random</td><td>100,000 requests, 2 nodes, 4,000 in and 800 out</td></tr>
+    <tr><td>Cache offload to system memory</td><td>About 40% better first-token time</td><td>10 multi-turn conversations, 80 users</td></tr>
+    <tr><td>Software updates in two months</td><td>Cost per million from $0.11 to $0.02</td><td>One model, one GPU type, fixed interactivity</td></tr>
+    <tr><td>Dynamo 1.0</td><td>Up to 7 times on newest GPUs</td><td>Not detailed in the announcement</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Prefill is compute. Decode is memory.</li>
+    <li>Size a GPU by weights plus caches.</li>
+    <li>Quote throughput at a latency target.</li>
+    <li>Check that two metrics share a definition before comparing.</li>
+    <li>Quantize before you split.</li>
+    <li>Evaluate before and after every precision change.</li>
+    <li>Keep the batch full at every step.</li>
+    <li>Measure acceptance before trusting speculative decoding.</li>
+    <li>Keep prompt prefixes stable so caches can be reused.</li>
+    <li>Route to where the context already is.</li>
+    <li>Reloading a cache beats recomputing it.</li>
+    <li>Cost per token, not price per hour.</li>
+    <li>Idle GPUs are the most expensive ones.</li>
+    <li>A vendor's number is a ceiling. Measure your own.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>For one model you serve or call, record the average prompt length and output length. Decide whether your workload is mainly prefill or mainly decode, and note which of your latency complaints each phase explains.</li>
+    <li>Measure time to first token, inter-token latency and system tokens per second at three concurrency levels. Write down the highest concurrency that still meets your per-user target. That is your usable capacity.</li>
+    <li>Using the cache formula, estimate the memory for one request at your typical length and at your configured maximum. Work out how many requests fit beside the weights in each case.</li>
+    <li>If you run a 16-bit model, find or make an 8-bit version. Run your evaluation set on both and compare by task. Record the change in memory and throughput next to the change in quality.</li>
+    <li>Compute your current cost per million output tokens from hardware cost, measured throughput and real utilisation. Then recompute it for one change from these notes, and decide whether the change is worth making.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization">Mastering LLM techniques: inference optimization</a> (NVIDIA developer blog, 17 Nov 2023, updated 2025). Ch. 1, 3, 4, 5, 7.</li>
+    <li><a href="https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html">NIM benchmarking docs: metrics</a>. Ch. 2.</li>
+    <li><a href="https://nvidia.github.io/TensorRT-LLM/features/quantization.html">TensorRT LLM docs: quantization</a> (built 13 Dec 2026). Ch. 4.</li>
+    <li><a href="https://nvidia.github.io/TensorRT-LLM/overview.html">TensorRT LLM docs: overview</a>. Ch. 4, 5, 6, 7.</li>
+    <li><a href="https://docs.nvidia.com/deeplearning/tensorrt/latest/architecture/how-trt-works.html">TensorRT docs: how TensorRT works</a>. Ch. 6. High-level page only.</li>
+    <li><a href="https://developer.nvidia.com/dynamo-triton">NVIDIA Dynamo-Triton</a> (product page). Ch. 8.</li>
+    <li><a href="https://docs.nvidia.com/nim/large-language-models/latest/introduction.html">NIM for LLMs docs: introduction</a>. Ch. 8.</li>
+    <li><a href="https://docs.nvidia.com/dynamo/latest/architecture/architecture.html">Dynamo docs: high-level architecture</a>. Ch. 9.</li>
+    <li><a href="https://nvidianews.nvidia.com/news/dynamo-1-0">NVIDIA enters production with Dynamo</a> (16 Mar 2026). Ch. 9.</li>
+    <li><a href="https://developer.nvidia.com/blog/nvidia-blackwell-leads-on-new-semianalysis-inferencemax-benchmarks">NVIDIA Blackwell leads on SemiAnalysis InferenceMAX v1 benchmarks</a> and <a href="https://blogs.nvidia.com/blog/think-smart-optimize-ai-factory-inference-performance/">Think SMART</a> (NVIDIA blogs, 2025). Ch. 10. Read as search excerpts only.</li>
+    <li><a href="https://www.nvidia.com/en-eu/solutions/ai/inference/">NVIDIA AI inference solutions page</a> (comparison table). Ch. 10. Read as a search excerpt only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of NVIDIA's posts and docs. All performance figures are vendor claims; measure on your own workload.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='nvidia-inference-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
