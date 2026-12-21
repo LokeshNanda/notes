@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe fraud detection revision notes</title>
+<meta name="keywords" content="stripe, radar, fraud detection, machine learning, feature platform, card testing, payments foundation model">
+<meta name="notes:progress" content="stripe-fraud-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on how Stripe detects payment fraud with machine learning in its Radar product. Nine chapters cover fraud as a machine learning problem, network data and labels, features and the feature platform, model architecture, thresholds and business trade-offs, card testing, the payments foundation model, turning scores into actions, and shipping models safely. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Stripe's AI-powered fraud detection</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">The problem</div>
+    <a href="#ch-1"><span class="n">01</span>The problem</a>
+    <a href="#ch-2"><span class="n">02</span>Data and labels</a>
+    <a href="#ch-3"><span class="n">03</span>Features</a>
+    <div class="part">The models</div>
+    <a href="#ch-4"><span class="n">04</span>Architecture</a>
+    <a href="#ch-5"><span class="n">05</span>Thresholds</a>
+    <a href="#ch-6"><span class="n">06</span>Card testing</a>
+    <a href="#ch-7"><span class="n">07</span>Foundation model</a>
+    <div class="part">Decisions and operations</div>
+    <a href="#ch-8"><span class="n">08</span>Score to action</a>
+    <a href="#ch-9"><span class="n">09</span>Shipping safely</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Stripe · engineering and product blog, Radar guide and docs · 2021 to 2026</div>
+  <h1>Stripe's AI-Powered Fraud Detection</h1>
+  <p>Stripe processes payments for millions of businesses and runs a fraud system called Radar on every one. In the fraction of a second between a customer clicking "pay" and the charge going through, a model scores how likely the payment is to be fraudulent and the system decides whether to allow it, block it or ask for more proof. Stripe's published account argues three things. The advantage comes from seeing payments across a whole network, not from one clever model. Blocking a good customer is a real cost that must be weighed against letting fraud through. And fraud is an opponent that adapts, so the speed of retraining matters as much as accuracy. These notes are for engineers and analysts who want to understand a production machine learning system that makes high-stakes decisions in real time.</p>
+  <p class="note">This is not a book. The nine chapters are my own grouping of Stripe's engineering posts, product posts, its guide to machine learning for fraud, and its documentation, all listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. The sources span 2021 to 2026, and Stripe's figures changed over that time, so I give the date with each number where it matters. All performance figures are Stripe's own. Stripe describes its models at the level of architecture and results, not code or exact features, so the worked examples are my own illustrations except where they reproduce Stripe's arithmetic. The feature-platform post describes a fraud model for bank debits, not the card model, and I say so in Chapter 3.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Fraud is rare, so accuracy is the wrong measure.</b> About one payment in a thousand is fraudulent. A model that approves everything is 99.9% accurate and useless.</li>
+    <li><b>There are two ways to be wrong and both cost money.</b> Missing fraud costs the sale and a fee. Blocking a real customer costs the sale and perhaps the customer.</li>
+    <li><b>The network is the advantage.</b> A card that is new to one shop has usually been seen elsewhere on the network, and that history is the strongest signal.</li>
+    <li><b>Labels arrive late and are incomplete.</b> You learn a payment was fraud weeks later, when the cardholder disputes it. You never learn the truth about payments you blocked.</li>
+    <li><b>A feature must mean the same thing in training and in production.</b> Computing it one way offline and another way live quietly ruins a model.</li>
+    <li><b>Architecture should be revisited.</b> Stripe replaced a hybrid of tree and neural models with one neural network, and training time fell by more than 85%.</li>
+    <li><b>The threshold is a business decision.</b> The model draws the curve. The shop's margin decides where on the curve to sit.</li>
+    <li><b>Card testing is a different crime.</b> It is fast, automated and best seen as a pattern across many payments, not one.</li>
+    <li><b>A score is not a decision.</b> Allow, block, review or ask for extra authentication are chosen by what each is expected to cost and save.</li>
+    <li><b>Ship models carefully.</b> A model that is better on average can be worse for a particular merchant, so check per merchant before release.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Fraud as a Machine Learning Problem</span><span class="ed">2021 Radar guide + Mar 2023 engineering post</span></summary>
+<div class="cb">
+<p class="why">Sets out what makes payment fraud a hard prediction problem before any modelling.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A fraudulent payment is one the cardholder did not authorise.</b> Someone uses stolen card details. The charge may succeed. Later the real cardholder notices and disputes it with their bank.</li>
+<li><b>The business usually pays.</b> For online payments, when a dispute for fraud is upheld the business loses the goods, the payment and a dispute fee. Too many disputes can also put a business into a card network's monitoring programme, with more fees.</li>
+<li><b>Fraud is rare.</b> Stripe put it at roughly one payment in a thousand. The model must find a very small number of bad payments among a very large number of good ones.</li>
+<li><b>The decision must be instant.</b> The score is produced while the customer waits. Stripe's stated budget is under 100 milliseconds, after examining more than a thousand characteristics of the payment.</li>
+<li><b>A false positive is a real loss.</b> Blocking a legitimate customer loses that sale. Stripe cites a survey in which a third of consumers said they would not shop again at a business after a false decline.</li>
+<li><b>The opponent adapts.</b> Fraudsters change tactics when a tactic stops working. A model trained on last year's fraud degrades unless it is retrained and given new signals.</li>
+<li><b>There are different kinds of fraud.</b> Using a stolen card to buy something is one. Card testing, where stolen numbers are tried in bulk to see which work, is another. Abuse of free trials and fake accounts are newer targets. Each needs different signals.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Fraudulent payment</dt><dd>A payment the cardholder did not authorise.</dd>
+<dt>Dispute</dt><dd>A cardholder's challenge to a charge, raised with their bank. Also called a chargeback.</dd>
+<dt>False positive</dt><dd>A legitimate payment wrongly blocked. Also called a false decline.</dd>
+<dt>False negative</dt><dd>A fraudulent payment wrongly allowed.</dd>
+<dt>Class imbalance</dt><dd>One outcome being far rarer than the other in the data.</dd>
+<dt>Adversarial</dt><dd>Facing an opponent who changes behaviour to defeat the system.</dd>
+<dt>Card testing</dt><dd>Trying many stolen card numbers with small charges to find which are valid.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Why accuracy misleads. One million payments, of which 1,000 are fraud.
+<pre>Model A: approve everything
+  correct on 999,000 good payments
+  wrong on     1,000 fraud
+  accuracy = 99.9%          catches no fraud at all
+
+Model B: a real fraud model
+  blocks 800 of the 1,000 fraud       (misses 200)
+  wrongly blocks 0.1% of good ones    (999 customers)
+  accuracy = (800 + 998,001) / 1,000,000 = 99.88%</pre>
+<pre>What actually matters
+                         Model A      Model B
+  fraud let through       1,000         200
+  good customers blocked      0         999
+  of all blocks, share
+  that were fraud             -         44%</pre>
+Model B is slightly less "accurate" and far more useful. The last row is the surprise: even with a false-positive rate of one in a thousand, more than half of everything this model blocks is a real customer, because good payments outnumber fraud a thousand to one. That is why the chapters that follow talk about precision and recall, and about cost.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reporting accuracy for a fraud model.</li>
+<li>Counting only fraud losses and ignoring the cost of blocked customers.</li>
+<li>Treating all fraud as one behaviour with one model.</li>
+<li>Training once and assuming the model stays good.</li>
+<li>Forgetting the time budget when designing features and models.</li>
+</ul>
+<p class="links">Leads to: where the data and labels come from (Ch. 2), measuring and choosing a threshold (Ch. 5), card testing as a separate problem (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Who usually bears the loss for online card fraud?</summary><p>The business, which loses the goods and the payment and pays a dispute fee.</p></details>
+<details class="q keep"><summary>Why is accuracy a poor measure for fraud models?</summary><p>Fraud is so rare that approving everything gives very high accuracy while catching nothing.</p></details>
+<details class="q keep"><summary>What are the two kinds of error and what does each cost?</summary><p>A false negative lets fraud through, costing the sale and fees. A false positive blocks a real customer, costing the sale and possibly the customer.</p></details>
+<details class="q keep"><summary>Why must fraud models be retrained often?</summary><p>Fraudsters adapt their tactics, so patterns learned from older fraud stop working.</p></details>
+<p class="take">Takeaway: find a rare, moving target in a fraction of a second, and count the cost of every good customer you turn away.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe's 2023 post reported wrongly blocking about 0.1% of legitimate payments. Its 2026 guide reports fewer than 0.05%, with fraud reduced by 32% on average.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Network Data and Labels</span><span class="ed">2021 Radar guide + 2026 optimisation guide</span></summary>
+<div class="cb">
+<p class="why">A model is limited by its data, and fraud has unusual data: very broad on one side and late and partial on the other.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One business sees little.</b> To a single shop, most cards are new. It has no history to judge them by.</li>
+<li><b>A network sees a great deal.</b> Stripe says there is a better than 92% chance it has seen a given card before somewhere on its network. Earlier behaviour of that card, device or email address elsewhere is powerful evidence.</li>
+<li><b>Signals come in three layers.</b> Patterns across the whole network. Outside data, such as stolen card details found circulating online. And each business's own normal behaviour, against which oddities stand out.</li>
+<li><b>Labels come from disputes.</b> The system learns a payment was fraudulent when the cardholder disputes it. Because the fraud system sits inside the payment flow, those outcomes arrive automatically, with no work from the business.</li>
+<li><b>Labels are late.</b> A dispute may come days or weeks after the payment. Early fraud warnings from card networks arrive sooner. Until then, a fraudulent payment looks like a good one in the data.</li>
+<li><b>Labels are missing for blocked payments.</b> If a payment is blocked, nobody ever disputes it, so its true status is never known. The model's own decisions hide part of the truth it needs to learn from.</li>
+<li><b>Estimating the hidden part takes care.</b> Stripe uses counterfactual analysis to estimate what would have happened to blocked payments. Without it, a new model can only be judged on payments the old model allowed, which is a biased sample.</li>
+<li><b>More data kept helping.</b> After moving to a neural network, Stripe found that ten times more training data still gave significant gains. Its 2026 guide says the fraud model's training set grew from about 800 million to more than 11 billion payments.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Network effect</dt><dd>Here: each business benefits from what the system learns across all businesses.</dd>
+<dt>Label</dt><dd>The known outcome attached to a training example, here fraud or not fraud.</dd>
+<dt>Ground truth</dt><dd>The real outcome, as opposed to a prediction.</dd>
+<dt>Label delay</dt><dd>The time between an event and learning its true outcome.</dd>
+<dt>Early fraud warning</dt><dd>A notice from a card network that a payment is suspected fraud, sent before a formal dispute.</dd>
+<dt>Counterfactual analysis</dt><dd>Estimating what would have happened under a decision that was not taken.</dd>
+<dt>Selection bias</dt><dd>Distortion from only observing outcomes for a non-random subset.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The life of three payments, and what the training data records.
+<pre>Day 0    Payment A  allowed     (actually good)
+         Payment B  allowed     (actually fraud)
+         Payment C  blocked     (actually good)
+
+Day 3    card network sends an early fraud warning for B
+Day 25   cardholder formally disputes B
+
+What the training data says
+            day 1      day 30     ever
+  A         good       good       good
+  B         good       FRAUD      fraud      (late label)
+  C         ?          ?          never known</pre>
+Two problems are visible. A model trained on day 1 learns that B was fine, which is wrong, so very recent data cannot be trusted as labelled and training must allow for the delay. And C will never get a label. If the model blocks customers like C by mistake, the data never says so. The false positive is invisible unless something is done on purpose to estimate it. The timings are my illustration.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Training on the most recent days as if their labels were final.</li>
+<li>Evaluating a new model only on payments the old model let through.</li>
+<li>Assuming a business's own data is enough to judge a card it has never seen.</li>
+<li>Treating "no dispute" on a blocked payment as proof the block was right.</li>
+<li>Ignoring early warnings that arrive before formal disputes.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: turning raw data into features (Ch. 3), evaluating safely before release (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does a payments network have an advantage over a single business in detecting fraud?</summary><p>It has usually seen the card, device or email before elsewhere, so it has history the business lacks.</p></details>
+<details class="q keep"><summary>Where do fraud labels come from?</summary><p>From cardholder disputes and card-network early fraud warnings, which arrive through the payment flow.</p></details>
+<details class="q keep"><summary>What are the two problems with fraud labels?</summary><p>They arrive late, and they are never observed for payments that were blocked.</p></details>
+<details class="q keep"><summary>What is counterfactual analysis used for here?</summary><p>Estimating the true outcomes of payments that were blocked, since those outcomes are never observed.</p></details>
+<p class="take">Takeaway: use the whole network's memory, and remember that your labels are late and your own blocks hide the truth.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe now also offers its risk scores for payments processed by other companies and shares fraud signals directly with some card issuers, which widens both the data it sees and the places its judgments are used.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Features and the Feature Platform</span><span class="ed">Mar 2023 engineering post + Apr 2024 Shepherd post</span></summary>
+<div class="cb">
+<p class="why">A model sees only the features it is given, and computing them correctly and quickly is where much of the engineering goes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A feature is a fact about a payment the model can use.</b> Some come straight from the payment, such as the amount or the card's country. The powerful ones are aggregates, such as how many different cards have been used from this address in the last hour.</li>
+<li><b>Good features come from studying attacks.</b> Stripe's engineers investigate past fraud in detail, write up what they find, look across the network for related patterns, and propose features aimed at each pattern. They also follow fraud trends on criminal forums.</li>
+<li><b>Every feature is tested, and many do not help.</b> A candidate is prototyped and its effect on the model is measured. Stripe gives an example of a promising feature, a flag for an ongoing distributed attack, that added little because the model had already worked that pattern out from other inputs.</li>
+<li><b>A feature must be identical offline and online.</b> The model is trained on values computed from history and then fed values computed live. If the two are calculated even slightly differently, the model sees inputs in production that do not match what it learned. This is called training-serving skew.</li>
+<li><b>Define once, compute in both places.</b> A feature platform lets an engineer write a feature's definition one time. The platform produces the historical values for training and the live values for serving from that same definition, and monitors that they agree.</li>
+<li><b>Freshness matters in fraud.</b> An attack unfolds in minutes. A count that is an hour stale misses it. Stripe reports that its streaming features are fresh to within 150 milliseconds at the 99th percentile.</li>
+<li><b>Pre-aggregate to stay fast.</b> Counting a million raw events on every request is too slow. The platform keeps running totals in small time buckets and adds a few buckets together at request time.</li>
+<li><b>Training data must reflect what was known then.</b> When building training examples, each feature must be computed as of the moment of that payment, including the same delays the live system has. Otherwise the model trains on information it will not have in production.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Feature</dt><dd>An input value describing a payment, used by the model.</dd>
+<dt>Feature engineering</dt><dd>Designing and computing useful features.</dd>
+<dt>Aggregate feature</dt><dd>A feature computed over many past events, such as a count in a time window.</dd>
+<dt>Training-serving skew</dt><dd>A mismatch between feature values in training and in production.</dd>
+<dt>Feature platform</dt><dd>Infrastructure that computes features consistently for training and serving.</dd>
+<dt>Freshness</dt><dd>How recent the data behind a feature value is.</dd>
+<dt>Streaming</dt><dd>Processing events continuously as they arrive.</dd>
+<dt>Tiling</dt><dd>Storing pre-computed partial aggregates in time buckets to speed up queries.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One feature, computed three ways: "distinct cards used from this network address in the past hour".
+<pre>Offline, for training
+  for each historical payment at time T:
+    count distinct cards from that address in (T - 1h, T]
+    using only events that had arrived by T
+
+Online, naive
+  at request time, scan every event from that address in
+  the last hour and count              too slow under attack:
+                                       there may be 50,000
+
+Online, with tiles
+  streaming job keeps a running set per address per minute
+  at request time: combine 60 small tiles     fast
+  freshness: events from a fraction of a second ago count</pre>
+<pre>The skew trap
+  training code counts cards up to and including this payment
+  serving code counts cards before this payment
+  &rarr; every live value is lower by one than the model expects
+  &rarr; no error, no crash, quietly worse decisions</pre>
+The trap at the bottom is why a single shared definition matters more than any individual feature. The model cannot tell you its inputs are subtly different from training. Only a consistency check between offline and online values will.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing a feature in one language for training and re-implementing it in another for serving.</li>
+<li>Using information in training that would not have been available at the moment of the payment.</li>
+<li>Adding features without measuring whether each one improves the model.</li>
+<li>Aggregates so slow or stale that they miss an attack in progress.</li>
+<li>No monitoring of whether live feature values still match their offline versions.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the data). Leads to: the model that consumes the features (Ch. 4), learned representations that reduce hand-built features (Ch. 7). Compare: DDIA's notes on stream processing and derived data.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is training-serving skew?</summary><p>A difference between how a feature is computed for training and how it is computed in production, so the model sees inputs unlike those it learned from.</p></details>
+<details class="q keep"><summary>How does a feature platform prevent it?</summary><p>A feature is defined once, and the platform generates both historical and live values from that definition and monitors their consistency.</p></details>
+<details class="q keep"><summary>Why does feature freshness matter for fraud?</summary><p>Attacks unfold in minutes, so stale aggregates miss them.</p></details>
+<details class="q keep"><summary>How is a high-volume aggregate kept fast at request time?</summary><p>By keeping pre-aggregated values in small time buckets and combining a few of them, instead of scanning raw events.</p></details>
+<p class="take">Takeaway: define each feature once, compute it the same way everywhere, and keep it fresh enough to see an attack as it happens.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe built its platform, called Shepherd, on an open-source project from Airbnb and described it in 2024. The first model built on it was for bank-debit fraud in Europe, with over 200 features, and Stripe says it blocks tens of millions of dollars more fraud a year. I did not find a post saying which platform the card model's features now run on.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Evolving the Architecture</span><span class="ed">Mar 2023 engineering post</span></summary>
+<div class="cb">
+<p class="why">Stripe's history shows a team deliberately replacing a model that worked, and what it gained.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Start simple and climb.</b> Stripe began with basic models such as logistic regression and moved through more complex ones. It reports that each step up in architecture gave a similar-sized jump in performance.</li>
+<li><b>The middle design was a hybrid.</b> One part was a boosted-tree model, good at memorising specific patterns. The other was a deep neural network, good at generalising to new combinations. Their outputs were combined. This is known as a wide-and-deep design.</li>
+<li><b>The tree model became a brake.</b> It was hard to scale, did not train well in parallel, and stood in the way of newer techniques such as transfer learning and learned embeddings. Training the pair took overnight.</li>
+<li><b>Simply removing it would have cost accuracy.</b> Dropping the tree part and keeping the old network would have lowered recall by 1.5%. That was not acceptable.</li>
+<li><b>The replacement was a branched neural network.</b> Making a network only deeper or wider risks overfitting. Stripe adopted a design with several parallel branches whose outputs are summed, inspired by an image-recognition architecture. It recovered what the tree model had contributed.</li>
+<li><b>Training became over 85% faster.</b> The neural-only model trained in under two hours. Experiments that had taken a night could be run several times a day.</li>
+<li><b>Speed made scale possible.</b> With faster training, far larger datasets became practical, and the neural network kept improving with more data in a way the old design had not.</li>
+<li><b>The lesson Stripe draws.</b> Do not get comfortable with an architecture. Ask from time to time what you would build if you started today.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Logistic regression</dt><dd>A simple model that combines features with weights to give a probability.</dd>
+<dt>Gradient-boosted trees</dt><dd>A model built from many small decision trees, each correcting the last.</dd>
+<dt>Deep neural network</dt><dd>A model of many layers of simple units that learns complex patterns.</dd>
+<dt>Wide-and-deep</dt><dd>A design combining a memorising component with a generalising one.</dd>
+<dt>Overfitting</dt><dd>Learning quirks of the training data that do not hold for new data.</dd>
+<dt>Recall</dt><dd>The share of all fraud that the model catches.</dd>
+<dt>Training time</dt><dd>How long it takes to produce a model from data.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The generations side by side. The facts in the last two rows are Stripe's. The first row is the general starting point it describes.
+<pre>Generation        Strength             Weakness
+----------------  -------------------  ------------------------
+Simple models     fast, explainable    miss interactions
+                                       between signals
+
+Trees + neural    trees memorise;      slow to train (overnight);
+network           network generalises  trees hard to scale; blocks
+(wide-and-deep)                        newer techniques
+
+Neural network    one system; trains   harder to explain;
+only, branched    in under 2 hours;    needed a new design to
+                  improves with data   avoid losing 1.5% recall</pre>
+<pre>What faster training buys
+  overnight training:   1 experiment a day   ~250 a year
+  under two hours:      4 or more a day      ~1,000 a year
+
+  each experiment tests a feature, a setting or a dataset</pre>
+The second table is the real result. Against an opponent that changes tactics weekly, a team that can test four ideas a day learns four times as fast as one that tests one. The accuracy of any single model matters less than the rate at which the next one arrives.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping a working architecture for years without asking whether it still suits the problem.</li>
+<li>Removing a component without measuring what it contributed.</li>
+<li>Making a network deeper to gain capacity and overfitting instead.</li>
+<li>Optimising only for accuracy and ignoring how long each experiment takes.</li>
+<li>Assuming more data will not help because it did not help the old model.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (features feed the model). Leads to: reading the model's output as a trade-off (Ch. 5), the next architectural step (Ch. 7), explaining decisions from a hard-to-explain model (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What were the two parts of Stripe's earlier hybrid model?</summary><p>A boosted-tree model for memorisation and a deep neural network for generalisation.</p></details>
+<details class="q keep"><summary>Why did Stripe remove the tree component?</summary><p>It was hard to scale, trained slowly and prevented the use of newer techniques.</p></details>
+<details class="q keep"><summary>What would simply dropping it have cost, and how was that avoided?</summary><p>A 1.5% fall in recall, avoided by adopting a multi-branch neural network design.</p></details>
+<details class="q keep"><summary>What was the practical gain from the change?</summary><p>Training time fell by more than 85% to under two hours, allowing several experiments a day and much larger datasets.</p></details>
+<p class="take">Takeaway: rebuild the model when it starts to slow you down, and treat training speed as a feature.</p>
+<p class="dated"><b>Changed in practice:</b> that post is from 2023 and named transfer learning, embeddings and multi-task learning as next steps. Stripe's later material describes multi-task models that predict several outcomes at once and a foundation model (Ch. 7), so the architecture has moved again.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Thresholds and Business Trade-offs</span><span class="ed">2021 Radar guide</span></summary>
+<div class="cb">
+<p class="why">The model outputs a probability, and turning that into allow or block is a business choice with arithmetic behind it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The model gives a probability, not a verdict.</b> Each payment gets a score for how likely it is to be fraud. A threshold turns the score into a decision: block above it, allow below.</li>
+<li><b>Precision asks how good the blocks are.</b> Of everything blocked, what share was really fraud? Low precision means many good customers turned away.</li>
+<li><b>Recall asks how much fraud was caught.</b> Of all the fraud, what share was blocked? Low recall means much fraud got through.</li>
+<li><b>They trade off.</b> Lowering the threshold blocks more, so recall rises and precision falls. Raising it does the opposite. A curve shows every combination a given model can offer.</li>
+<li><b>Two separate problems.</b> Building a better model moves the whole curve, which is the data science problem. Choosing where to sit on the curve is the business problem.</li>
+<li><b>Margin decides the threshold.</b> A business that makes little on each sale loses many sales' profit to one fraud, so it should block aggressively. A business with a high margin loses less to each fraud and more to each blocked customer, so it should block less.</li>
+<li><b>There is a break-even precision.</b> You can calculate how often a block must be right for blocking to pay. Below that precision, you are turning away more profit than you are saving.</li>
+<li><b>A good model separates the scores.</b> Plot the scores of all payments. A weak model gives a smear. A strong one gives two clumps, near zero and near one, with little in between.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Threshold</dt><dd>The score above which a payment is blocked.</dd>
+<dt>Precision</dt><dd>The share of blocked payments that were actually fraud.</dd>
+<dt>Recall</dt><dd>The share of all fraud that was blocked.</dd>
+<dt>False positive rate</dt><dd>The share of legitimate payments wrongly blocked.</dd>
+<dt>Precision-recall curve</dt><dd>A plot of precision against recall across all thresholds.</dd>
+<dt>Break-even precision</dt><dd>The precision at which blocking neither gains nor loses money.</dd>
+<dt>Margin</dt><dd>Profit as a share of the sale price.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Stripe's own break-even example, then the same sum for a high-margin business.
+<pre>Low-margin shop (Stripe's figures)
+  average sale                         $26.00
+  margin 8%   &rarr; profit per sale        $2.08
+  cost of goods                        $23.92
+  dispute fee                          $15.00
+  loss on one fraudulent sale          $38.92
+
+  good sales needed to cover one fraud   38.92 / 2.08 = 18.7
+  break-even precision    1 / (1 + 18.7) = 5.1%</pre>
+<pre>High-margin business (my figures, same method)
+  average sale                         $26.00
+  margin 60%  &rarr; profit per sale       $15.60
+  cost of goods                        $10.40
+  dispute fee                          $15.00
+  loss on one fraudulent sale          $25.40
+
+  good sales needed to cover one fraud   25.40 / 15.60 = 1.6
+  break-even precision    1 / (1 + 1.6)  = 38%</pre>
+The low-margin shop should block a payment even if there is only about a one-in-twenty chance it is fraud, because one fraud wipes out nearly nineteen good sales. The high-margin business should block only when it is more than about 38% sure, because each wrongly blocked customer costs it $15.60 and each fraud costs $25.40. Same model, same scores, very different thresholds.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>One threshold for every business regardless of margin.</li>
+<li>Tuning for the lowest fraud rate and ignoring lost sales.</li>
+<li>Confusing precision with recall when reporting results.</li>
+<li>Leaving out the dispute fee and the cost of goods when valuing a fraud.</li>
+<li>Ignoring the lifetime value of a customer lost to a false decline, which makes blocking look cheaper than it is.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (two kinds of error), Ch. 4 (the model that sets the curve). Leads to: actions other than block (Ch. 8), keeping block rates stable when a model changes (Ch. 9). Compare: the OpenAI eval-driven development notes on pricing errors.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Define precision and recall for a fraud model.</summary><p>Precision is the share of blocked payments that were fraud. Recall is the share of all fraud that was blocked.</p></details>
+<details class="q keep"><summary>What happens to precision and recall when the threshold is lowered?</summary><p>More payments are blocked, so recall rises and precision falls.</p></details>
+<details class="q keep"><summary>Why should a low-margin business block more aggressively?</summary><p>One fraudulent sale costs it the profit of many good sales, so blocking pays even at low precision.</p></details>
+<details class="q keep"><summary>In Stripe's example, what is the break-even precision for a shop with an 8% margin?</summary><p>About 5%.</p></details>
+<p class="take">Takeaway: let the model draw the curve and let the margin choose the point.</p>
+<p class="dated"><b>Changed in practice:</b> the guide is from 2021. Stripe's 2026 material describes letting businesses state a risk appetite directly, such as blocking only payments likely to become fraud disputes, and says margins and risk preferences should increasingly shape each decision automatically.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Card Testing and the Flywheel</span><span class="ed">Card-testing posts, 2024 to 2025</span></summary>
+<div class="cb">
+<p class="why">Card testing is the clearest case of an attack that outpaces slow model updates, and Stripe's response shows how to organise for speed.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Card testing validates stolen cards in bulk.</b> A criminal holds thousands of stolen numbers, many dead. A script tries each one with a small charge on some website. The ones that succeed are sold or used for larger purchases.</li>
+<li><b>It hurts even when amounts are tiny.</b> The targeted business faces disputes, fees and possibly a monitoring programme. Card issuers see a flood of bad attempts. The validated cards feed later, larger fraud.</li>
+<li><b>It looks different from ordinary fraud.</b> It is automated, high-volume and fast. A single attempt can look harmless. The pattern across many attempts is what gives it away.</li>
+<li><b>Detection works at three levels.</b> At the top, a model estimates how much card testing is happening across the whole network, so the overall stance can be adjusted daily. In the middle, models estimate where it is happening: which businesses, card issuers or entry points are under attack. At the bottom, a model scores individual payments.</li>
+<li><b>A spike is ambiguous.</b> A sudden burst of payments could be an attack or a flash sale. The middle level exists to tell them apart before individual payments are blocked.</li>
+<li><b>Detection feeds labels, labels feed retraining.</b> When an attack is identified and reviewed, its payments are labelled as card testing. Those labels and any new signals go back into the models. Stripe calls this a flywheel.</li>
+<li><b>Speed of the loop is the weapon.</b> Stripe reports shortening the path from new data to a deployed model from a day or two to within an hour. Attackers iterate quickly, so the defender must iterate faster.</li>
+<li><b>Controls are not only models.</b> Rate limits, challenges that prove a human is present, and using Stripe's own checkout forms all reduce exposure before any model is involved.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Card testing</dt><dd>Checking stolen card details by attempting small payments in bulk.</dd>
+<dt>Enumeration attack</dt><dd>Guessing card details systematically, such as trying many security codes.</dd>
+<dt>Rate limit</dt><dd>A cap on how many attempts are accepted in a period.</dd>
+<dt>Flywheel</dt><dd>A loop where each turn makes the next one easier, here detection to labels to retraining.</dd>
+<dt>Labelling</dt><dd>Marking examples with the correct class for training.</dd>
+<dt>Retraining</dt><dd>Training the model again with newer data.</dd>
+<dt>CAPTCHA</dt><dd>A challenge intended to tell people from automated scripts.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An attack on a small charity's donation page, seen at each level. (My illustration of the three levels Stripe describes.)
+<pre>09:00  normal: about 4 donations an hour
+09:14  script starts: 600 attempts in 10 minutes, each $1,
+       each a different card
+
+Level 3, one payment at a time
+  "$1 donation, new card, valid format"     looks harmless
+
+Level 2, this business
+  attempts per minute 100x normal
+  decline rate 85% (normally 5%)
+  nearly every card never seen with this business before
+  &rarr; "this business is under a card-testing attack"
+
+Level 1, the whole network
+  similar bursts at 40 other small donation pages
+  &rarr; raise the overall guard today
+
+Response
+  block or challenge attempts matching the attack pattern
+  label the 600 attempts as card testing
+  retrain; new model live within the hour
+  the same script on another site now fails at attempt 1</pre>
+The single-payment view could not have caught this, because each $1 attempt is unremarkable. The business-level view saw it within minutes. The loop at the end is what makes the defence durable: the attack itself became training data.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Judging each small payment alone and missing the pattern across many.</li>
+<li>Treating every traffic spike as an attack and blocking a real sale.</li>
+<li>Models that take days to retrain against attacks that last minutes.</li>
+<li>Leaving a payment form open with no rate limit.</li>
+<li>Thinking card testing is harmless because the amounts are small.</li>
+<li>Failing to label a detected attack, so the next model learns nothing from it.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (kinds of fraud), Ch. 3 (fresh features), Ch. 4 (fast training). Leads to: sequence models for subtle attacks (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the goal of card testing?</summary><p>To find out which stolen card details are valid, by attempting many small payments.</p></details>
+<details class="q keep"><summary>Why can't it be reliably detected one payment at a time?</summary><p>Each attempt looks ordinary. The signal is the pattern across many attempts.</p></details>
+<details class="q keep"><summary>What are the three levels of detection Stripe describes?</summary><p>Overall prevalence across the network, where an attack is occurring, and individual payments.</p></details>
+<details class="q keep"><summary>What is the flywheel?</summary><p>Detection produces labels and new signals, which are fed into retraining, which improves detection.</p></details>
+<p class="take">Takeaway: watch the pattern as well as the payment, and turn every attack into training data within the hour.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe reported in 2024 and 2025 that successful card-testing attacks on its network fell by 80% over two years while attempts rose sharply. It also described attackers shifting to quieter methods that issuers approve more often, which led to the approach in the next chapter.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">A Foundation Model for Payments</span><span class="ed">May 2025 product post</span></summary>
+<div class="cb">
+<p class="why">Shows the same shift seen in language models, from hand-built inputs to learned representations, applied to payments.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Specialised models each learn narrowly.</b> Stripe had separate models for fraud, for getting payments approved and for disputes. Each was trained on its own task with features built for it.</li>
+<li><b>A foundation model learns general structure first.</b> It is trained on a very large amount of data without task labels, by predicting parts of the data from other parts. This is called self-supervised learning. Stripe's was trained on tens of billions of payments.</li>
+<li><b>Each payment becomes an embedding.</b> An embedding is a list of numbers that places similar things near each other. The model turns every payment into one. Payments that behave alike end up close together, even if no engineer wrote a feature for what they share.</li>
+<li><b>Embeddings replace some hand-built features.</b> Stripe says a single embedding captures hundreds of subtle signals about a payment. Downstream models can use it as an input instead of waiting for someone to design each signal.</li>
+<li><b>Sequences reveal what single payments hide.</b> A list of embeddings for a run of payments can be fed to a classifier, the way a sentence is a list of words. Patterns in the order and spacing of payments become visible.</li>
+<li><b>It caught the quiet attacks.</b> A sophisticated kind of card testing against large businesses hid among heavy legitimate traffic. Classifying sequences of embeddings raised the detection rate for those attacks from 59% to 97%.</li>
+<li><b>One base, many uses.</b> The same embeddings can serve fraud, approval and dispute models. Improving the base improves all of them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Foundation model</dt><dd>A large model trained on broad data that many specific tasks can build on.</dd>
+<dt>Self-supervised learning</dt><dd>Training on unlabelled data by predicting hidden parts from the rest.</dd>
+<dt>Embedding</dt><dd>A list of numbers representing an item so that similar items are close together.</dd>
+<dt>Transformer</dt><dd>A neural network design that relates every item in a sequence to every other.</dd>
+<dt>Sequence</dt><dd>An ordered list, here of payments over time.</dd>
+<dt>Downstream model</dt><dd>A task-specific model that takes a foundation model's output as input.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Why a sequence shows what single payments do not. A large retailer takes 50,000 payments an hour. (My illustration.)
+<pre>Hidden in that hour: 300 card-testing attempts, spread out,
+each a normal-looking $20 purchase.
+
+One payment at a time
+  payment 18,402: $20, new card, common device
+  score: low risk       (thousands of real ones look the same)
+
+  business-level counts: 300 extra among 50,000 = 0.6%
+  no visible spike      (lost in normal variation)
+
+As a sequence of embeddings
+  ... e(18,400)  e(18,401)  e(18,402)  e(18,403) ...
+
+  the 300 attempts sit unusually close together in
+  embedding space: same subtle device traits, same timing
+  rhythm, same checkout path, though no single field matches
+
+  classifier over the sequence:
+  "a cluster of near-identical payments, evenly spaced,
+   all first-time cards"  &rarr; card testing</pre>
+Chapter 6's volume signals fail here because the business is too big for 300 payments to register. Hand-built features fail because no one thought to encode this particular similarity. The embedding encodes whatever regularities exist in the data, and the attack's regularity is exactly what distinguishes a script from three hundred separate people.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Assuming a model per task is always best when the tasks share the same underlying data.</li>
+<li>Expecting hand-built features to anticipate attack patterns nobody has seen.</li>
+<li>Looking only at single events in a problem where order and timing carry the signal.</li>
+<li>Treating embeddings as explanations. They improve detection and are harder to interpret.</li>
+<li>Reading "59% to 97%" as a general fraud figure. It is for one kind of attack on large businesses.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (hand-built features), Ch. 4 (architecture keeps moving), Ch. 6 (the attacks that got through). Leads to: using richer predictions to choose actions (Ch. 8). Compare: the Perplexity notes on embeddings for retrieval.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How is a payments foundation model trained?</summary><p>By self-supervised learning on a very large number of payments, without task labels.</p></details>
+<details class="q keep"><summary>What does it produce for each payment?</summary><p>An embedding: a list of numbers capturing many subtle signals, with similar payments close together.</p></details>
+<details class="q keep"><summary>Why do sequences of embeddings help against card testing?</summary><p>They expose patterns in the order, timing and similarity of payments that are invisible one payment at a time.</p></details>
+<details class="q keep"><summary>What result did Stripe report for this approach?</summary><p>Detection of a sophisticated kind of card-testing attack on large businesses rose from 59% to 97%.</p></details>
+<p class="take">Takeaway: learn a general representation of every payment once, then look at payments in sequence.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe announced this model in May 2025 and said it would be rolled out across more products. I did not find a later technical account of how widely it is used, and Stripe's 2026 guide describes its models without naming it.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">From Score to Action</span><span class="ed">Docs + 2026 optimisation guide</span></summary>
+<div class="cb">
+<p class="why">A risk score helps nobody until it becomes an action, and there are more actions than allow and block.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Scores map to risk levels.</b> Each payment gets a score from 0 to 99 and a level: normal, elevated or high. By default a score of 65 or more is elevated and 75 or more is high.</li>
+<li><b>Default rules act on the level.</b> Out of the box, high-risk payments are blocked. On the plan for fraud teams, elevated-risk payments go to a queue for a person to review.</li>
+<li><b>Businesses add their own rules.</b> A rule is a condition and an action: block, allow, review or request extra authentication. For example, block payments over a set amount when the card's country and the customer's location differ. The system shows how a rule would have performed on past payments before it goes live.</li>
+<li><b>Extra authentication is a middle path.</b> For a payment that is doubtful and not clearly fraud, the cardholder can be asked to confirm with their bank, a step known as 3D Secure. It deters fraud and can shift liability to the bank. It also adds friction and some real customers abandon the purchase.</li>
+<li><b>Choose the action by expected value.</b> Stripe frames this as picking, for each payment, the action with the highest expected profit given its likely effect on fraud, on completed sales and on cost. The same score can warrant different actions for different businesses and banks.</li>
+<li><b>Context changes the best action.</b> Stripe's example: many banks in the United States complete the extra authentication step poorly. Asking for it there may lose the sale without reducing fraud.</li>
+<li><b>Several predictions, not one.</b> Is the card likely stolen? Will this become a fraud dispute? Will it trigger an early warning from the card network? A business can act on whichever matters to it.</li>
+<li><b>Decisions need explaining.</b> A business must be able to see why a payment was flagged. Stripe shows the main contributing factors, such as a mismatch between name and email, or many cards linked to one address. It notes that neural networks are hard to explain and that it accepted that cost for accuracy.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Risk score</dt><dd>A number expressing how likely a payment is to be fraudulent.</dd>
+<dt>Risk level</dt><dd>A band the score falls into: normal, elevated or high.</dd>
+<dt>Rule</dt><dd>A condition paired with an action such as block, allow or review.</dd>
+<dt>Manual review</dt><dd>A person examining a flagged payment before it is accepted or refunded.</dd>
+<dt>3D Secure</dt><dd>An extra step where the cardholder confirms the payment with their bank.</dd>
+<dt>Liability shift</dt><dd>Responsibility for fraud losses moving from the business to the card issuer.</dd>
+<dt>Friction</dt><dd>Extra effort required of the customer, which reduces completed purchases.</dd>
+<dt>Expected value</dt><dd>The average outcome of a choice, weighing each result by its probability.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Choosing among three actions for one doubtful payment. (My numbers, using the expected-profit framing Stripe describes.)
+<pre>Payment: $100, profit if genuine $30,
+         loss if fraud $85 (goods $70 + fee $15)
+Model:   25% chance of fraud
+
+Allow
+  75% x +$30  +  25% x -$85               = +$1.25
+
+Block
+  nothing gained, nothing lost            =  $0.00
+  (and a 75% chance of annoying a real customer)
+
+Ask for bank confirmation
+  genuine customers: 85% complete it
+  fraudsters:        10% get through, and if they do the
+                     bank, not the business, bears the loss
+  75% x 85% x +$30                        = +$19.13</pre>
+<pre>Same payment, a bank where only 50% of genuine
+customers complete the step
+  75% x 50% x +$30                        = +$11.25
+  still the best option here; at a low enough completion
+  rate, or a lower fraud probability, plain allow wins</pre>
+With only allow and block, this payment is a coin toss worth a dollar. The third action is worth far more because it filters fraud and moves the loss. The second calculation shows why the choice must be made per payment and per bank: the value of asking depends on how often real customers get through.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating allow and block as the only options.</li>
+<li>Requesting extra authentication on every payment and losing sales to friction.</li>
+<li>Writing rules without testing them against past payments.</li>
+<li>Rules that pile up over years until nobody knows what they do.</li>
+<li>Giving reviewers a queue with no explanation of why each payment is there.</li>
+<li>Applying one policy across countries and banks that behave differently.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (thresholds and margins), Ch. 7 (richer predictions). Leads to: checking that a new model does not disturb these actions (Ch. 9). Compare: the ElevenLabs and Vercel notes on approval steps before risky actions.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the default risk levels and their default actions?</summary><p>Normal, elevated and high. High-risk payments are blocked by default, and elevated-risk payments go to manual review on the fraud-teams plan.</p></details>
+<details class="q keep"><summary>What does requesting extra authentication gain and cost?</summary><p>It deters fraud and can shift liability to the issuer, at the cost of friction that makes some real customers abandon.</p></details>
+<details class="q keep"><summary>How does Stripe describe choosing between interventions?</summary><p>As picking the action with the highest expected profit for that payment, business and issuer, given effects on fraud, conversion and cost.</p></details>
+<details class="q keep"><summary>Why do explanations matter in a fraud product?</summary><p>Businesses need to understand why payments were flagged or missed, to trust the system, fix data problems and write sensible rules.</p></details>
+<p class="take">Takeaway: a score is an input, and the best action depends on what each option is expected to gain and lose for this payment.</p>
+<p class="dated"><b>Changed in practice:</b> Stripe's docs now mark the simple risk-level block rule and manual score thresholds as older approaches. Newer "risk settings" let a business choose a stance and have blocking thresholds and adaptive authentication managed for it. Stripe reported in 2025 that risk-based authentication cut fraud by over 30% on eligible payments for early users.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Shipping Models Safely</span><span class="ed">2021 Radar guide + 2026 optimisation guide</span></summary>
+<div class="cb">
+<p class="why">A fraud model decides on real money for millions of businesses, so releasing a new one is itself a risk to manage.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A new model must beat the current one on held-out data.</b> Before anything else, it is compared with the production model on payments neither has trained on.</li>
+<li><b>Better on average can be worse for someone.</b> A model that improves results for a few very large businesses might harm many small ones. Aggregate numbers hide this.</li>
+<li><b>Check guardrail metrics per business.</b> The false-positive rate, the share of payments blocked and the share approved by banks are checked in total and for individual businesses on a sample of users.</li>
+<li><b>Keep the score distribution stable.</b> If a new model shifts scores upward, every business's existing threshold suddenly blocks more. Stripe compares old and new score distributions so that the share of payments above each business's threshold stays steady.</li>
+<li><b>Estimate what blocked payments would have done.</b> Since outcomes for blocked payments are never seen (Ch. 2), counterfactual methods are needed to estimate a new model's true precision and recall.</li>
+<li><b>Automate the pipeline.</b> Training, evaluation and the preparation of monitoring dashboards run automatically. Stripe says this tripled how fast it could release models.</li>
+<li><b>Retrain on a schedule.</b> Fraud patterns drift. Stripe found that monthly retraining raised recall by up to half a percentage point, a meaningful gain at its volume.</li>
+<li><b>Experiment continuously at scale.</b> With very large traffic, small effects become measurable within hours. Stripe runs many experiments a week across the payment flow and ships the winners automatically.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Held-out set</dt><dd>Data kept aside from training and used only to evaluate.</dd>
+<dt>Guardrail metric</dt><dd>A measure that must not get worse when a change is released.</dd>
+<dt>Score distribution</dt><dd>How the model's scores are spread across all payments.</dd>
+<dt>Drift</dt><dd>Gradual change in the data or in fraud behaviour that makes a model stale.</dd>
+<dt>Regression</dt><dd>A change that makes something worse than before.</dd>
+<dt>A/B test</dt><dd>Running two versions on separate shares of traffic and comparing results.</dd>
+<dt>Authorisation rate</dt><dd>The share of payments the card issuer approves.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A release review for a candidate model. (My illustration.)
+<pre>Overall, on held-out data
+                         current    candidate
+  recall at same FPR      78.0%       79.4%      better
+  false positive rate     0.050%      0.050%     same
+
+Per business, sample of 5,000
+  improved or unchanged               4,720
+  blocked share rose over 20%           280      &larr; look here
+
+The 280
+  mostly small subscription businesses in one region
+  candidate scores their renewals higher
+  cause: a new feature behaves oddly for recurring payments
+
+Score distribution
+  share of payments scoring 75 or more
+  current 0.31%    candidate 0.38%               shifted up
+  &rarr; every business blocking at 75 would block 23% more</pre>
+<pre>Decision
+  do not release as is
+  fix the feature for recurring payments
+  recalibrate so the share above each threshold is unchanged
+  re-run all three checks</pre>
+The headline was a clear improvement: recall up 1.4 points at the same false-positive rate. Released as it stood, it would have blocked renewals for a few hundred businesses and raised blocks everywhere through the shifted scores. Neither problem is visible in the top table. Both checks below it are things Stripe says it does.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Releasing on the strength of one aggregate metric.</li>
+<li>Ignoring how a new model's scores line up against thresholds businesses already set.</li>
+<li>No per-business view, so harm to small merchants goes unseen.</li>
+<li>Evaluating only on payments the old model allowed.</li>
+<li>Retraining only when someone notices performance has fallen.</li>
+<li>A manual release process that makes each model a major event.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (missing labels), Ch. 5 (thresholds), Ch. 8 (actions that depend on the score). Compare: the Cursor notes on offline and online measurement, and the OpenAI eval-driven development notes on continuous evaluation.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is beating the old model on average not enough?</summary><p>The new model can be worse for particular businesses even when it is better in total.</p></details>
+<details class="q keep"><summary>Which guardrail metrics does Stripe check per business?</summary><p>False-positive rate, block rate and authorisation rate.</p></details>
+<details class="q keep"><summary>Why must the score distribution stay stable across model versions?</summary><p>Businesses have thresholds set on the score, so a shift would suddenly change how much each one blocks.</p></details>
+<details class="q keep"><summary>What did regular retraining achieve?</summary><p>Monthly retraining raised recall by up to half a percentage point.</p></details>
+<p class="take">Takeaway: check the new model for each business and against each threshold, not only on the total.</p>
+<p class="dated"><b>Changed in practice:</b> the 2021 guide described monthly retraining and a tripled release rate. By 2024 Stripe described deploying updated card-testing models within an hour, and its 2026 guide says the pace of experiments across payments rose more than fourfold in two years.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you see… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Fraud is one in a thousand</td><td>Precision and recall, not accuracy</td><td>Two numbers to reason about</td></tr>
+    <tr><td>Cards are new to your business</td><td>Network-wide history of the card</td><td>Dependence on a shared network</td></tr>
+    <tr><td>Recent data looks cleaner than it is</td><td>Allow for label delay before training</td><td>Slower use of the newest data</td></tr>
+    <tr><td>Cannot judge blocks</td><td>Counterfactual estimates</td><td>Extra analysis; some uncertainty</td></tr>
+    <tr><td>Model worse in production than in tests</td><td>One shared feature definition; consistency checks</td><td>A feature platform to run</td></tr>
+    <tr><td>Attack unfolds in minutes</td><td>Streaming features with pre-aggregated buckets</td><td>Streaming infrastructure</td></tr>
+    <tr><td>Experiments take a night</td><td>Simplify the architecture for faster training</td><td>Redesign effort</td></tr>
+    <tr><td>Unsure where to set the threshold</td><td>Break-even precision from margin and fees</td><td>Needs cost data per business</td></tr>
+    <tr><td>Many tiny payments from a script</td><td>Business-level and network-level detection</td><td>More models to maintain</td></tr>
+    <tr><td>Attack hidden in a large business's traffic</td><td>Sequences of learned embeddings</td><td>Harder to explain</td></tr>
+    <tr><td>Payment is doubtful, not clearly fraud</td><td>Ask for bank confirmation</td><td>Friction; some customers drop out</td></tr>
+    <tr><td>Business has a special pattern</td><td>Custom rule, tested on past payments</td><td>Rules to maintain</td></tr>
+    <tr><td>Reviewers do not trust the system</td><td>Show the contributing factors</td><td>Explanations of a complex model are approximate</td></tr>
+    <tr><td>New model better on average</td><td>Per-business guardrail checks before release</td><td>Slower release</td></tr>
+    <tr><td>New model shifts all scores</td><td>Recalibrate to keep the distribution stable</td><td>An extra calibration step</td></tr>
+  </table></div>
+  <h3>The two errors</h3>
+  <div class="tbl"><table>
+    <tr><th></th><th>False negative</th><th>False positive</th></tr>
+    <tr><td>What happened</td><td>Fraud allowed</td><td>Real customer blocked</td></tr>
+    <tr><td>Direct cost</td><td>Goods, payment, dispute fee</td><td>Profit on the sale</td></tr>
+    <tr><td>Hidden cost</td><td>Risk of monitoring programme</td><td>Customer may not return</td></tr>
+    <tr><td>Is it observed?</td><td>Yes, weeks later, by dispute</td><td>No, never directly</td></tr>
+    <tr><td>Reduced by</td><td>Lower threshold; better model</td><td>Higher threshold; better model; other actions</td></tr>
+  </table></div>
+  <h3>Figures Stripe reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th><th>When</th></tr>
+    <tr><td>Fraud prevalence</td><td>About 1 payment in 1,000</td><td>2023</td></tr>
+    <tr><td>Decision time</td><td>Under 100 ms, over 1,000 characteristics</td><td>2023</td></tr>
+    <tr><td>Legitimate payments wrongly blocked</td><td>About 0.1%; later under 0.05%</td><td>2023; 2026</td></tr>
+    <tr><td>Chance a card has been seen before</td><td>About 90%; later over 92%</td><td>2021; 2026</td></tr>
+    <tr><td>Average fraud reduction</td><td>32%</td><td>2026</td></tr>
+    <tr><td>Training time after dropping trees</td><td>Over 85% less; under 2 hours</td><td>2023</td></tr>
+    <tr><td>Recall lost if trees simply removed</td><td>1.5%</td><td>2023</td></tr>
+    <tr><td>Streaming feature freshness</td><td>150 ms at the 99th percentile</td><td>2024</td></tr>
+    <tr><td>Card-testing attacks succeeding</td><td>Down 80% over two years</td><td>2024 to 2025</td></tr>
+    <tr><td>Sophisticated card testing detected</td><td>59% to 97%</td><td>2025</td></tr>
+    <tr><td>Fraud training data</td><td>About 800 million to over 11 billion payments</td><td>2026</td></tr>
+    <tr><td>Default risk bands</td><td>65 or more elevated; 75 or more high</td><td>Docs</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Never report accuracy for a rare event.</li>
+    <li>Count the customers you blocked as well as the fraud you stopped.</li>
+    <li>Your newest labels are wrong. Wait for them.</li>
+    <li>You never see the truth about what you blocked. Estimate it.</li>
+    <li>Define a feature once and compute it the same way everywhere.</li>
+    <li>Test every feature. Many add nothing.</li>
+    <li>Training speed is a feature of the model.</li>
+    <li>The model draws the curve. The margin picks the point.</li>
+    <li>Low margin, block more. High margin, block less.</li>
+    <li>Watch patterns as well as payments.</li>
+    <li>Label every attack you catch.</li>
+    <li>Allow and block are not the only actions.</li>
+    <li>Check a new model per business, not only in total.</li>
+    <li>Keep the score distribution steady between versions.</li>
+    <li>Ask now and then what you would build if you started today.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>For a classifier you run on a rare event, replace its accuracy figure with precision and recall at the current threshold. Then compute what share of everything it flags is a false alarm.</li>
+    <li>Work out your own break-even precision. Take one false negative's full cost and one true negative's profit, and compute how often a block must be right to pay for itself. Compare with your current precision.</li>
+    <li>Pick one feature your model uses. Find the code that computes it for training and the code that computes it in production. Check whether they are the same code, and if not, compare values for 100 recent cases.</li>
+    <li>List what happens to an item your model flags. If the only options are accept and reject, name one middle action, such as a verification step, and estimate its expected value for a borderline case.</li>
+    <li>Take your last model release. Check whether it was evaluated per customer or segment as well as overall, and whether the score distribution shifted against any thresholds users had set.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://stripe.dev/blog/how-we-built-it-stripe-radar">How we built it: Stripe Radar</a> (29 Mar 2023). Ch. 1, 3, 4, 8.</li>
+    <li><a href="https://stripe.com/radar/guide">A primer on machine learning for fraud detection</a> (Stripe guide, updated Dec 2021). Ch. 1, 2, 5, 9.</li>
+    <li><a href="https://stripe.dev/blog/shepherd-how-stripe-adapted-chronon-to-scale-ml-feature-development">Shepherd: how Stripe adapted Chronon to scale ML feature development</a> (15 Apr 2024). Ch. 3.</li>
+    <li><a href="https://stripe.com/blog/using-ai-optimize-payments-performance-payments-intelligence-suite">Using AI to optimize payments performance with the Payments Intelligence Suite</a> (15 May 2025). Ch. 6, 7, 8.</li>
+    <li><a href="https://stripe.com/guides/optimizing-payments-at-scale">Optimizing payments at scale: how Stripe applies AI across the payment lifecycle</a> (Stripe guide, 2026). Ch. 1, 2, 8, 9.</li>
+    <li><a href="https://stripe.com/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing">The ML flywheel: how we continually improve our models to reduce card testing</a> and <a href="https://stripe.com/newsroom/news/card-testing-surge">How Stripe responded to a wave of card testing attacks</a>. Ch. 6. Excerpts only.</li>
+    <li><a href="https://docs.stripe.com/radar/risk-evaluation">Radar docs: risk evaluation</a> and <a href="https://docs.stripe.com/radar/rules">rules</a>. Ch. 8. Excerpts only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of Stripe's posts, guide and docs; check the sources for current figures and product behaviour.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='stripe-fraud-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

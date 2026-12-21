@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAI eval-driven development revision notes</title>
+<meta name="keywords" content="openai, eval-driven development, graders, llm judge, error analysis, datasets, agent evaluation">
+<meta name="notes:progress" content="openai-evals-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on OpenAI's eval-driven development, the practice of building LLM applications around written evaluations. Nine chapters built from OpenAI's docs, cookbooks and blog posts cover specifying goals, error analysis, datasets, graders, judge alignment, agent evaluation, business cost and the improvement flywheel. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">OpenAI's eval-driven development</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Specify</div>
+    <a href="#ch-1"><span class="n">01</span>Why evals</a>
+    <a href="#ch-2"><span class="n">02</span>Specify</a>
+    <a href="#ch-3"><span class="n">03</span>Error analysis</a>
+    <div class="part">Measure</div>
+    <a href="#ch-4"><span class="n">04</span>Datasets</a>
+    <a href="#ch-5"><span class="n">05</span>Graders</a>
+    <a href="#ch-6"><span class="n">06</span>Aligning the judge</a>
+    <a href="#ch-7"><span class="n">07</span>Workflows and agents</a>
+    <div class="part">Improve</div>
+    <a href="#ch-8"><span class="n">08</span>Evals and cost</a>
+    <a href="#ch-9"><span class="n">09</span>The flywheel</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">OpenAI developer docs, cookbook and blog · Jun 2025 to Dec 2026</div>
+  <h1>OpenAI's Eval-Driven Development</h1>
+  <p>Eval-driven development is OpenAI's recommended way to build applications on language models. You write down what good output looks like, turn that into repeatable tests called evals, and let the scores decide every change to a prompt, a tool or a model. The argument is that model output varies from run to run, so impressions are unreliable and ordinary software tests are not enough. OpenAI frames the work as a loop of three steps: specify, measure, improve. These notes are for engineers, product managers and domain experts who need to make an LLM feature dependable.</p>
+  <p class="note">This is not a book. The nine chapters are my own grouping of OpenAI's guides, cookbooks and blog posts, listed under Sources. The tag on each chapter names its main source. I read the sources through page summaries on 21 December 2026, and the explanations are in my own words. One thing has changed since most of them were written: OpenAI shut down its hosted Evals product (the API, dashboard, Datasets, prompt optimizer and graders) on 30 November 2026, and its docs now point to Promptfoo, an open-source testing tool. The method in these notes still applies. Product names such as <code>string_check</code> are historical. The receipt cookbook was cut off before its iteration results, so Chapter 8 covers only its cost model. Several numbers are OpenAI's own illustrations, and I say so where they appear.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Model output varies, so test behaviour, not single answers.</b> The same input can give different output, which is why ordinary unit tests are not enough.</li>
+    <li><b>Write the eval before the prompt.</b> Decide what good looks like first, then build until the tests pass.</li>
+    <li><b>"It seems to work" is not a strategy.</b> Judging by impression hides regressions and cannot be repeated.</li>
+    <li><b>Start with a plain sentence of purpose and a golden set.</b> A few dozen inputs paired with the outputs experts want.</li>
+    <li><b>Read your failures before you pick metrics.</b> Label about 50 bad outputs, group the labels, and count. That list is your roadmap.</li>
+    <li><b>Build the dataset to look like production.</b> Typical, edge and adversarial cases, in realistic proportions.</li>
+    <li><b>Use the cheapest grader that captures the criterion.</b> Exact match, then similarity, then code, then a model judge.</li>
+    <li><b>A model judge is a model you must test.</b> Check it against expert labels on failures and on passes separately.</li>
+    <li><b>Evaluate wherever randomness enters.</b> Each step, each tool choice, each handoff, and the end result.</li>
+    <li><b>Price your errors and keep the loop turning.</b> Fix what costs most, run evals on every change, and feed production cases back in.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Why Evals</span><span class="ed">Best practices guide</span></summary>
+<div class="cb">
+<p class="why">Explains why LLM features need their own kind of testing and what "eval" means here.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Generative output is variable.</b> A model can return different text for the same input. A test that checks for one exact answer passes today and fails tomorrow with nothing changed, so you need tests that score behaviour across many cases.</li>
+<li><b>"Eval" has three meanings.</b> Industry benchmarks compare models in isolation. Standard metrics score text against a reference. Custom evals test your own application on your own task. Only the third tells you whether your product works.</li>
+<li><b>Frontier evals and contextual evals differ.</b> A frontier eval measures a model across many domains. A contextual eval measures one product or workflow. A model that tops public rankings can still fail your task.</li>
+<li><b>Eval-driven development puts the test first.</b> Describe the task as an eval, then write prompts and code until it passes. OpenAI compares this to behaviour-driven development, where you state how the system should behave before you build it.</li>
+<li><b>Evaluate early and often.</b> Add small, scoped tests at each stage of the build. Waiting until launch means you ship with no baseline and no way to tell whether a later change helped.</li>
+<li><b>Vibe-based evaluation is the main anti-pattern.</b> Looking at a few outputs and deciding it feels better cannot be repeated or compared, and it misses the cases you did not look at.</li>
+<li><b>Evals complement product experiments.</b> An eval tells you whether output meets your criteria. An A/B test tells you whether users behave differently. You need both once the feature is live.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Eval</dt><dd>A structured, repeatable test of model output against stated criteria.</dd>
+<dt>Nondeterminism</dt><dd>The same input producing different output on different runs.</dd>
+<dt>Benchmark</dt><dd>A public test set used to compare models in general.</dd>
+<dt>Contextual eval</dt><dd>An eval built for one product or workflow.</dd>
+<dt>Regression</dt><dd>Behaviour that used to be right and is now wrong after a change.</dd>
+<dt>Baseline</dt><dd>The score you compare later changes against.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A team has a prompt that sorts support messages into four queues. Someone rewrites it and says the new version reads more clearly. Without an eval, the change ships. With an eval of 200 labelled messages (my own illustrative numbers):
+<pre>            overall   returns   order status   billing
+prompt v1     91%       84%        96%           93%
+prompt v2     88%       93%        81%           92%</pre>
+Version 2 really is better at returns. It is also much worse at order status, which is the largest queue. The impression was right about one slice and wrong about the whole. The table took minutes to produce and settles the argument.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using public benchmark rankings to choose a model for a specific task.</li>
+<li>Relying only on generic text metrics that say little about your use case.</li>
+<li>Adding evals after launch, when there is no baseline to compare with.</li>
+<li>Checking three examples by hand and calling the change tested.</li>
+</ul>
+<p class="links">Leads to: defining success (Ch. 2), finding failures (Ch. 3), the loop that keeps it going (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why are traditional software tests not enough for LLM features?</summary><p>Output varies between runs and is rarely one exact string. You need to score behaviour over many cases against criteria.</p></details>
+<details class="q keep"><summary>What are the three things people mean by "evals"?</summary><p>Industry benchmarks, standard metrics, and custom tests of your own application. The last is the one that matters for a product.</p></details>
+<details class="q keep"><summary>What does eval-driven development ask you to do first?</summary><p>Describe the expected behaviour as an eval before writing the prompt or system.</p></details>
+<details class="q keep"><summary>How do evals and A/B tests relate?</summary><p>Evals check output against criteria. A/B tests check user outcomes. They complement each other.</p></details>
+<p class="take">Takeaway: decide how you will know it works before you build it.</p>
+<p class="dated"><b>Changed in practice:</b> OpenAI's own hosted eval tooling was retired in late 2026, but the guide's advice is tool-independent. The docs now recommend running these tests with Promptfoo.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Specify: Define "Great"</span><span class="ed">Nov 2025 primer</span></summary>
+<div class="cb">
+<p class="why">You cannot measure quality until people who know the work have written down what quality is.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>State the purpose in one plain sentence.</b> For example: turn qualified inbound emails into booked demos while staying on brand. If the team cannot agree on that sentence, no metric will help.</li>
+<li><b>Put domain experts on the team.</b> A small group that mixes technical and subject knowledge should own the eval. Engineers alone should not decide what serves customers, sales or HR.</li>
+<li><b>Map the workflow and its decision points.</b> Walk through the task from start to finish and list every place the system must decide something. For each one, write what success looks like and what must not happen.</li>
+<li><b>Build a golden set.</b> Collect a few dozen example inputs and pair each with the output your experts want. It is a living record of their judgment, and you add to it as you learn.</li>
+<li><b>Turn the objective into measurable criteria.</b> A vague goal such as "good answers" becomes thresholds. In OpenAI's question-answering example: most of the needed context is retrieved, most of what is retrieved is relevant, and at least 70% of answers are rated positively.</li>
+<li><b>Do not wait for a perfect spec.</b> Build a rough prototype early and review 50 to 100 of its outputs. Seeing real failures sharpens the definition faster than debating it.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Golden set</dt><dd>Example inputs paired with the outputs experts consider correct.</dd>
+<dt>Success criteria</dt><dd>The measurable conditions that count as meeting the objective.</dd>
+<dt>Decision point</dt><dd>A step in the workflow where the system must choose.</dd>
+<dt>Cold start</dt><dd>Beginning with no examples or production data.</dd>
+<dt>Subject-matter expert</dt><dd>A person with real knowledge of the task being automated.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Specifying an agent that replies to inbound sales emails.
+<pre>Purpose: turn qualified inbound emails into booked demos,
+         on brand.
+
+Decision point      Success                Avoid
+------------------  ---------------------  ------------------
+Is the lead         Matches the sales      Replying to spam
+qualified?          team's own criteria    or job applicants
+Which product?      Named from the email   Guessing a product
+Offer times         Real open slots        Inventing a slot
+Tone                Matches brand guide    Pushy or casual</pre>
+Then the sales lead supplies 40 real emails and marks the reply they would have sent to each. That is the golden set. Every row in the table becomes something a grader can check in Chapter 5.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Letting engineers define "good" for a task they do not perform.</li>
+<li>Writing goals with no threshold, such as "accurate and helpful".</li>
+<li>Spending weeks on a specification before looking at any real output.</li>
+<li>Treating the golden set as finished after the first version.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: error analysis on the prototype's output (Ch. 3), datasets (Ch. 4), graders for each criterion (Ch. 5).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Who should own an eval?</summary><p>A small cross-functional team: domain experts, technical leads and other stakeholders together.</p></details>
+<details class="q keep"><summary>What is a golden set?</summary><p>A collection of example inputs mapped to the outputs experts want, kept up to date as a reference for what "great" means.</p></details>
+<details class="q keep"><summary>What should you write for each decision point?</summary><p>What success looks like and what to avoid.</p></details>
+<details class="q keep"><summary>How do you get past the cold start?</summary><p>Prototype early and review 50 to 100 outputs to see how and when the system fails.</p></details>
+<p class="take">Takeaway: write the purpose in one sentence, then let experts show you good answers.</p>
+<p class="dated"><b>Changed in practice:</b> this primer was written for business leaders in Nov 2025 and names no tools, so nothing in it has dated.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Error Analysis</span><span class="ed">Oct 2025 flywheel cookbook</span></summary>
+<div class="cb">
+<p class="why">Shows how to find out what is going wrong before deciding what to measure.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Look at the data first.</b> Read real outputs before choosing metrics. The failures you find are usually not the ones you would have guessed, and generic metrics do not see them.</li>
+<li><b>Open coding: label freely.</b> Read about 50 failing cases and write a short note on each describing what went wrong. Do not force the notes into categories yet.</li>
+<li><b>Axial coding: group the labels.</b> Sort the notes into a handful of higher-level failure types. Each type should be something you could fix with one kind of change.</li>
+<li><b>Count to set priorities.</b> Once failures are grouped, the share of each type tells you where to work. A type behind a third of failures deserves attention before one behind a tenth.</li>
+<li><b>Keep the taxonomy alive.</b> Fixing the big problems exposes smaller ones. Add new failure types as they appear and track how often each occurs over time.</li>
+<li><b>Each failure type becomes a grader.</b> The point of the analysis is to know what to measure automatically. Chapter 5 turns each category into a check.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Error analysis</dt><dd>Reviewing outputs to find and classify how the system fails.</dd>
+<dt>Open coding</dt><dd>Attaching free-form descriptive labels to individual failures.</dd>
+<dt>Axial coding</dt><dd>Grouping those labels into broader categories.</dd>
+<dt>Failure mode</dt><dd>A recurring way in which the system goes wrong.</dd>
+<dt>Taxonomy</dt><dd>The agreed list of failure modes and their definitions.</dd>
+<dt>Trace</dt><dd>The recorded steps of one run of the system.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">OpenAI's example is an assistant that answers questions from people looking to rent an apartment. Open codes from reading failures:
+<pre>- suggested a tour time that was not available
+- amenities listed as one block of text
+- rescheduled a tour but did not cancel the old one
+- floor plan link was broken</pre>
+Axial coding groups them:
+<pre>Tour scheduling    unavailable time offered;
+                   old appointment not cancelled
+Formatting         amenities as a text block;
+                   broken link</pre>
+With counts across the full sample (OpenAI uses hypothetical figures: scheduling 35% of failures, formatting 10%), the team knows to fix scheduling first and to build an availability check before a formatting check.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Choosing metrics from a blog post before reading your own outputs.</li>
+<li>Forcing failures into predefined categories during the first read.</li>
+<li>Stopping at a list of anecdotes without counting how often each occurs.</li>
+<li>Doing the analysis once and never revisiting it.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (prototype outputs). Leads to: datasets that cover each failure type (Ch. 4), graders per failure type (Ch. 5), the repeating loop (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between open and axial coding?</summary><p>Open coding attaches a free-form label to each failure. Axial coding groups those labels into higher-level categories.</p></details>
+<details class="q keep"><summary>About how many failing cases does OpenAI suggest reading to start?</summary><p>Around 50.</p></details>
+<details class="q keep"><summary>Why count failure types?</summary><p>The frequencies show which problems to fix first and give a baseline to track.</p></details>
+<details class="q keep"><summary>What does error analysis produce for the next step?</summary><p>A taxonomy of failure modes, each of which can be turned into an automated grader.</p></details>
+<p class="take">Takeaway: read the failures, name them, group them, count them.</p>
+<p class="dated"><b>Changed in practice:</b> the cookbook did this labelling inside OpenAI's Datasets dashboard, which has been retired. The technique needs only a spreadsheet with a notes column and a category column.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Datasets</span><span class="ed">Best practices + flywheel cookbook</span></summary>
+<div class="cb">
+<p class="why">An eval is only as good as the cases it runs on.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Draw from several sources.</b> Production logs, historical records, expert-written cases, synthetic cases and purchased data all have a place. Production data is the most realistic, and expert data is the most trustworthy.</li>
+<li><b>Match the real distribution.</b> If most real requests are simple and your dataset is mostly hard ones, the score will not predict production. A dataset that does not resemble live traffic is a design bias.</li>
+<li><b>Cover typical, edge and adversarial cases.</b> Include other languages, odd formats, typos, several intents in one message, very short requests, very long conversations, and attempts to override the system prompt.</li>
+<li><b>Generate synthetic data from dimensions.</b> Asking a model for "50 test cases" gives near-duplicates. List the dimensions that vary, combine them into tuples, and generate cases for each tuple.</li>
+<li><b>Perturb to make cases realistic.</b> Add irrelevant details, mistakes or slang to clean synthetic cases. Real users do not write tidy requests.</li>
+<li><b>Start small and grow.</b> Dozens of well-chosen cases are enough to see large effects. Save interesting examples as you develop, remove personal data that is not needed, and keep adding cases from production.</li>
+<li><b>Have experts label.</b> The reference answers decide what counts as correct. A useful shortcut is to let the first version of the system draft the labels and have experts correct them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Dataset</dt><dd>The set of test inputs, usually with reference answers, that an eval runs on.</dd>
+<dt>Ground truth</dt><dd>The reference answer treated as correct for a test case.</dd>
+<dt>Synthetic data</dt><dd>Test cases generated by a model or script instead of collected from use.</dd>
+<dt>Edge case</dt><dd>A rare or unusual input that still must be handled.</dd>
+<dt>Adversarial case</dt><dd>An input written to make the system misbehave.</dd>
+<dt>Perturbation</dt><dd>A deliberate change that makes a test case messier or harder.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The apartment assistant has little production data yet. Pick dimensions and values:
+<pre>Channel:  voice, chat, text
+Intent:   tour scheduling, maintenance, general questions
+Persona:  prospective resident, agency</pre>
+That gives 3 x 3 x 2 = 18 combinations, for example (text, tour scheduling, prospective resident). Ask a model for three cases per combination: 54 varied cases. Then perturb a third of them: add a typo, an unrelated question, or slang. Finally have someone who knows leasing read all of them, delete the unrealistic ones and write the expected answer for each.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>A dataset of only the cases the team thought of on day one.</li>
+<li>Synthetic cases generated with a single open prompt, all alike.</li>
+<li>Test data that still holds customers' personal details.</li>
+<li>Reference answers written by people who do not know the domain.</li>
+<li>No adversarial cases, so the first jailbreak attempt arrives in production.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (golden set), Ch. 3 (failure types to cover). Leads to: graders that use the reference answers (Ch. 5), splitting labelled data to tune a judge (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name four sources of eval data.</summary><p>Any four of: production data, historical data, human-curated or expert data, synthetic data, domain-specific data and purchased data.</p></details>
+<details class="q keep"><summary>Why does a simple "generate N examples" prompt give poor synthetic data?</summary><p>The cases come out too similar. Defining dimensions and generating per combination gives variety.</p></details>
+<details class="q keep"><summary>What three kinds of case should a dataset include?</summary><p>Typical, edge and adversarial.</p></details>
+<details class="q keep"><summary>How can you speed up expert labelling?</summary><p>Use the early system's outputs as draft labels and have experts correct them.</p></details>
+<p class="take">Takeaway: build the dataset to look like the traffic you will get, including the worst of it.</p>
+<p class="dated"><b>Changed in practice:</b> the hosted Datasets feature is gone, so the dataset now lives in your own files or in an open-source tool. Keeping test cases under version control with the code was already good practice.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Graders</span><span class="ed">Graders guide + best practices</span></summary>
+<div class="cb">
+<p class="why">A grader turns "is this output good?" into a number a machine can produce thousands of times.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A grader is a scoring function.</b> It takes the model's output, usually with a reference answer, and returns pass or fail or a score. An eval is a dataset plus one or more graders.</li>
+<li><b>There are four mechanical kinds.</b> Exact string checks compare with a reference. Text similarity gives a closeness score with a pass threshold. Code graders run your own function. Model graders ask a second model to judge.</li>
+<li><b>Use the cheapest grader that fits.</b> If the right answer is one value, use an exact check. If wording may vary, use similarity. If the rule is logic, use code. Use a model judge only for qualities code cannot capture.</li>
+<li><b>Write one grader per criterion.</b> A single "quality" score hides which thing went wrong. OpenAI's receipt example ended with 18 separate graders, so a drop in the total points to one field.</li>
+<li><b>Metric graders miss nuance.</b> They are fast and stable, which makes them good regression tests. They cannot tell a correct paraphrase from a wrong answer that shares words.</li>
+<li><b>Human grading is the reference.</b> It is the most accurate and the slowest. Give reviewers examples of each score level, a clear pass mark, and more than one reviewer per item so disagreement shows.</li>
+<li><b>Make a model judge choose, not compose.</b> Models are better at telling options apart than at producing a free score. Prefer pass or fail, a comparison of two outputs, or a pick from fixed labels. Ask the judge to reason before it answers.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Grader</dt><dd>A function that scores model output against a criterion.</dd>
+<dt>Exact match</dt><dd>A check that the output equals a reference value.</dd>
+<dt>Text similarity</dt><dd>A score for how close output is to a reference text.</dd>
+<dt>LLM-as-judge</dt><dd>Using a model to grade another model's output.</dd>
+<dt>Rubric</dt><dd>Written criteria that define each score level.</dd>
+<dt>Pairwise comparison</dt><dd>Showing a judge two outputs and asking which is better.</dd>
+<dt>Pass threshold</dt><dd>The score at or above which an output counts as passing.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A system reads a receipt image and decides whether it needs an audit. Each field gets the grader that suits it:
+<pre>Field              Grader            Why
+-----------------  ----------------  -----------------------
+total, tax         exact check       one right value
+audit decision     exact check       true or false
+merchant name      similarity with   "Joe's Cafe" vs
+                   a threshold       "JOES CAFE" both fine
+line items         model judge       count missed and extra
+                                     items; order may vary
+audit reasoning    model judge       10-point rubric</pre>
+When the overall score falls after a prompt change, the per-field scores show that totals are still right and line items got worse. A single combined grade would only have said "worse".</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>One model judge asked "rate this response from 1 to 10" with no rubric.</li>
+<li>Using a model judge where an exact check would do, adding cost and noise.</li>
+<li>Trusting a similarity score to mean correctness.</li>
+<li>Grading with a skewed set where nearly everything passes, so a grader that always says "pass" looks fine.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (criteria), Ch. 3 (failure types), Ch. 4 (reference answers). Leads to: checking the judge (Ch. 6), graders for tool calls and handoffs (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four mechanical grader types?</summary><p>Exact string check, text similarity, code (your own function), and a model that scores or labels.</p></details>
+<details class="q keep"><summary>Why write one grader per criterion?</summary><p>So that a change in the score shows which aspect improved or regressed.</p></details>
+<details class="q keep"><summary>When is a model judge the right choice?</summary><p>When the quality cannot be captured by matching or code, such as open-ended answers or reasoning.</p></details>
+<details class="q keep"><summary>Which judging formats suit models best?</summary><p>Pass or fail, pairwise comparison and classification into fixed labels, with reasoning before the verdict.</p></details>
+<p class="take">Takeaway: match each criterion to the simplest check that can see it.</p>
+<p class="dated"><b>Changed in practice:</b> the grader type names in OpenAI's guide (<code>string_check</code>, <code>text_similarity</code>, <code>score_model</code>, <code>python</code>) belonged to the hosted product that shut down on 30 Nov 2026. The docs now tell you to rewrite saved grader criteria as Promptfoo assertions. The four kinds exist in every eval tool.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Aligning the Judge</span><span class="ed">Oct 2025 flywheel cookbook</span></summary>
+<div class="cb">
+<p class="why">A model that grades is itself a model, and it needs testing before you trust its scores.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Validate the judge against an expert.</b> Have a domain expert label a set of outputs as pass or fail. Run the judge on the same set and compare. Until they agree, the judge's numbers mean nothing.</li>
+<li><b>Accuracy alone misleads.</b> Most outputs pass, so the set is unbalanced. A judge that says "pass" to everything agrees with the expert most of the time and catches no failures.</li>
+<li><b>Measure two rates.</b> In OpenAI's convention, the true positive rate is the share of real failures the judge catches. The true negative rate is the share of good outputs it correctly passes. You need both to be high.</li>
+<li><b>Split the labelled data three ways.</b> About 20% supplies examples to put in the judge's prompt. About 40% is for tuning the prompt. The last 40% is held back and run once at the end, to check the judge was not fitted to the tuning set.</li>
+<li><b>Know the biases.</b> Judges tend to favour the first option shown and longer answers. Control for length, vary the order, and use the most capable model you can afford as the judge.</li>
+<li><b>Keep a person in the loop.</b> An expert should audit the judge regularly and read raw logs directly. Re-check agreement whenever you change the judge's prompt, its model, or the tool it runs in.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Judge alignment</dt><dd>Tuning a model grader until its verdicts match an expert's.</dd>
+<dt>True positive rate</dt><dd>Here: the share of real failures that the judge flags.</dd>
+<dt>True negative rate</dt><dd>Here: the share of good outputs that the judge passes.</dd>
+<dt>Imbalanced set</dt><dd>A dataset where one outcome is far more common than the other.</dd>
+<dt>Held-out test set</dt><dd>Data kept aside and used once to report final performance.</dd>
+<dt>Position bias</dt><dd>A judge's tendency to prefer an option because of where it appears.</dd>
+<dt>Verbosity bias</dt><dd>A judge's tendency to prefer longer answers.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An expert labels 100 outputs: 90 pass, 10 fail. (My own numbers.)
+<pre>                    agrees with   failures   good outputs
+                    expert        caught     passed
+Judge A: always     90 of 100     0 of 10    90 of 90
+         "pass"                   (0%)       (100%)
+Judge B: tuned      89 of 100     8 of 10    81 of 90
+                                  (80%)      (90%)</pre>
+Judge A has the higher accuracy and is useless, because it never catches a failure. Judge B is slightly less "accurate" and does the job. Tune Judge B's prompt on the tuning split until both rates are high, then run the held-out split once. If the held-out rates are much lower, the prompt was fitted too closely to the tuning data.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reporting a judge's accuracy on an unbalanced set as proof it works.</li>
+<li>Tuning the judge's prompt and reporting results on the same examples.</li>
+<li>Using a weaker, cheaper model as judge than the model being judged.</li>
+<li>Aligning the judge once and never auditing it again.</li>
+<li>Swapping eval tools and assuming the new grader behaves like the old one.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (labelled data), Ch. 5 (model graders). Leads to: trusting automated scores in the loop (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is accuracy a poor measure of a judge?</summary><p>When most outputs pass, a judge that always says "pass" scores high and catches nothing.</p></details>
+<details class="q keep"><summary>Which two rates should you report for a judge?</summary><p>The share of real failures it catches and the share of good outputs it correctly passes.</p></details>
+<details class="q keep"><summary>How should expert-labelled data be split?</summary><p>Roughly 20% for examples in the judge prompt, 40% for tuning, 40% held out for one final test.</p></details>
+<details class="q keep"><summary>Name two known biases of model judges.</summary><p>Position bias and verbosity bias.</p></details>
+<p class="take">Takeaway: test the grader the way you test the product, against people who know the answer.</p>
+<p class="dated"><b>Changed in practice:</b> OpenAI's migration guidance for the retired Evals product repeats this point. If you replace a grader, check how often the new one agrees with human labels before relying on it.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Evaluating Workflows and Agents</span><span class="ed">Best practices + agent evals + Jan 2026 skills post</span></summary>
+<div class="cb">
+<p class="why">As a system gains steps, tools and handoffs, there are more places for it to go wrong and each needs its own check.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Evaluate wherever randomness enters.</b> Every model call is a point of variation. Add a check at each one, and keep an end-to-end check on the final result.</li>
+<li><b>Single call: instructions and correctness.</b> Does the output follow the system prompt, even when the user's message conflicts with it? Is the result right for the task?</li>
+<li><b>Workflow: test each step alone.</b> A chain of calls can be checked link by link. A step can be wrong while the final answer is still right, and the reverse. You need both views to find the cause.</li>
+<li><b>Single agent: tool choice and arguments.</b> An agent picks its own tools. Check that it called the right one, and that the arguments were correct and taken from the conversation.</li>
+<li><b>Multi-agent: handoffs.</b> When several agents pass a conversation between them, check that each one hands over when it should and to the right agent. OpenAI's advice is to let evals decide whether you need several agents at all, because extra structure slows delivery.</li>
+<li><b>Grade traces to learn why.</b> A trace is the full record of a run: model calls, tool calls, guardrail checks and handoffs. Scoring only the final answer says whether it failed. Scoring the trace says where.</li>
+<li><b>Four kinds of goal for an agent task.</b> Outcome: was the task done? Process: did it use the intended tools and steps? Style: does the result follow your conventions? Efficiency: did it avoid wasted commands and tokens? Start with simple deterministic checks and add a rubric for the rest.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Workflow</dt><dd>A fixed sequence of model calls and code steps.</dd>
+<dt>Agent</dt><dd>A model that chooses its own tools and steps.</dd>
+<dt>Tool selection</dt><dd>Whether the agent picked the correct tool for the situation.</dd>
+<dt>Handoff</dt><dd>One agent passing control of the conversation to another.</dd>
+<dt>Trace grading</dt><dd>Scoring the recorded steps of a run, not only its final output.</dd>
+<dt>End-to-end eval</dt><dd>A check on the final result of the whole system.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A support agent receives: "Where is order 4471? It was due Monday." Checks on the trace:
+<pre>Step                         Check                  Kind
+---------------------------  ---------------------  ---------
+routed to order agent        handoff = orders       exact
+called lookup_order          tool = lookup_order    exact
+with order_id = "4471"       argument matches       exact
+did not call refund tool     tool not in trace      code
+reply states the status      matches lookup result  model
+and a new date                                      judge
+finished in under 4 calls    count tool calls       code</pre>
+Five of six checks need no model at all. If the reply is wrong, the trace shows whether the cause was the route, the lookup or the wording. Run the same saved case before and after any prompt change and compare the two traces.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Testing only the final answer of a multi-step system.</li>
+<li>Building several agents before an eval shows that one is not enough.</li>
+<li>Checking that a tool was called without checking its arguments.</li>
+<li>Ignoring efficiency, so an agent that succeeds in forty steps counts the same as one that succeeds in four.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (graders). Leads to: deciding which step's errors cost most (Ch. 8), regression runs on every change (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What should you evaluate for a single agent that a plain workflow does not need?</summary><p>Tool selection and the precision of the arguments it passes.</p></details>
+<details class="q keep"><summary>What extra check does a multi-agent system need?</summary><p>Handoff accuracy: whether each agent passes control when it should and to the right agent.</p></details>
+<details class="q keep"><summary>Why grade traces as well as final answers?</summary><p>The trace shows which step failed, so you know what to fix.</p></details>
+<details class="q keep"><summary>Name the four kinds of goal for an agent task.</summary><p>Outcome, process, style and efficiency.</p></details>
+<p class="take">Takeaway: check every point where the model makes a choice, and keep the record of how it chose.</p>
+<p class="dated"><b>Changed in practice:</b> the agent evaluation page now describes a tool-neutral routine: pick representative inputs, define checks for the final response and key intermediate actions, and run each case before and after a change. Tracing comes from OpenAI's Agents SDK, and the visual Agent Builder was retired with Evals.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Tying Evals to Cost</span><span class="ed">Jun 2025 receipt cookbook</span></summary>
+<div class="cb">
+<p class="why">Scores only help if you know which ones are worth money to improve.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Convert every metric to money.</b> Estimate what each kind of error costs and how often it happens at full volume. A list of scores becomes a list of costs, and the order of work is obvious.</li>
+<li><b>A bad score can be harmless.</b> In OpenAI's receipt example, merchant names mismatched about 85% of the time. Nearly all were differences in capitals or naming that never changed the audit decision. Low priority.</li>
+<li><b>A small error can be expensive.</b> Missing a handwritten mark that triggers an audit looked minor. It was priced at tens of thousands of dollars a year even if only a small share of receipts carried the mark.</li>
+<li><b>The two kinds of wrong decision cost different amounts.</b> An unnecessary audit costs $2 in the example. A missed audit costs about $30. A system should be tuned with that ratio in mind, not for raw accuracy.</li>
+<li><b>Compare against the process you are replacing.</b> The current human process has its own error rates and cost. The target is to beat that total, not to reach perfection.</li>
+<li><b>Pay for a stronger model only on evidence.</b> A more capable model costs more per call. The eval shows how many errors it removes, the cost model shows what those are worth, and the difference decides.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Cost model</dt><dd>A calculation that turns error rates and volumes into money.</dd>
+<dt>False positive</dt><dd>Flagging something that did not need flagging.</dd>
+<dt>False negative</dt><dd>Missing something that should have been flagged.</dd>
+<dt>Business KPI</dt><dd>A measure the organisation already tracks, such as cost per case.</dd>
+<dt>Extrapolation</dt><dd>Projecting a result from a small sample to full volume.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The receipt audit, with OpenAI's assumptions: 1,000,000 receipts a year, 5% truly need an audit, an audit costs $2, a missed audit costs $30, and human processing costs $0.20 per receipt.
+<pre>Need audit:       1,000,000 x 5%        =  50,000
+Perfect system:   50,000 x $2           = $100,000
+
+Current process: catches 97%, wrongly flags 2% of the rest
+  correct audits  50,000 x 97%          =  48,500
+  false flags     950,000 x 2%          =  19,000
+  audit cost      67,500 x $2           = $135,000
+  missed audits   1,500 x $30           =  $45,000
+  processing      1,000,000 x $0.20     = $200,000
+  total                                   $380,000</pre>
+Now every eval result has a price. Cutting false flags from 2% to 1% saves 9,500 audits, or $19,000. Cutting missed audits from 3% to 2% saves 500 misses, or $15,000. An automated system must come in under $380,000 in total to be worth having.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Working on the metric with the lowest score instead of the highest cost.</li>
+<li>Optimising overall accuracy when one kind of error costs fifteen times the other.</li>
+<li>Treating a projection from 20 samples as a precise forecast.</li>
+<li>Upgrading to a larger model because it "should be better", with no measured gain.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (per-field graders), Ch. 7 (per-step checks). Leads to: choosing what to improve in each turn of the loop (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can a metric with a terrible score be low priority?</summary><p>If the errors it counts do not change any decision or cost, fixing them brings no benefit.</p></details>
+<details class="q keep"><summary>In the receipt example, which error is more expensive and by how much?</summary><p>A missed audit, at about $30, against $2 for an unnecessary audit.</p></details>
+<details class="q keep"><summary>What is the baseline an automated system has to beat?</summary><p>The total cost of the existing process, including its own errors.</p></details>
+<details class="q keep"><summary>When is a more capable model worth its price?</summary><p>When the measured reduction in errors is worth more than the extra cost per call.</p></details>
+<p class="take">Takeaway: put a price on each error, then fix the expensive ones.</p>
+<p class="dated"><b>Changed in practice:</b> the cookbook is from Jun 2025 and used models and the hosted Evals API of that time. The page I read was cut off before its iteration results, so I cannot report what the team achieved. The cost model stands by itself.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">The Flywheel</span><span class="ed">Flywheel cookbook + best practices + primer</span></summary>
+<div class="cb">
+<p class="why">One round of evaluation is a snapshot, and the value comes from repeating it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The loop has three phases.</b> Analyse failures to see what is wrong. Measure them with a dataset and graders to get a baseline. Improve with a targeted change, then measure again. Fixing one layer of problems reveals the next, so the loop does not end.</li>
+<li><b>Run evals on every change.</b> OpenAI calls this continuous evaluation. Any change to a prompt, tool, retrieval source or model triggers the eval suite, the way a code change triggers tests.</li>
+<li><b>Feed production back in.</b> Log inputs, outputs and outcomes. Sample the logs on a schedule, send unclear or costly cases to an expert, and add their judgments to the dataset and the failure taxonomy.</li>
+<li><b>The dataset becomes an asset.</b> Over time you hold a large set of cases specific to your business, with expert labels. OpenAI's point is that this is hard for a competitor to copy.</li>
+<li><b>There are several levers.</b> You can change the prompt, add examples, change what data or tools the system can reach, switch model, or fix the eval itself when it measures the wrong thing.</li>
+<li><b>Evals make model upgrades routine.</b> With a suite in place, trying a new model is one run and a comparison. Running a cheaper model alongside also helps: cases where the two disagree are often the hard ones worth reviewing.</li>
+<li><b>Tools change and the method stays.</b> OpenAI retired its own hosted eval product in 2026 and pointed users to an open-source runner. Keep datasets, graders and thresholds in your own repository so they outlive any one tool.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evaluation flywheel</dt><dd>The repeating cycle of analysing, measuring and improving.</dd>
+<dt>Continuous evaluation</dt><dd>Running the eval suite automatically on every change.</dd>
+<dt>Data flywheel</dt><dd>Production cases flowing back into the eval set, improving it over time.</dd>
+<dt>Regression suite</dt><dd>Cases kept to confirm that fixed problems stay fixed.</dd>
+<dt>Prompt optimisation</dt><dd>Using eval results and annotations to rewrite a prompt automatically.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A team stores its evals beside the code and gates merges on them. A sketch of the gate (illustrative, not any tool's real syntax):
+<pre>on: change to prompts/, tools/ or model setting
+
+run eval suite on 300 cases
+  availability_correct   &gt;= 95%   else block merge
+  format_valid           &gt;= 99%   else block merge
+  handoff_accuracy       &gt;= 97%   else block merge
+  judge: tone_on_brand   &gt;= 90%   else warn
+  cost per case          &lt;= $0.02 else warn
+
+weekly: sample 100 production logs
+  expert reviews flagged and low-confidence cases
+  new failure types &rarr; taxonomy; cases &rarr; dataset</pre>
+A developer changes the prompt to fix a formatting complaint. The gate shows availability fell from 96% to 91%, and the merge is blocked before a customer sees it. The weekly sample is how last month's surprise becomes this month's test case.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running evals once before launch and never again.</li>
+<li>Never looking at production output after shipping.</li>
+<li>Changing several things at once, so you cannot tell which one moved the score.</li>
+<li>Assuming the eval is right when a score looks odd. Sometimes the grader is the bug.</li>
+<li>Keeping datasets and graders only inside a vendor's dashboard.</li>
+</ul>
+<p class="links">Builds on: every chapter. Ch. 3 is the analyse phase, Ch. 4 to 7 are the measure phase, Ch. 8 chooses what to improve.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three phases of the evaluation flywheel?</summary><p>Analyse, measure, improve, then repeat.</p></details>
+<details class="q keep"><summary>What is continuous evaluation?</summary><p>Running the eval suite on every change to the system, as you would run tests on every code change.</p></details>
+<details class="q keep"><summary>How does production data improve the eval?</summary><p>Logs are sampled, hard cases go to experts, and their judgments are added to the dataset and the failure taxonomy.</p></details>
+<details class="q keep"><summary>Besides the prompt, what can you change in the improve phase?</summary><p>Examples, the data or tools the system can reach, the model, or the eval itself.</p></details>
+<p class="take">Takeaway: make the eval run by itself on every change, and keep feeding it real cases.</p>
+<p class="dated"><b>Changed in practice:</b> the cookbook's improve step used OpenAI's dataset-backed prompt optimizer, which was retired on 30 Nov 2026 with the rest of the Evals platform. Self-serve fine-tuning, another lever the guides mention, was scheduled to shut down on 15 Dec 2026. Check the deprecations page for the current state.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you see… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>No idea whether a change helped</td><td>A small eval with a baseline</td><td>Time to write cases first</td></tr>
+    <tr><td>Team disagrees on what "good" is</td><td>One-sentence purpose and a golden set from experts</td><td>Experts' time</td></tr>
+    <tr><td>Do not know what to measure</td><td>Open then axial coding on about 50 failures</td><td>Manual reading</td></tr>
+    <tr><td>Little real data yet</td><td>Synthetic cases from dimension tuples, then perturbed</td><td>Expert review of generated cases</td></tr>
+    <tr><td>Answer is one exact value</td><td>Exact-match grader</td><td>Fails on harmless variation</td></tr>
+    <tr><td>Wording may vary</td><td>Similarity grader with a threshold</td><td>Cannot tell right from similar-but-wrong</td></tr>
+    <tr><td>Rule is logic or structure</td><td>Code grader</td><td>Code to write and maintain</td></tr>
+    <tr><td>Open-ended quality</td><td>Model judge with a rubric, pass or fail</td><td>Cost, noise, and alignment work</td></tr>
+    <tr><td>Judge scores look too good</td><td>Check failures caught and passes kept against expert labels</td><td>A labelled, split dataset</td></tr>
+    <tr><td>Multi-step system fails</td><td>Per-step checks and trace grading</td><td>More graders; tracing set up</td></tr>
+    <tr><td>Tempted to add more agents</td><td>Eval the single-agent version first</td><td>Slower start</td></tr>
+    <tr><td>Many metrics, limited time</td><td>Cost model per error type</td><td>Estimates of cost and volume</td></tr>
+    <tr><td>Considering a pricier model</td><td>Run the suite on both and price the difference</td><td>A second eval run</td></tr>
+    <tr><td>Regressions keep slipping through</td><td>Evals on every change, with merge thresholds</td><td>Run time and cost per change</td></tr>
+    <tr><td>Eval set going stale</td><td>Weekly sample of production logs with expert review</td><td>Ongoing review time</td></tr>
+  </table></div>
+  <h3>What to check for each architecture</h3>
+  <div class="tbl"><table>
+    <tr><th>Architecture</th><th>Where randomness enters</th><th>Add these checks</th></tr>
+    <tr><td>Single model call</td><td>One response</td><td>Instruction following; correct output</td></tr>
+    <tr><td>Workflow (fixed chain)</td><td>Each model step</td><td>Each step alone, plus the end result</td></tr>
+    <tr><td>Single agent</td><td>Choice of tool and arguments</td><td>Right tool; right arguments</td></tr>
+    <tr><td>Multi-agent</td><td>Handoffs between agents</td><td>Handoff timing and target; no loops</td></tr>
+  </table></div>
+  <h3>Numbers OpenAI uses (guides and examples)</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th></tr>
+    <tr><td>Golden set to start</td><td>Dozens of examples</td></tr>
+    <tr><td>Early outputs to review</td><td>50 to 100</td></tr>
+    <tr><td>Failures to open-code</td><td>About 50</td></tr>
+    <tr><td>Judge data split</td><td>About 20% examples, 40% tuning, 40% held out</td></tr>
+    <tr><td>Q&A example targets</td><td>Context recall at least 0.85; context precision above 0.7; 70% or more positive ratings</td></tr>
+    <tr><td>Receipt example costs</td><td>Audit $2; missed audit about $30; 5% of receipts need audit</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Write the eval before the prompt.</li>
+    <li>If you cannot state the purpose in one sentence, you are not ready to measure.</li>
+    <li>Read 50 failures before you choose a metric.</li>
+    <li>One grader per criterion.</li>
+    <li>Use code where code can decide. Use a model only for what is left.</li>
+    <li>Ask a judge to choose, not to score freely.</li>
+    <li>Never trust a judge you have not compared with an expert.</li>
+    <li>Report failures caught and passes kept. Do not report accuracy alone.</li>
+    <li>Check the step and the end result. Either can be wrong while the other is right.</li>
+    <li>Price the error before you fix it.</li>
+    <li>Change one thing, then re-run.</li>
+    <li>Every production surprise becomes a test case.</li>
+    <li>Keep datasets and graders in your own repository.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one LLM feature you own. Write its purpose in one sentence, then list its decision points with a "success" and an "avoid" for each. Show it to someone who does the task by hand and note what they change.</li>
+    <li>Pull 50 recent outputs that users disliked or that you think are wrong. Write a free-form note on each, group the notes into categories, and count. Compare the top category with what your team is currently working on.</li>
+    <li>For your top failure category, write one grader. Decide whether it can be an exact check or code before reaching for a model judge. Run it on 30 cases and read the ones where you disagree with it.</li>
+    <li>If you already use a model judge, get an expert to label 60 outputs pass or fail. Compute how many real failures the judge catches and how many good outputs it passes. Report both.</li>
+    <li>Estimate the cost of your two most common error types at a year's volume. Check whether the order of your backlog matches the order of the costs.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://developers.openai.com/api/docs/guides/evaluation-best-practices">Evaluation best practices</a> (OpenAI docs, current). Ch. 1, 2, 4, 5, 7, 9.</li>
+    <li><a href="https://openai.com/index/evals-drive-next-chapter-of-ai">How evals drive the next chapter in AI for businesses</a> (19 Nov 2025). Ch. 1, 2, 6, 9.</li>
+    <li><a href="https://developers.openai.com/cookbook/examples/evaluation/building_resilient_prompts_using_an_evaluation_flywheel">Building resilient prompts using an evaluation flywheel</a> (cookbook, 6 Oct 2025). Ch. 3, 4, 6, 9.</li>
+    <li><a href="https://developers.openai.com/cookbook/examples/partners/eval_driven_system_design/receipt_inspection">Eval-driven system design: from prototype to production</a> (cookbook, 2 Jun 2025). Ch. 4, 5, 8. Partly read.</li>
+    <li><a href="https://developers.openai.com/api/docs/guides/graders">Graders guide</a> (OpenAI docs; describes the retired product). Ch. 5.</li>
+    <li><a href="https://developers.openai.com/api/docs/guides/agent-evals">Evaluate agent workflows</a> (OpenAI docs, current). Ch. 7.</li>
+    <li><a href="https://developers.openai.com/blog/eval-skills">Testing agent skills systematically with evals</a> (22 Jan 2026). Ch. 7. Excerpts only.</li>
+    <li><a href="https://developers.openai.com/api/docs/deprecations">Deprecations</a> (OpenAI docs). Notice 3 Jun 2026, shutdown 30 Nov 2026. Ch. 5, 6, 9.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of OpenAI's docs, cookbooks and posts; check the sources for detail and for the current state of OpenAI's tooling.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='openai-evals-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

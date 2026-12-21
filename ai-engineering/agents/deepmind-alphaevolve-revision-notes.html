@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepMind AlphaEvolve revision notes</title>
+<meta name="keywords" content="alphaevolve, deepmind, evolutionary search, program synthesis, coding agent, automated evaluation">
+<meta name="notes:progress" content="alphaevolve-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on AlphaEvolve, Google DeepMind's coding agent that evolves programs by pairing language models with automated evaluators. Nine chapters cover the core idea, how a problem is specified, the evolutionary loop, prompts and models, evaluation, the program database, and results in mathematics, Google's infrastructure and industry. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">DeepMind's AlphaEvolve</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">The idea</div>
+    <a href="#ch-1"><span class="n">01</span>Propose and verify</a>
+    <a href="#ch-2"><span class="n">02</span>Specifying a problem</a>
+    <a href="#ch-3"><span class="n">03</span>The loop</a>
+    <div class="part">The machinery</div>
+    <a href="#ch-4"><span class="n">04</span>Prompts and models</a>
+    <a href="#ch-5"><span class="n">05</span>Evaluation</a>
+    <a href="#ch-6"><span class="n">06</span>Program database</a>
+    <div class="part">What it produced</div>
+    <a href="#ch-7"><span class="n">07</span>Mathematics</a>
+    <a href="#ch-8"><span class="n">08</span>Infrastructure</a>
+    <a href="#ch-9"><span class="n">09</span>Research to service</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Google DeepMind · white paper, blog posts and a mathematics paper · May 2025 to May 2026</div>
+  <h1>DeepMind's AlphaEvolve</h1>
+  <p>AlphaEvolve is a system from Google DeepMind that improves computer programs automatically. A language model proposes changes to a program, an automated test scores each changed version, and the best versions are kept and used as the starting point for more changes. Repeating this thousands of times has produced faster algorithms, better scheduling rules for Google's data centres and new results on open mathematical problems. Its argument is that a model which sometimes makes things up becomes a reliable discovery tool once every idea it produces is checked by code. These notes are for engineers and researchers who want to understand that pattern well enough to judge where it applies.</p>
+  <p class="note">This is not a book. The nine chapters are my own grouping of DeepMind's white paper, its two blog posts and a mathematics paper written with outside mathematicians, all listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. The summary of the white paper covered about three quarters of it, so details from its later sections may be missing. Every result quoted is DeepMind's or its partners' own report. AlphaEvolve's code is not public, so the worked examples are my own illustrations of the published design, except where they quote DeepMind's numbers. I found the May 2026 partner results only as headline figures, with no method details.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Propose with a model, check with code.</b> A language model suggests program changes, and an automated evaluator decides which ones are real improvements.</li>
+    <li><b>The evaluator is what you actually design.</b> If you can write a function that scores a solution, the system can search. If you cannot, it cannot.</li>
+    <li><b>You mark what may change.</b> The user supplies a working starting program and marks the parts to evolve. The rest holds it together.</li>
+    <li><b>It is evolution with a model as the mutation step.</b> Keep a population of programs, pick some as parents, have the model change them, test the children, and repeat.</li>
+    <li><b>Two models share the work.</b> A fast one generates many ideas. A stronger one generates fewer, better ones.</li>
+    <li><b>Changes are small diffs.</b> The model edits specific blocks of a long file instead of rewriting it.</li>
+    <li><b>Evaluate cheaply first.</b> Easy tests weed out broken programs before expensive tests run.</li>
+    <li><b>Keep variety, not just the best.</b> The program database keeps good programs of different kinds so the search does not get stuck.</li>
+    <li><b>The output is readable code.</b> A person can inspect, debug and deploy it, which is why Google put its results into production.</li>
+    <li><b>It fits problems with a clear, automatic score.</b> Where quality needs human judgment or a real-world experiment, it does not apply directly.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Propose and Verify</span><span class="ed">May 2025 blog post + white paper</span></summary>
+<div class="cb">
+<p class="why">Explains the single idea the whole system rests on, and why it turns an unreliable generator into a dependable one.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Language models are creative and unreliable.</b> They produce plausible code and plausible claims, and some of both are wrong. For discovery, a wrong answer stated confidently is worse than no answer.</li>
+<li><b>An automatic check removes the unreliability.</b> Every candidate program is run and scored by code. A candidate that does not work, or does not improve the score, is discarded. Only verified improvements survive.</li>
+<li><b>So the model need not be right, only sometimes useful.</b> If one suggestion in a hundred is an improvement, the evaluator finds it and the other ninety-nine cost only computing time.</li>
+<li><b>Search does the rest.</b> One good suggestion is a small step. Feeding the improved program back as the starting point for more suggestions, many thousands of times, turns small steps into large ones.</li>
+<li><b>It builds on FunSearch.</b> DeepMind's 2023 system used the same idea to evolve one short Python function. AlphaEvolve evolves whole files of hundreds of lines, in any language, with evaluations that can run for hours.</li>
+<li><b>It searches in the space of programs.</b> The thing being improved is code, not a number or a design directly. A program can describe a solution compactly, can be read by a person, and can be run on new inputs.</li>
+<li><b>The scope is anything scoreable.</b> DeepMind states the condition plainly: the solution can be written as an algorithm and verified automatically.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evaluator</dt><dd>Code that runs a candidate program and returns a score.</dd>
+<dt>Candidate</dt><dd>One proposed version of the program.</dd>
+<dt>Evolutionary search</dt><dd>Improving a population by repeated variation and selection.</dd>
+<dt>Hallucination</dt><dd>A fluent output from a model that is not correct.</dd>
+<dt>FunSearch</dt><dd>DeepMind's 2023 predecessor, which evolved single short functions.</dd>
+<dt>Program space</dt><dd>The set of all programs that could be written for a task.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The task: place 26 circles inside a unit square so that the sum of their radii is as large as possible. (A problem of the kind in DeepMind's examples. The dialogue is my illustration.)
+<pre>Asking a model directly
+  "Here is an arrangement with total radius 2.71."
+  Is it valid? Do any circles overlap? Unknown until checked.
+  Often they do. The claim was fluent and false.
+
+With an evaluator in the loop
+  candidate program &rarr; outputs 26 centres and radii
+  evaluator:  any circle outside the square?   reject, score 0
+              any two circles overlapping?     reject, score 0
+              otherwise score = sum of radii
+
+  round    1   best valid score 2.21
+  round   40   2.48
+  round  600   2.61
+  round 3000   2.63   (each number was checked by code)</pre>
+The model in the second version is no more truthful than in the first. The difference is that nothing it says is believed. Its overlapping arrangements score zero and vanish. What is left at the end is a program whose output has been measured, and a person can re-run the check.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Trusting a model's claim that its code is faster or its construction is valid.</li>
+<li>Thinking the method needs a model that is usually right. It needs one that is occasionally right, plus a check.</li>
+<li>Applying it where there is no automatic way to tell better from worse.</li>
+<li>Confusing this with asking a chatbot to "optimise my code" once.</li>
+</ul>
+<p class="links">Leads to: how the check is written (Ch. 2), the loop (Ch. 3), what the check costs (Ch. 5). Compare: the OpenAI eval-driven development notes, where graders play the evaluator's role for products.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What makes an unreliable model usable for discovery in this design?</summary><p>Every candidate is run and scored by an automatic evaluator, so only verified improvements are kept.</p></details>
+<details class="q keep"><summary>How good does the model's suggestion rate need to be?</summary><p>Only occasionally useful. The evaluator finds the rare improvement and discards the rest.</p></details>
+<details class="q keep"><summary>How does AlphaEvolve differ from FunSearch?</summary><p>It evolves whole files of hundreds of lines in any language, with long evaluations and richer context, instead of one short Python function.</p></details>
+<details class="q keep"><summary>What condition must a problem meet?</summary><p>Its solution can be expressed as an algorithm and verified automatically.</p></details>
+<p class="take">Takeaway: let the model suggest freely and let code decide what is true.</p>
+<p class="dated"><b>Changed in practice:</b> by May 2026 DeepMind described AlphaEvolve as a core part of its infrastructure work and a commercial offering through Google Cloud, a year after presenting it as a research system.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Specifying a Problem</span><span class="ed">White paper, section 2.1</span></summary>
+<div class="cb">
+<p class="why">The user's whole job is to state the problem in a form the system can search, and most of the skill is here.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>You supply two things.</b> A starting program that already runs, and an evaluation function that scores any version of it. Everything else is automated.</li>
+<li><b>The evaluation function returns numbers to maximise.</b> In practice it is a function that runs the candidate and returns a dictionary of named scores. Higher is better for each.</li>
+<li><b>Markers show what may change.</b> Comment lines mark the start and end of each block the system may rewrite. Code outside the markers is fixed scaffolding: data loading, calling the evolved parts, reporting results.</li>
+<li><b>The starting program can be trivial.</b> It must be complete and runnable, and it can be as crude as a function that returns a constant. The search improves it from there.</li>
+<li><b>Choose what kind of thing to evolve.</b> You can evolve the answer directly, a function that builds the answer, or a search procedure that finds the answer. The same problem can be posed all three ways.</li>
+<li><b>The choice affects success.</b> The paper's observation is that evolving a constructor suits problems with symmetry or pattern, and evolving a search procedure suits problems without. Evolving the raw answer works only for small cases.</li>
+<li><b>The score defines the result.</b> The system optimises exactly what the function measures. If the function can be satisfied by a shortcut, the search will find the shortcut.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evaluation function</dt><dd>User-written code that scores a candidate program.</dd>
+<dt>Evolve block</dt><dd>A marked region of the program that the system is allowed to change.</dd>
+<dt>Seed program</dt><dd>The initial runnable program supplied by the user.</dd>
+<dt>Scaffolding</dt><dd>The fixed code around the evolved blocks.</dd>
+<dt>Constructor</dt><dd>A function that builds a solution, as opposed to the solution written out.</dd>
+<dt>Objective</dt><dd>The quantity the search tries to maximise.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A task file for improving a bin-packing rule. The markers are the ones the paper describes. The rest is my illustration.
+<pre>import numpy as np
+
+# EVOLVE-BLOCK-START
+def priority(item_size, bins_remaining):
+    """Score each open bin for this item. Highest wins."""
+    return -bins_remaining            # crude start: fullest bin
+# EVOLVE-BLOCK-END
+
+def pack(items, capacity):            # fixed scaffolding
+    bins = []
+    for size in items:
+        fits = [b for b in bins if b &gt;= size]
+        if not fits:
+            bins.append(capacity - size); continue
+        scores = priority(size, np.array(fits))
+        chosen = fits[int(np.argmax(scores))]
+        bins[bins.index(chosen)] -= size
+    return len(bins)
+
+def evaluate():                        # the score
+    used = [pack(load(f), 100) for f in TEST_WORKLOADS]
+    return {"neg_bins_used": -float(np.mean(used)),
+            "runs_ok": 1.0}</pre>
+Only <code>priority</code> can change. The search will try many versions of that one function and keep those that use fewer bins. Notice what the score does not say: nothing about speed or simplicity. If either matters, it must be measured and returned too. Notice also that the test workloads are fixed. A rule tuned to them may not generalise, which is why a separate held-out set is needed (Ch. 5).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Starting without a program that runs end to end.</li>
+<li>A score with a loophole, such as rewarding output format instead of correctness.</li>
+<li>Marking the whole file as evolvable when one function is the real lever.</li>
+<li>Evolving a raw answer for a large problem where a constructor or search would generalise.</li>
+<li>Leaving out a property you care about, then being surprised it was sacrificed.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: how the marked blocks are changed (Ch. 3, 4), designing the score in stages (Ch. 5).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two things must the user supply?</summary><p>A runnable starting program with marked blocks, and an evaluation function that returns scores to maximise.</p></details>
+<details class="q keep"><summary>What do the evolve-block markers do?</summary><p>They mark the regions of code the system may rewrite. Everything outside is fixed.</p></details>
+<details class="q keep"><summary>Name the three kinds of thing you can choose to evolve.</summary><p>The solution itself, a constructor function that builds it, or a search algorithm that finds it.</p></details>
+<details class="q keep"><summary>Why does the exact form of the score matter so much?</summary><p>The search optimises precisely what is measured, including any shortcut the measurement allows.</p></details>
+<p class="take">Takeaway: write a program that runs and a score that cannot be cheated, and mark the smallest part worth changing.</p>
+<p class="dated"><b>Changed in practice:</b> the mathematics paper of Nov 2025 reports that setting up a typical problem this way took up to a few hours, which is what let its authors attempt 67 problems.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">The Evolutionary Loop</span><span class="ed">White paper, section 2</span></summary>
+<div class="cb">
+<p class="why">Shows the cycle that turns one suggestion into sustained improvement.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A database holds every scored program.</b> It starts with the seed. Each new candidate that runs is stored with its scores.</li>
+<li><b>A sampler builds a prompt from the database.</b> It picks one program to improve and a few other good programs as inspiration, and adds instructions and any context the user supplied.</li>
+<li><b>The model proposes a change.</b> It returns edits to the chosen program, written as a set of small replacements.</li>
+<li><b>The change is applied and the result evaluated.</b> The edited program is run through the evaluation function. If it fails to run, it is dropped.</li>
+<li><b>The scored child goes back into the database.</b> It may now be chosen as a parent or as inspiration. Good programs are chosen more often, and the database keeps variety on purpose.</li>
+<li><b>Many loops run at once.</b> Sampling, model calls and evaluations are spread across many machines and run asynchronously. The design aims to maximise how many ideas are tried within a computing budget.</li>
+<li><b>Improvement compounds.</b> A program may pass through many rounds of change. DeepMind notes that one of its matrix multiplication results needed 15 successive changes to different parts of the program.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Program database</dt><dd>The store of all evaluated candidates with their scores.</dd>
+<dt>Prompt sampler</dt><dd>The component that selects programs and builds the model's prompt.</dd>
+<dt>Parent</dt><dd>The program chosen to be changed in one iteration.</dd>
+<dt>Mutation</dt><dd>A change applied to a parent to make a child.</dd>
+<dt>Selection</dt><dd>Choosing which programs get to be parents.</dd>
+<dt>Generation</dt><dd>One round of producing and scoring children.</dd>
+<dt>Asynchronous</dt><dd>Running without waiting for other tasks to finish.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One iteration, traced. (My illustration, continuing the bin-packing task.)
+<pre>1. SAMPLE    parent:       program #412   score -21.40
+             inspiration:  #388 (-21.52), #97 (-21.90)
+
+2. PROMPT    task description
+             + the three programs with their scores
+             + "Suggest an improvement as SEARCH/REPLACE blocks."
+
+3. GENERATE  model returns one edit to priority():
+             penalise bins that would be left with a
+             small unusable gap
+
+4. APPLY     edit matches the parent's text &rarr; child #413
+
+5. EVALUATE  runs_ok = 1.0    neg_bins_used = -21.31
+
+6. STORE     #413 enters the database with its scores
+             (better than its parent, so likely to be
+              picked again)</pre>
+Most iterations end differently: the edit does not apply, the program crashes, or the score is lower. Those cost a model call and some computing time and leave nothing behind. An iteration like this one, a small gain of 0.09, happens rarely. Run thousands of iterations in parallel and the rare gains accumulate into a rule no single prompt would have produced.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Expecting each model call to produce an improvement.</li>
+<li>Always choosing the single best program as parent, which narrows the search too early.</li>
+<li>Running iterations one at a time when they are independent.</li>
+<li>Stopping after the first plateau. Progress often comes in bursts after long flat stretches.</li>
+</ul>
+<p class="links">Builds on: Ch. 1, 2. Leads to: what goes in the prompt (Ch. 4), how evaluation is staged (Ch. 5), how parents are chosen (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the steps of one iteration?</summary><p>Sample a parent and inspirations, build a prompt, have the model propose edits, apply them, evaluate the child, and store it with its scores.</p></details>
+<details class="q keep"><summary>What happens to a child that fails to run?</summary><p>It is discarded.</p></details>
+<details class="q keep"><summary>Why is the system built to run asynchronously across many machines?</summary><p>To maximise the number of ideas proposed and evaluated within a computing budget.</p></details>
+<details class="q keep"><summary>Why can results need many successive changes?</summary><p>Improvements compound. A strong result may require a chain of changes to several parts of the program.</p></details>
+<p class="take">Takeaway: sample, change, test, store, and repeat thousands of times in parallel.</p>
+<p class="dated"><b>Changed in practice:</b> the paper notes the loop needs only thousands of model samples per problem where FunSearch needed millions, because stronger models and richer prompts make each sample more likely to help.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Prompts and Models</span><span class="ed">White paper, sections 2.2 and 2.3</span></summary>
+<div class="cb">
+<p class="why">The model is the source of every new idea, so what it is shown and how it answers decide the quality of the search.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The prompt shows past attempts with their scores.</b> Several earlier programs from the database are included, each with its results. The model can see what has been tried and what worked.</li>
+<li><b>Users can add context.</b> Problem statements, equations, snippets of code and even relevant papers can be included. The more the model knows about the problem, the more targeted its suggestions.</li>
+<li><b>Evaluation output is fed back.</b> The prompt can include what a program printed and how it scored, so the model can reason about why a version did badly.</li>
+<li><b>Prompts vary on purpose.</b> Templates have slots filled at random from alternatives. Asking the same question in different ways produces different ideas.</li>
+<li><b>The instructions themselves evolve.</b> In a second, separate search, the model proposes changes to the prompt instructions. Instructions that lead to better programs are kept. This is called meta-prompt evolution.</li>
+<li><b>Two models split the work.</b> A fast, cheap model produces a large volume of candidates. A slower, stronger model produces fewer, deeper ones. The mix gives breadth and occasional breakthroughs.</li>
+<li><b>Answers are diffs.</b> For a long file the model returns blocks stating exactly which text to find and what to replace it with. Only the changed lines are generated, which is cheaper and less error-prone than rewriting the file. Short programs can be rewritten whole.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Context</dt><dd>Background material given to the model along with the task.</dd>
+<dt>Prompt template</dt><dd>A prompt with slots that are filled in differently each time.</dd>
+<dt>Meta-prompt evolution</dt><dd>Evolving the prompt instructions themselves alongside the programs.</dd>
+<dt>Model ensemble</dt><dd>Several models used together, here one fast and one strong.</dd>
+<dt>Diff</dt><dd>A description of a change as text to remove and text to add.</dd>
+<dt>Search/replace block</dt><dd>A diff format that names exact existing text and its replacement.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">What a response looks like. The format is the paper's. The content is my illustration.
+<pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; SEARCH
+    return -bins_remaining            # crude start: fullest bin
+=======
+    leftover = bins_remaining - item_size
+    score = -leftover
+    # avoid leaving a gap too small to ever use
+    score = np.where((leftover &gt; 0) &amp; (leftover &lt; 5),
+                     score - 50, score)
+    return score
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; REPLACE</pre>
+<pre>Why a diff and not the whole file
+  file length                    400 lines
+  lines changed                  6
+  generated as a diff            ~8 lines
+  generated as a full rewrite    400 lines, with a chance of
+                                 silently altering the scaffolding
+
+Why two models
+  fast model:    100 candidates, mostly small variations
+  strong model:  10 candidates, one of which restructures
+                 the approach</pre>
+The search text must match the current program exactly, or the edit cannot be applied and the candidate is dropped. That strictness is useful: it stops the model from editing a version of the file that exists only in its imagination.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Giving the model only the task and none of the earlier attempts or scores.</li>
+<li>Using one fixed prompt for the whole run.</li>
+<li>Asking for full rewrites of long files.</li>
+<li>Using only the strongest model and getting too few candidates, or only the fastest and never getting a deep idea.</li>
+<li>Leaving out domain knowledge you have, on the theory that the model should find it.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Leads to: what feedback evaluation can supply (Ch. 5). Compare: the Anthropic context engineering notes and the Cursor notes on edit formats.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the prompt contain besides the task?</summary><p>Earlier programs with their scores, user-supplied context, optionally evaluation output, and instructions for proposing changes.</p></details>
+<details class="q keep"><summary>What is meta-prompt evolution?</summary><p>A separate search in which the model proposes changes to the prompt instructions, and instructions that lead to better programs are kept.</p></details>
+<details class="q keep"><summary>Why use a fast model and a strong model together?</summary><p>The fast one gives a high volume of candidates for breadth. The strong one gives fewer, higher-quality suggestions for depth.</p></details>
+<details class="q keep"><summary>Why does the model return search/replace blocks?</summary><p>To change only specific parts of a long file, which is cheaper and safer than rewriting everything.</p></details>
+<p class="take">Takeaway: show the model what has been tried and how it scored, and ask for small exact edits.</p>
+<p class="dated"><b>Changed in practice:</b> the paper used the Gemini 2.0 family. The design does not depend on particular models, and its ablations found the stronger model contributed materially, so results should improve as models do.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Evaluation</span><span class="ed">White paper, section 2.4</span></summary>
+<div class="cb">
+<p class="why">Evaluation is where the computing budget goes and where correctness comes from, so its design decides both cost and trust.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Evaluation is the bottleneck.</b> A model call takes seconds. Running a candidate can take hours. The paper mentions single evaluations on the order of 100 compute-hours.</li>
+<li><b>Use a cascade.</b> Arrange tests from cheap to expensive. A candidate must pass each stage to reach the next. Most candidates are broken or poor, and a quick first test removes them before they cost anything serious.</li>
+<li><b>Start with a smoke test.</b> The first stage simply checks that the program runs on a tiny input. A surprising share of candidates fail here.</li>
+<li><b>Score several things.</b> The function can return many metrics. The paper reports that optimising several at once often improves the one you care about most, because programs that are good in different ways give the model more varied material.</li>
+<li><b>A model can grade what code cannot.</b> Properties such as simplicity or readability are hard to compute. A separate model call can score them. Those scores can be added to the metrics or used as a filter.</li>
+<li><b>Evaluate in parallel.</b> Candidates are sent to a cluster and scored asynchronously, so slow evaluations do not hold up the loop.</li>
+<li><b>Correctness must be exact where it matters.</b> For mathematical results, the evaluator verifies the object precisely. For the matrix multiplication work, values were rounded to exact numbers during evaluation so that a result was a true algorithm and not an approximation.</li>
+<li><b>Test on data the search has not seen.</b> A heuristic evolved against fixed test cases can overfit them. Google's scheduling rule was judged on a simulator with held-out workloads before deployment.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evaluation cascade</dt><dd>A sequence of tests from cheap to expensive, each gating the next.</dd>
+<dt>Smoke test</dt><dd>A minimal check that a program runs at all.</dd>
+<dt>Metric</dt><dd>One named number returned by the evaluator.</dd>
+<dt>Overfitting</dt><dd>Doing well on the test cases used during search and poorly on new ones.</dd>
+<dt>Held-out set</dt><dd>Test cases kept aside and not used during the search.</dd>
+<dt>Compute-hour</dt><dd>One hour of one processor's time.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The saving from a cascade. (My numbers.)
+<pre>1,000 candidates. Full evaluation takes 1 hour each.
+
+No cascade
+  1,000 x 1 hour                       = 1,000 hours
+
+Three-stage cascade
+  stage 1  tiny input, 1 second        1,000 run
+           600 crash or time out       400 pass
+  stage 2  small benchmark, 1 minute   400 run
+           300 are clearly worse       100 pass
+  stage 3  full benchmark, 1 hour      100 run
+
+  cost:  1,000 x 1 s   =   0.3 hours
+           400 x 1 min =   6.7 hours
+           100 x 1 h   = 100   hours
+         total         ~ 107 hours     (about a ninth)</pre>
+The cascade tried the same thousand ideas for roughly a ninth of the computing time. Put another way, the same budget tries about nine times as many ideas. The risk is a stage-two benchmark that misjudges a candidate which would have shone on the full test, so the cheap stages should be forgiving: remove the clearly bad, not the merely unproven.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running the full, expensive evaluation on every candidate.</li>
+<li>Cheap early stages so strict that they reject slow starters with good ideas.</li>
+<li>A single metric when several aspects matter.</li>
+<li>Accepting approximate numerical results as mathematical discoveries.</li>
+<li>Deploying a heuristic that was only ever scored on the cases it was evolved against.</li>
+<li>Evaluations that are not repeatable, so the same program scores differently on two runs.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the score), Ch. 3 (the loop). Leads to: storing multi-metric results (Ch. 6), verification in mathematics (Ch. 7) and in production (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is evaluation the bottleneck?</summary><p>Running and scoring a candidate can take hours, while generating one takes seconds.</p></details>
+<details class="q keep"><summary>What is an evaluation cascade?</summary><p>A series of tests of rising cost where a candidate must pass each stage to reach the next, so poor candidates are removed cheaply.</p></details>
+<details class="q keep"><summary>Why return several metrics?</summary><p>It lets the system keep programs that are good in different ways, which the paper found often improves even the main target metric.</p></details>
+<details class="q keep"><summary>How are properties like simplicity scored?</summary><p>By a separate model call whose grade is added to the metrics or used as a filter.</p></details>
+<p class="take">Takeaway: spend seconds to reject the bad and hours only on the promising, and verify exactly where truth matters.</p>
+<p class="dated"><b>Changed in practice:</b> the 2026 impact post describes evaluators that are trained models and physical simulators, such as a power-grid solver and a quantum-circuit simulation. The principle is the same, and the evaluator is now often the hardest part to build.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">The Program Database</span><span class="ed">White paper, section 2.5</span></summary>
+<div class="cb">
+<p class="why">Which programs are kept and chosen as parents decides whether the search climbs steadily or gets stuck.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Greedy search gets stuck.</b> If you always improve the current best program, you refine one idea until it stops improving. A different idea that starts worse and could end better never gets a chance.</li>
+<li><b>Balance exploiting and exploring.</b> Exploiting means working on the best programs found so far. Exploring means trying different kinds of program. The database is designed to do both.</li>
+<li><b>Keep the best of each kind.</b> One technique divides programs into cells by their characteristics and keeps the best program in each cell. A program that is not the overall best can survive because it is the best of its type. This is called MAP-Elites.</li>
+<li><b>Run separate populations.</b> Another technique keeps several groups of programs, called islands, that evolve mostly independently and occasionally exchange members. Each island can pursue a different line.</li>
+<li><b>AlphaEvolve combines the two.</b> The paper describes its database as a mix of MAP-Elites and island populations.</li>
+<li><b>Diversity feeds the model.</b> The programs shown as inspiration come from this varied store. Seeing two quite different good approaches side by side is what lets the model combine them.</li>
+<li><b>Each part was tested.</b> DeepMind removed components one at a time: the evolution, the added context, meta-prompt evolution, whole-file evolution and the strong model. It reports that each removal made results significantly worse on its two test problems.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Exploitation</dt><dd>Improving the best candidates already found.</dd>
+<dt>Exploration</dt><dd>Trying different kinds of candidate that may be worse now.</dd>
+<dt>Local optimum</dt><dd>A solution better than all its near neighbours and worse than some distant one.</dd>
+<dt>MAP-Elites</dt><dd>Keeping the best candidate in each cell of a grid of characteristics.</dd>
+<dt>Island model</dt><dd>Several populations evolving separately with occasional exchange.</dd>
+<dt>Ablation</dt><dd>Removing one component to measure how much it contributes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A grid that keeps the best of each kind. Two characteristics are chosen: how long the program is and how fast it runs. (My illustration.)
+<pre>                    fast          medium        slow
+  short code      A  -21.9      B  -21.6      .
+  medium code     C  -21.7      D  -21.3      E  -21.2
+  long code       .             F  -21.4      G  -21.0  &larr; best
+
+Greedy search keeps only G and mutates it for ever.
+
+The grid keeps A to G. Program A is far from the best
+score, and it is the best short, fast program.
+
+Later, a prompt shows the model G (best score, slow, long)
+and A (simple, fast). The model writes a child that uses
+G's idea inside A's structure:
+
+  new program H   medium code, fast, score -20.8
+  &rarr; replaces C in its cell and is the new overall best</pre>
+H could not have come from G alone, because the simple structure it borrowed existed only in a program greedy search would have thrown away. Islands add a second kind of variety: three or four separate grids like this one, each drifting in its own direction and swapping a few programs now and then.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping only the top few programs by score.</li>
+<li>Choosing characteristics for the grid that do not distinguish real differences in approach.</li>
+<li>Merging separate populations so often that they become one.</li>
+<li>Judging the design by one lucky run instead of removing parts and measuring.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (the loop), Ch. 5 (multiple metrics give the characteristics). Leads to: results that needed long chains of changes (Ch. 7). Compare: the Cursor notes on why uncoordinated agents converge on safe, small changes.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does always improving the best program fail?</summary><p>The search refines one idea into a local optimum and never develops alternatives that start worse and could end better.</p></details>
+<details class="q keep"><summary>What does MAP-Elites keep?</summary><p>The best program in each cell of a grid defined by program characteristics, so different kinds of good program survive.</p></details>
+<details class="q keep"><summary>What is an island model?</summary><p>Several populations evolving mostly independently, exchanging members occasionally.</p></details>
+<details class="q keep"><summary>What did the ablations show?</summary><p>Removing any of the tested components, including evolution, context, meta-prompts, whole-file evolution and the strong model, made results significantly worse.</p></details>
+<p class="take">Takeaway: keep the best of every kind, because the next step up often starts from a program that is not the leader.</p>
+<p class="dated"><b>Changed in practice:</b> the paper gives the ablation result only as a figure on two tasks, so I cannot report how much each part contributed. Treat "each part helps" as established and the relative sizes as unknown.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Results in Mathematics</span><span class="ed">White paper + Nov 2025 mathematics paper</span></summary>
+<div class="cb">
+<p class="why">Mathematics is the cleanest test of the method, because a result is either verified or it is not.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Faster matrix multiplication.</b> Multiplying two 4 by 4 matrices the schoolbook way takes 64 multiplications. A 1969 method by Strassen, applied twice, takes 49. AlphaEvolve found a procedure using 48 for matrices of complex numbers. DeepMind describes it as the first improvement on Strassen in that setting in 56 years.</li>
+<li><b>It was a search for a search.</b> AlphaEvolve did not write the 48-step procedure directly. It evolved the optimisation code that looks for such procedures, changing the optimiser, the starting values, the loss function and the settings over many rounds.</li>
+<li><b>Many small records.</b> Across matrix multiplication sizes it improved the best known count for 14 cases. On the kissing number problem, which asks how many equal spheres can touch one central sphere, it found 593 in 11 dimensions, a new lower bound.</li>
+<li><b>Breadth across open problems.</b> DeepMind applied it to more than 50 open problems in analysis, geometry, combinatorics and number theory. It matched the best known construction in about 75% of cases and improved on it in about 20%.</li>
+<li><b>Working mathematicians extended this.</b> A Nov 2025 paper by Terence Tao and three co-authors tested 67 problems. It matched the best known results in most and improved several. In some cases it turned results for particular sizes into a formula that holds for all sizes.</li>
+<li><b>Constructions, then proofs.</b> AlphaEvolve finds objects: an arrangement, a set, a procedure. Proving a statement about all cases is a different task. The mathematics paper pairs it with a reasoning model and a formal proof system to turn discovered patterns into proofs.</li>
+<li><b>Its strength is scale, not depth.</b> Tao's assessment is that such tools give mathematicians useful new capabilities. The authors note that in many cases the results are what an expert with optimisation software might reach. What is new is doing it across dozens of problems with a few hours of set-up each.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Scalar multiplication</dt><dd>One multiplication of two numbers, the unit counted in matrix multiplication algorithms.</dd>
+<dt>Strassen's algorithm</dt><dd>A 1969 method that multiplies 2 by 2 matrices with 7 multiplications instead of 8.</dd>
+<dt>Lower bound</dt><dd>A proof that a quantity is at least some value, here shown by exhibiting an example.</dd>
+<dt>Construction</dt><dd>An explicit mathematical object with the required properties.</dd>
+<dt>Kissing number</dt><dd>The largest number of equal spheres that can touch one central sphere of the same size.</dd>
+<dt>Formal proof</dt><dd>A proof checked step by step by a computer program.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Counting multiplications, which is the whole game.
+<pre>2 x 2 matrices
+  schoolbook:  8 multiplications
+  Strassen:    7
+
+4 x 4 matrices
+  schoolbook:                        4 x 4 x 4 = 64
+  Strassen applied to 2 x 2 blocks,
+  then again inside each block:      7 x 7     = 49
+  AlphaEvolve (complex entries):                 48
+
+Why one fewer matters
+  The method is applied recursively to large matrices.
+  Each level multiplies the count by the small-case number,
+  so a saving at size 4 is repeated at 16, 64, 256...
+
+  levels:          1      2        3          4
+  with 49:        49   2,401   117,649   5,764,801
+  with 48:        48   2,304   110,592   5,308,416
+  saving:         2%      4%       6%         8%</pre>
+A saving of one in forty-nine grows to about eight percent after four levels of recursion. Whether it is useful in practice depends on overheads the count ignores, and the result is for complex-valued matrices. The mathematical point stands by itself: a record that had held since 1969 was lowered, and anyone can verify the 48-step procedure by multiplying it out.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading "improved 20% of open problems" as solving them. These are better examples or bounds, not proofs of the full conjectures.</li>
+<li>Assuming a construction found for size 11 says anything proven about size 12.</li>
+<li>Ignoring that the 48-multiplication result is for complex numbers.</li>
+<li>Treating the system as a replacement for mathematicians. The published work is collaborative, and people chose the problems, wrote the evaluators and interpreted the output.</li>
+<li>Overlooking the cases where it only matched known results, which were the majority.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (evolving a search procedure), Ch. 5 (exact verification), Ch. 6 (long chains of changes). Leads to: the same method on engineering problems (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What was the matrix multiplication result?</summary><p>A procedure to multiply two 4 by 4 complex-valued matrices with 48 scalar multiplications, one fewer than Strassen's method gives.</p></details>
+<details class="q keep"><summary>How did AlphaEvolve find it?</summary><p>By evolving the optimisation code that searches for such procedures, not by writing the procedure directly.</p></details>
+<details class="q keep"><summary>On DeepMind's set of more than 50 open problems, how often did it match and improve the best known result?</summary><p>It matched in about 75% of cases and improved in about 20%.</p></details>
+<details class="q keep"><summary>What is the difference between what AlphaEvolve finds and a proof?</summary><p>It finds explicit constructions and examples. Proving a general statement needs separate reasoning or formal proof tools.</p></details>
+<p class="take">Takeaway: where a result can be checked exactly, large-scale search finds real records, and the proofs still need separate work.</p>
+<p class="dated"><b>Changed in practice:</b> by May 2026 DeepMind reported the system had helped solve some of the open problems posed by Paul Erdős and improved bounds for the travelling salesman problem and Ramsey numbers. I saw these only as one-line claims, so check the linked papers for what exactly was shown.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Results in Google's Infrastructure</span><span class="ed">May 2025 blog post + white paper, section 3.3</span></summary>
+<div class="cb">
+<p class="why">These results show the method working on engineering problems, where the output has to be deployed and maintained by people.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Data-centre scheduling.</b> Google's cluster manager decides which machine each job runs on. A poor choice leaves a machine with spare processor capacity and no memory, or the reverse, and that capacity is stranded. AlphaEvolve evolved a new scoring rule for placing jobs. In production it recovers on average 0.7% of Google's worldwide computing capacity.</li>
+<li><b>Readable code won over a neural network.</b> The scheduling rule is a short function a person can read. The paper says it was preferred to a learned deep-reinforcement policy because it is easier to interpret, debug and deploy.</li>
+<li><b>Chip design.</b> AlphaEvolve proposed a change to a hardware description of an arithmetic circuit used in matrix multiplication, removing bits that were not needed. The change was checked by formal verification and went into a forthcoming AI chip.</li>
+<li><b>Training its own model faster.</b> It found a better way to split a large matrix multiplication into sub-problems, speeding up that operation in the Gemini model by 23% and cutting overall training time by 1%. Work that took experts weeks took days of automated runs.</li>
+<li><b>Low-level speed-ups.</b> It achieved up to a 32.5% speed-up on a GPU routine widely used in transformer models, in code already heavily optimised by compilers.</li>
+<li><b>Small percentages, large totals.</b> At Google's scale, 0.7% of all computing or 1% of training time is a very large amount of hardware and energy. The method suits places where a tiny relative gain is worth a lot.</li>
+<li><b>Deployment needed more than a score.</b> Each result passed the organisation's normal checks: simulation on unseen workloads, formal verification, code review. The search produces a candidate. Engineering process decides whether it ships.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Scheduler</dt><dd>Software that decides which machine runs each job.</dd>
+<dt>Stranded resources</dt><dd>Capacity on a machine that cannot be used because another resource has run out.</dd>
+<dt>Heuristic</dt><dd>A rule of thumb that gives good decisions quickly without guaranteeing the best one.</dd>
+<dt>Verilog</dt><dd>A language for describing digital circuits.</dd>
+<dt>Formal verification</dt><dd>Proving by computer that a design behaves as specified.</dd>
+<dt>Kernel</dt><dd>Here, a small, performance-critical routine at the core of a computation.</dd>
+<dt>Interpretability</dt><dd>How easily a person can understand why a system behaves as it does.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Stranded resources, and what a better placement rule recovers. (My illustration of the scheduling problem.)
+<pre>Machine X has free:   8 CPU,  4 GB memory
+Machine Y has free:   2 CPU, 32 GB memory
+
+Job arrives needing:  2 CPU,  4 GB
+
+Rule 1: "put it on the machine with most free CPU" &rarr; X
+  X left with  6 CPU, 0 GB    &larr; 6 CPUs stranded
+  Y still has  2 CPU, 32 GB
+
+Rule 2: "prefer the placement that keeps what is left
+         over in balance" &rarr; Y
+  Y left with  0 CPU, 28 GB   &larr; 28 GB stranded, but
+  X still has  8 CPU, 4 GB       X remains fully usable</pre>
+Neither rule is perfect, and that is why it is a search problem: the best scoring function depends on the mix of jobs that actually arrive. AlphaEvolve started from Google's existing rule and evolved the function, scoring each version in a simulator fed with real historical workloads. The outcome was a few lines of arithmetic. An engineer could read it, see why it worked, and be confident about putting it in charge of real machines.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Dismissing a 0.7% gain without asking what it is 0.7% of.</li>
+<li>Preferring an opaque learned policy when a readable rule performs as well.</li>
+<li>Skipping normal verification because an automated system produced the code.</li>
+<li>Expecting large speed-ups in code experts have already tuned. Gains there are often single-digit percentages and still worth having.</li>
+<li>Tuning to a simulator that does not reflect production.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (evolving one function inside a large system), Ch. 5 (held-out evaluation). Leads to: use outside Google (Ch. 9). Compare: the NVIDIA inference notes, when written, for kernel-level optimisation by hand.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What did the scheduling result achieve?</summary><p>A job-placement heuristic that recovers on average 0.7% of Google's worldwide computing resources that would otherwise be stranded.</p></details>
+<details class="q keep"><summary>Why was a readable heuristic preferred to a deep-learning policy?</summary><p>It is easier to interpret, debug and deploy.</p></details>
+<details class="q keep"><summary>How was the chip-design change made safe to adopt?</summary><p>It passed formal verification before being integrated.</p></details>
+<details class="q keep"><summary>What did the Gemini kernel result amount to?</summary><p>A 23% speed-up of one matrix-multiplication operation, giving a 1% reduction in overall training time.</p></details>
+<p class="take">Takeaway: aim the search at a small, measurable piece of a very large system, and keep the answer readable.</p>
+<p class="dated"><b>Changed in practice:</b> the May 2026 update adds database and compiler results: a 20% cut in wasted writes in a Google storage system, a nearly 9% smaller software storage footprint, and cache policies found in two days that previously took months. I have these only as headline figures.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">From Research to Service</span><span class="ed">May 2026 impact post</span></summary>
+<div class="cb">
+<p class="why">A year on, the question is where the method transfers outside DeepMind and where it does not.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The pattern transferred to science.</b> DeepMind reports a 30% reduction in errors in a DNA-sequencing correction tool, a rise from 14% to over 88% in how often a power-grid model found workable solutions, a 5% accuracy gain in natural-disaster risk prediction, and quantum circuits with ten times lower error than conventionally optimised ones.</li>
+<li><b>The pattern transferred to business.</b> Through Google Cloud, partners reported gains: a model that trained twice as fast, a 10.4% improvement in delivery routing, about a fourfold speed-up in a chemistry simulation, and a multi-fold speed-up in a chip-manufacturing simulation.</li>
+<li><b>What these have in common.</b> Each has code that already runs and a number that says how good it is: error rate, feasibility rate, route length, run time. That is the fit test from Chapter 1.</li>
+<li><b>The evaluator is the customer's work.</b> The system brings the search. The user brings a working program and a trustworthy score. Building that score, often a simulator or a benchmark, is usually the larger effort.</li>
+<li><b>It does not fit judgment-based goals.</b> If quality is "users prefer it" or "the design feels right", there is no function to call thousands of times. A proxy score can be built, and the search will then optimise the proxy.</li>
+<li><b>It does not fit slow or physical evaluation.</b> If each test needs a laboratory experiment or a week-long trial, thousands of iterations are impractical. A simulator can stand in, and results are only as good as the simulator.</li>
+<li><b>It is not cheap.</b> A run uses thousands of model calls and far more computing for evaluation. It makes sense where a small improvement is worth a lot, or where the problem is hard enough that people have stopped making progress.</li>
+<li><b>People still choose and judge.</b> Someone decides which problem is worth attacking, what to measure, and whether the output is safe to use.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Proxy metric</dt><dd>A measurable stand-in for a goal that cannot be measured directly.</dd>
+<dt>Simulator</dt><dd>A program that imitates a real system so candidates can be tested without it.</dd>
+<dt>Feasible solution</dt><dd>An answer that satisfies all the constraints of a problem.</dd>
+<dt>Fit test</dt><dd>A check of whether a problem suits a given method.</dd>
+<dt>Search budget</dt><dd>The computing and model usage available for a run.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three candidate problems, tested against the conditions.
+<pre>                        Runs    Automatic  Fast enough  Gain worth
+Problem                 today?  score?     to repeat?   the cost?
+----------------------  ------  ---------  -----------  ----------
+Warehouse picking       yes     yes: total yes: a       yes: fuel
+route planner                   distance   simulator    and hours
+                                on past    in seconds   every day
+                                orders
+
+Marketing page layout   yes     no: needs  no: a live   unclear
+                                real       test takes
+                                visitors   weeks
+
+New battery chemistry   partly  partly: a  simulator    yes, if the
+                                simulated  yes; the     simulator
+                                property   lab no       is right</pre>
+<pre>Verdict
+  routes     good fit. This is the shape of the logistics
+             result DeepMind reports.
+  layout     poor fit. A proxy such as "predicted clicks"
+             would be optimised instead of real behaviour.
+  battery    conditional. The search improves the simulated
+             score. A person must confirm in the lab.</pre>
+The three questions are quick to ask and settle most cases. The fourth column is the one teams skip: a search that costs a large computing bill to shave one percent off something small is a poor trade, however elegant the result.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Applying the method to goals that only people can judge.</li>
+<li>Trusting results from a simulator without checking them against reality.</li>
+<li>Underestimating the work of building a reliable evaluator.</li>
+<li>Running an expensive search for a gain nobody needs.</li>
+<li>Reading partner headline numbers as independent benchmarks.</li>
+<li>Assuming general availability. Access has been through an early programme and Google Cloud partners.</li>
+</ul>
+<p class="links">Builds on: every chapter, especially Ch. 1 (the fit condition), Ch. 2 (the user's inputs) and Ch. 5 (the cost of evaluation).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What do the successful applications have in common?</summary><p>Code that already runs and a number, computed automatically, that says how good a version is.</p></details>
+<details class="q keep"><summary>Which part of a new application is usually the user's main effort?</summary><p>Building a trustworthy evaluator, often a simulator or benchmark.</p></details>
+<details class="q keep"><summary>Name two kinds of problem the method does not fit directly.</summary><p>Goals that need human judgment, and problems where each evaluation is slow or needs a physical experiment.</p></details>
+<details class="q keep"><summary>When is the cost of a run justified?</summary><p>When a small improvement is very valuable or the problem is hard enough that human progress has stalled.</p></details>
+<p class="take">Takeaway: ask whether it runs, whether code can score it, whether scoring is fast, and whether the gain is worth the bill.</p>
+<p class="dated"><b>Changed in practice:</b> in May 2025 access was a planned early programme for academics. By May 2026 Google described an interface, a programming interface and commercial use through Google Cloud. I did not find pricing or general-availability details.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you face… consider…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Model output cannot be trusted</td><td>An automatic evaluator on every candidate</td><td>You must write the evaluator</td></tr>
+    <tr><td>One round of suggestions is not enough</td><td>Feed improvements back and repeat</td><td>Thousands of model calls</td></tr>
+    <tr><td>Large file, small change needed</td><td>Mark evolve blocks; ask for diffs</td><td>Edits must match the text exactly</td></tr>
+    <tr><td>Problem has symmetry or pattern</td><td>Evolve a constructor function</td><td>May miss irregular solutions</td></tr>
+    <tr><td>Problem has no obvious pattern</td><td>Evolve a search procedure</td><td>Evaluation runs the search each time</td></tr>
+    <tr><td>Evaluation is expensive</td><td>Cascade from cheap tests to full tests</td><td>Cheap stages may reject slow starters</td></tr>
+    <tr><td>One score misses what matters</td><td>Return several metrics</td><td>More to design and balance</td></tr>
+    <tr><td>Quality is hard to compute</td><td>A model grades it as an extra metric</td><td>A grader that can be wrong</td></tr>
+    <tr><td>Search stalls on one idea</td><td>Keep the best of each kind; separate populations</td><td>More programs to store and sample</td></tr>
+    <tr><td>Model lacks domain knowledge</td><td>Add papers, equations and code to the prompt</td><td>Longer prompts</td></tr>
+    <tr><td>Result must be exactly right</td><td>Exact verification in the evaluator</td><td>Slower evaluation</td></tr>
+    <tr><td>Rule will run in production</td><td>Hold out test data; prefer readable code</td><td>Slightly lower score than an opaque model</td></tr>
+    <tr><td>Goal needs human judgment</td><td>Do not use this method directly</td><td>A proxy will be optimised instead</td></tr>
+  </table></div>
+  <h3>The loop at a glance</h3>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>Who does it</th><th>What can go wrong</th></tr>
+    <tr><td>Write seed program and score</td><td>The user</td><td>Score has a loophole</td></tr>
+    <tr><td>Pick parent and inspirations</td><td>Program database</td><td>Too little variety</td></tr>
+    <tr><td>Build prompt</td><td>Prompt sampler</td><td>Missing context or scores</td></tr>
+    <tr><td>Propose edits</td><td>Fast and strong models</td><td>Edit does not apply; idea is bad</td></tr>
+    <tr><td>Run and score</td><td>Evaluators, in parallel</td><td>Too slow; overfits the tests</td></tr>
+    <tr><td>Store result</td><td>Program database</td><td>Only the best is kept</td></tr>
+  </table></div>
+  <h3>Numbers DeepMind reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th></tr>
+    <tr><td>4 by 4 complex matrix multiplication</td><td>48 multiplications, down from 49</td></tr>
+    <tr><td>Open problems tried (May 2025)</td><td>Over 50; matched best known in about 75%, improved about 20%</td></tr>
+    <tr><td>Problems in the mathematics paper</td><td>67</td></tr>
+    <tr><td>Kissing number, 11 dimensions</td><td>593</td></tr>
+    <tr><td>Google computing recovered by scheduling rule</td><td>0.7% on average</td></tr>
+    <tr><td>Gemini kernel and training time</td><td>23% faster kernel; 1% less training time</td></tr>
+    <tr><td>GPU attention routine</td><td>Up to 32.5% faster</td></tr>
+    <tr><td>Model samples per problem</td><td>Thousands, against millions for FunSearch</td></tr>
+    <tr><td>One evaluation</td><td>Up to about 100 compute-hours</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>If code cannot score it, this method cannot search it.</li>
+    <li>The search optimises exactly what you measure. Close the loopholes.</li>
+    <li>Start from something that runs, however crude.</li>
+    <li>Change the smallest part that matters.</li>
+    <li>Show the model what was tried and how it scored.</li>
+    <li>Reject cheaply. Spend only on the promising.</li>
+    <li>Keep the best of every kind, not just the best.</li>
+    <li>Most iterations fail. That is the design working.</li>
+    <li>Verify exactly where truth matters.</li>
+    <li>Test on cases the search never saw.</li>
+    <li>Prefer an answer a person can read.</li>
+    <li>A construction is not a proof.</li>
+    <li>A small percentage of something huge can be worth a lot.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one piece of code at work whose quality is a single number: run time, memory, cost, error rate. Write the function that would score any version of it. Note every way a clever program could raise the score without really improving.</li>
+    <li>For the same code, decide what you would mark as changeable and what must stay fixed. Then decide whether you would evolve the answer, a function that builds it, or a search for it.</li>
+    <li>Design a three-stage evaluation cascade for it: a one-second check, a one-minute check and the full test. Estimate what share of bad candidates each stage would remove.</li>
+    <li>Take a heuristic in your system, such as a cache rule, a retry rule or a routing rule. Find the historical data you would replay to score alternatives, and set aside a part the search would never see.</li>
+    <li>List three problems your team considers stuck. Apply the four fit questions to each: does it run, can code score it, is scoring fast, is the gain worth the cost?</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/">AlphaEvolve: a Gemini-powered coding agent for designing advanced algorithms</a> (Google DeepMind, 14 May 2025). Ch. 1, 3, 7, 8.</li>
+    <li><a href="https://arxiv.org/abs/2506.13131">AlphaEvolve: a coding agent for scientific and algorithmic discovery</a> (white paper, Novikov and others, Jun 2025). Ch. 1 to 8. About three quarters read.</li>
+    <li><a href="https://arxiv.org/abs/2511.02864">Mathematical exploration and discovery at scale</a> (Georgiev, Gómez-Serrano, Tao and Wagner, Nov 2025). Ch. 2, 7. Abstract and excerpts only.</li>
+    <li><a href="https://deepmind.google/blog/alphaevolve-impact/">AlphaEvolve: how our Gemini-powered coding agent is scaling impact across fields</a> (Google DeepMind, 7 May 2026). Ch. 5, 7, 8, 9.</li>
+    <li><a href="https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/alphaevolve-updates/">AlphaEvolve, one year later</a> (Google, 7 May 2026). Ch. 9.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of DeepMind's publications; check the white paper for exact method details.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='alphaevolve-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

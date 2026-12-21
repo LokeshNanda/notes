@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perplexity RAG architecture revision notes</title>
+<meta name="keywords" content="perplexity, retrieval-augmented generation, hybrid retrieval, ranking, embeddings, crawling, citations, deep research">
+<meta name="notes:progress" content="perplexity-rag-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on how Perplexity builds its retrieval-augmented answer engine. Nine chapters built from Perplexity's research posts and API docs cover crawling and indexing, content parsing, embeddings, hybrid retrieval and ranking, context curation, cited answers and Deep Research, evaluation, and serving. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Perplexity's RAG architecture</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Build the index</div>
+    <a href="#ch-1"><span class="n">01</span>Search first</a>
+    <a href="#ch-2"><span class="n">02</span>Crawling</a>
+    <a href="#ch-3"><span class="n">03</span>Content understanding</a>
+    <div class="part">Retrieve and rank</div>
+    <a href="#ch-4"><span class="n">04</span>Embeddings</a>
+    <a href="#ch-5"><span class="n">05</span>Retrieval and ranking</a>
+    <a href="#ch-6"><span class="n">06</span>Curating context</a>
+    <div class="part">Answer, measure, serve</div>
+    <a href="#ch-7"><span class="n">07</span>Answers</a>
+    <a href="#ch-8"><span class="n">08</span>Evaluating</a>
+    <a href="#ch-9"><span class="n">09</span>Serving</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Perplexity Research and product blog, API docs, one vendor case study · Aug 2025 to mid 2026</div>
+  <h1>Perplexity's RAG Architecture</h1>
+  <p>Perplexity is an answer engine: it searches the web, reads what it finds and writes an answer with citations. That pattern is called retrieval-augmented generation, or RAG. Perplexity's published engineering work argues that the answer can only be as good as the passages retrieved before the model starts writing, so most of the effort goes into search: crawling, parsing, embedding, ranking and choosing which small pieces of text to hand the model. These notes are for engineers building any system where a model answers from retrieved documents, at any scale.</p>
+  <p class="note">This is not a book. The nine chapters are my own grouping of Perplexity's research posts, product posts and API docs, plus one case study published by Vespa, a search-engine vendor Perplexity used. All are listed under Sources, and the tag on each chapter names its main source. I read them through page summaries on 21 December 2026, and the explanations are in my own words. Perplexity publishes its search architecture in some detail. It publishes much less about how its answer models are prompted, so Chapter 7 is thinner than the others and says so. Benchmark and latency numbers are Perplexity's own measurements against competitors, which I did not verify. The worked examples are my own illustrations unless they cite Perplexity's figures.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>RAG means look it up, then write.</b> Retrieve passages relevant to the question and give them to the model as the basis for its answer.</li>
+    <li><b>Retrieval sets the ceiling.</b> A model cannot cite a fact that was never retrieved, so search quality limits answer quality.</li>
+    <li><b>An index must be complete, fresh and fast at once.</b> With a fixed budget, refreshing old pages competes with adding new ones.</li>
+    <li><b>Parsing is part of search.</b> How a page is split into clean, self-contained pieces decides what can be retrieved from it.</li>
+    <li><b>Embeddings are the first filter.</b> They decide which few thousand of billions of passages anything else gets to look at, so recall matters most there.</li>
+    <li><b>Use word matching and meaning matching together.</b> Each finds things the other misses.</li>
+    <li><b>Rank in stages.</b> Cheap scorers cut the candidates down, and the most expensive model sees only the last few.</li>
+    <li><b>Hand the model spans, not pages.</b> Perplexity found smaller, better-chosen snippets gave more accurate answers.</li>
+    <li><b>Measure search by what a model can do with it.</b> Plug each search system into the same agent and compare the answers.</li>
+    <li><b>Speed is a design constraint.</b> Percentile latency for search and separate machines for reading and writing tokens both exist to keep answers fast.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Search First</span><span class="ed">Sep 2025 architecture post</span></summary>
+<div class="cb">
+<p class="why">Explains what an answer engine is and why Perplexity decided it had to own its search.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>RAG has two halves.</b> Retrieval finds passages relevant to the question. Generation has a language model write an answer using those passages. The model supplies fluency and reasoning. Retrieval supplies facts that are current and checkable.</li>
+<li><b>A model alone guesses.</b> Asked about something recent, rare or poorly remembered, a language model still writes a confident answer. Grounding the answer in retrieved text, with citations, lets a reader check it.</li>
+<li><b>Retrieval sets the ceiling.</b> The answer is only as good as the passages found before writing starts. A better model cannot make up for a missing or stale source.</li>
+<li><b>Search built for people does not suit models.</b> Traditional search APIs return whole documents and links for a person to click. A model needs the specific section that answers the question. Perplexity also found third-party APIs expensive, stale or slow.</li>
+<li><b>Perplexity set three requirements.</b> The index must be complete, fresh and fast. Content must be understood at a fine grain, below the level of a page. Retrieval and ranking must combine word matching with meaning matching.</li>
+<li><b>Existing tools split those needs.</b> Perplexity's stated view was that vector databases handled even simple filters poorly, and classic search backends had only basic semantic ranking. It wanted one system doing both.</li>
+<li><b>Agents change the scale.</b> An agent may run dozens of searches to answer one question. Perplexity expects machine-issued queries to exceed human ones by a wide margin, which raises the bar on cost and latency.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>RAG</dt><dd>Retrieval-augmented generation: retrieve relevant text, then have a model answer from it.</dd>
+<dt>Answer engine</dt><dd>A search product that returns a written, cited answer instead of a list of links.</dd>
+<dt>Grounding</dt><dd>Tying each statement in an answer to a retrieved source.</dd>
+<dt>Index</dt><dd>The stored, searchable representation of documents.</dd>
+<dt>Lexical search</dt><dd>Matching on the words in the query.</dd>
+<dt>Semantic search</dt><dd>Matching on meaning, using embeddings.</dd>
+<dt>Recall</dt><dd>The share of all relevant items that a search returns.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One question through the pipeline. The stages are Perplexity's. The numbers are my illustration.
+<pre>Question: "What changed in the EU battery rules this year?"
+
+1. Understand   rewrite into search queries; note "this year"
+2. Retrieve     word match + meaning match over the index
+                   &rarr; a few thousand candidate passages
+3. Rank         cheap scorers, then a strong reranker
+                   &rarr; about 10 passages
+4. Curate       keep the spans that bear on the question
+                   &rarr; about 1,500 tokens of context
+5. Generate     model writes an answer from those spans,
+                with a numbered citation per claim</pre>
+If step 2 never surfaces the regulation's amended text, nothing in steps 3 to 5 can recover it. The model will either say less or, worse, fill the gap from memory. That is why most of the published engineering is about steps 2 to 4.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating retrieval as a quick call before the "real" work of generation.</li>
+<li>Upgrading the model to fix answers that fail because the right passage was never retrieved.</li>
+<li>Passing whole documents to the model because that is what the search API returned.</li>
+<li>Using only vector search, or only keyword search.</li>
+</ul>
+<p class="links">Leads to: building the index (Ch. 2, 3), finding candidates (Ch. 4, 5), choosing context (Ch. 6), writing the answer (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the two halves of RAG?</summary><p>Retrieval, which finds relevant passages, and generation, in which a model writes an answer from them.</p></details>
+<details class="q keep"><summary>Why does retrieval set the ceiling on answer quality?</summary><p>The model can only ground its answer in what was retrieved. A missing or stale source cannot be fixed by a better model.</p></details>
+<details class="q keep"><summary>What three requirements did Perplexity set for its search system?</summary><p>Completeness, freshness and speed; fine-grained content understanding; and hybrid lexical and semantic retrieval and ranking.</p></details>
+<details class="q keep"><summary>Why were existing search APIs a poor fit?</summary><p>They were built for people, returned whole documents, and were often expensive, stale or slow.</p></details>
+<p class="take">Takeaway: fix what the model reads before you fix how it writes.</p>
+<p class="dated"><b>Changed in practice:</b> Perplexity first built this search on Vespa, an open-source search engine. Vespa's own case study says Perplexity has since moved its web index to a purpose-built internal system and still uses Vespa elsewhere.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Crawling and Indexing</span><span class="ed">Sep 2025 architecture post</span></summary>
+<div class="cb">
+<p class="why">You cannot retrieve what you have not collected, and collecting the web is a budgeting problem.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Completeness and freshness compete.</b> A crawler has a finite budget of page fetches. Every fetch spent re-checking a known page is one not spent discovering a new page. Perplexity describes this as the central tension.</li>
+<li><b>A model decides what to fetch.</b> Perplexity trains a model to predict whether a URL is worth indexing and how often it is likely to change. Important, fast-changing pages are fetched often. Static or minor pages rarely.</li>
+<li><b>Timing matters too.</b> The crawler schedules fetches for when new content is likely to appear, such as a site's regular publishing times.</li>
+<li><b>Not everything stays in fast storage.</b> Documents sit in a mix of hot storage, which is fast and expensive, and cold storage, which is slow and cheap. Models and rules decide what stays hot, favouring authoritative sites and topics with thin coverage.</li>
+<li><b>Be a polite crawler.</b> The crawler obeys each site's robots file, uses conservative request rates when none are stated, and backs off when a site is struggling. This has to hold across tens of thousands of fetches running at once.</li>
+<li><b>Indexing never stops.</b> Perplexity reports tracking over 200 billion unique URLs and processing tens of thousands of index updates per second. The index has to accept writes continuously while serving queries.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Crawler</dt><dd>A program that fetches web pages for indexing.</dd>
+<dt>Crawl budget</dt><dd>The number of pages that can be fetched in a period.</dd>
+<dt>Freshness</dt><dd>How closely the indexed copy matches the live page.</dd>
+<dt>Hot and cold storage</dt><dd>Fast, costly storage for frequently needed data, and slow, cheap storage for the rest.</dd>
+<dt>robots.txt</dt><dd>A file in which a site states what crawlers may fetch.</dd>
+<dt>Backoff</dt><dd>Slowing or pausing requests when a server shows signs of strain.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A crawler can make 1,000 fetches today and knows about four kinds of page. (My illustration.)
+<pre>Page kind             Importance  Changes     Re-fetch
+--------------------  ----------  ----------  ---------------
+News front page       high        hourly      many times a day
+Central bank rates    high        monthly     daily, and at the
+                                              usual release hour
+Popular recipe        medium      rarely      every few weeks
+Abandoned blog post   low         never       almost never</pre>
+A naive crawler would re-fetch everything on the same cycle. It would waste most of its budget confirming that the abandoned post is unchanged, and still be hours late on the news page. Predicting importance and change rate per page moves fetches to where staleness would actually hurt an answer. The rates page shows why timing matters: one fetch just after the scheduled release is worth more than ten fetches at random times.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Re-crawling every source on one fixed schedule.</li>
+<li>Measuring only index size and ignoring how old the entries are.</li>
+<li>Ignoring crawl rules and rate limits, which gets a crawler blocked.</li>
+<li>Keeping everything in the fastest storage tier regardless of how often it is used.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: turning fetched pages into retrievable pieces (Ch. 3), freshness benchmarks (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the central tension in crawling?</summary><p>With a fixed budget, keeping known pages fresh competes with adding new pages.</p></details>
+<details class="q keep"><summary>How does Perplexity decide what to crawl and when?</summary><p>A model predicts each URL's importance and likely update frequency, and fetches are scheduled for when content is likely to change.</p></details>
+<details class="q keep"><summary>What decides whether a document stays in hot storage?</summary><p>Learned models and heuristics, favouring authoritative domains and under-covered topics.</p></details>
+<details class="q keep"><summary>What does polite crawling involve?</summary><p>Following robots rules, using standard request rates when none are given, and backing off when a site is unavailable.</p></details>
+<p class="take">Takeaway: spend your fetches where a stale copy would cost an answer.</p>
+<p class="dated"><b>Changed in practice:</b> a later benchmark Perplexity adopted tests questions whose correct answer changes over time, which rewards exactly this freshness work. See Ch. 8.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Content Understanding</span><span class="ed">Sep 2025 architecture post</span></summary>
+<div class="cb">
+<p class="why">A fetched page is messy HTML, and what you extract from it decides what can ever be retrieved.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>No single parser fits the web.</b> Page layouts vary endlessly. Rules that extract a news article cleanly will mangle a forum thread or a product table.</li>
+<li><b>Use rules tailored to each site.</b> Perplexity keeps a set of parsing rules that vary by site type. Structured sites with lists and tables get strict, formulaic rules. Sites of user-written content get looser ones.</li>
+<li><b>Let models grade the parser.</b> The system watches parsing output on live queries and has strong language models score it on two things. Completeness: was the meaningful content captured without junk? Quality: was the original structure kept?</li>
+<li><b>Close the loop automatically.</b> Those scores are used to propose rule changes aimed at the largest classes of error. Changes are validated, deployed to the indexer, and applied by re-indexing the pages that get the most traffic.</li>
+<li><b>The output is spans.</b> Good parsing splits a document into self-contained pieces that each make sense alone. Spans are retrieved and ranked individually, so only the relevant part of a page reaches the model.</li>
+<li><b>Structure carries meaning.</b> A table flattened into a run of words loses which number belongs to which row. Later work extended parsing to tables, nested lists and content drawn by scripts.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Parsing</dt><dd>Extracting clean content and structure from raw page markup.</dd>
+<dt>Ruleset</dt><dd>The collection of extraction rules, varying by site.</dd>
+<dt>Span</dt><dd>A self-contained piece of a document, retrievable by itself.</dd>
+<dt>Chunking</dt><dd>Splitting documents into pieces for indexing. Spans are chunks chosen by structure and meaning.</dd>
+<dt>Boilerplate</dt><dd>Repeated page furniture such as menus, footers and adverts.</dd>
+<dt>Re-indexing</dt><dd>Processing stored documents again with updated rules.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A recipe site, before and after one turn of the loop. (My illustration.)
+<pre>Rule v1 output for one page:
+  "Home Recipes Login ... Lemon cake ... 200 g flour
+   2 eggs ... Calories 310 Fat 12 Carbs 44 ... Share
+   Related recipes ..."
+
+Model grading on live queries:
+  completeness  ok    (content is there)
+  quality       poor  (nutrition table flattened; menu
+                       and share links included)
+
+Proposed rule v2 for this site type:
+  - drop nav, footer and share blocks
+  - keep nutrition as a table: label | value
+  - split into spans: ingredients / method / nutrition
+
+After validation and re-index:
+  span 3: "Nutrition per slice: Calories 310 | Fat 12 g |
+           Carbs 44 g"</pre>
+A user asking "how many carbs in a slice of lemon cake" can now be matched to one clean span. Under rule v1 the number 44 sat in a string of other numbers with nothing saying what it measured.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Splitting every document into fixed-size chunks regardless of structure.</li>
+<li>Indexing navigation, adverts and footers along with the content.</li>
+<li>Flattening tables and lists into plain text.</li>
+<li>Writing parsing rules once and never measuring their output.</li>
+<li>Treating parsing as plumbing and tuning only the ranking models.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (fetched pages). Leads to: embedding spans (Ch. 4), ranking spans (Ch. 5), snippets (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can't one set of parsing rules handle the web?</summary><p>Layouts vary too much. Rules that suit one kind of site damage content on another.</p></details>
+<details class="q keep"><summary>Which two qualities do models score in Perplexity's parsing loop?</summary><p>Completeness, meaning content is captured without spurious extraction, and quality, meaning original structure is preserved.</p></details>
+<details class="q keep"><summary>How are improved parsing rules applied?</summary><p>They are validated, deployed to the indexer, and high-traffic documents are re-indexed.</p></details>
+<details class="q keep"><summary>What is a span and why does it matter?</summary><p>A self-contained piece of a document that can be retrieved and ranked alone, so only relevant context reaches the model.</p></details>
+<p class="take">Takeaway: the unit you extract is the unit you can retrieve, so extract clean, self-contained pieces.</p>
+<p class="dated"><b>Changed in practice:</b> a 2026 post reports the parsing pipeline now handles tables, nested lists and dynamically rendered content that earlier rules often failed on, and that snippets became smaller and more relevant as a result.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Embeddings</span><span class="ed">Feb 2026 pplx-embed post</span></summary>
+<div class="cb">
+<p class="why">Embeddings make the first cut from billions of passages, so their design decides what every later stage can see.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An embedding is meaning as numbers.</b> An embedding model turns a passage into a list of numbers, and passages with similar meaning get similar lists. Searching by meaning becomes finding the nearest lists to the query's.</li>
+<li><b>The first stage needs recall.</b> Embeddings choose which passages go forward to the rankers. A relevant passage dropped here is gone for good, so the measure that matters is how many relevant items appear in a large result set.</li>
+<li><b>Read the passage in both directions.</b> Generative models read left to right. Perplexity adapted one to attend in both directions and retrained it by having it reconstruct hidden words from context on both sides. It reports a gain of about one point on retrieval tasks.</li>
+<li><b>Contextual embeddings know their document.</b> A chunk such as "it rose 12% that quarter" means little alone. A contextual model embeds each chunk with awareness of the whole document, so the embedding reflects what "it" is.</li>
+<li><b>Train against hard negatives.</b> Contrastive training pulls matching query and passage together and pushes others apart. The valuable examples are passages that look similar but are not relevant, because those are the mistakes a retriever makes.</li>
+<li><b>Compress during training.</b> At web scale, storage and memory dominate cost. Perplexity trains its models to output one-byte numbers directly, which is four times smaller than standard floats. One-bit output is 32 times smaller, at a small accuracy cost that is lower for the larger model.</li>
+<li><b>Size is a dial.</b> The models come in two sizes, and their embeddings can be shortened to fewer numbers while still working. That trades a little accuracy for speed and storage.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Embedding</dt><dd>A list of numbers representing the meaning of a piece of text.</dd>
+<dt>Dense retrieval</dt><dd>Search by nearest embeddings.</dd>
+<dt>Contextual embedding</dt><dd>A chunk's embedding computed with knowledge of its surrounding document.</dd>
+<dt>Contrastive training</dt><dd>Teaching a model by pulling matching pairs together and pushing non-matching ones apart.</dd>
+<dt>Hard negative</dt><dd>A passage that looks relevant to a query and is not.</dd>
+<dt>Quantisation</dt><dd>Storing each number with fewer bits.</dd>
+<dt>Recall at k</dt><dd>The share of relevant items found in the top k results.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Storage for one billion passages with 1,024 numbers each.
+<pre>Format              Bytes per passage   Total
+------------------  -----------------   ---------
+32-bit float        1,024 x 4 = 4,096   ~4.1 TB
+8-bit integer       1,024 x 1 = 1,024   ~1.0 TB
+1 bit per number    1,024 / 8 =   128   ~128 GB</pre>
+The index must sit in memory to be searched quickly, so the float version needs a fleet of large machines and the one-bit version fits on one. Perplexity reports the one-byte form loses no measurable accuracy, because the model was trained to produce it. The one-bit form costs under 1.6 points for its larger model and 2 to 4 points for the smaller one. A common design uses the small form to find candidates quickly and a richer score to rank them afterwards.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Choosing an embedding model by a public leaderboard without testing on your own queries and documents.</li>
+<li>Embedding chunks that depend on context they no longer carry.</li>
+<li>Storing full-precision floats at a scale where memory is the main cost.</li>
+<li>Judging a first-stage retriever by its top three results instead of by recall over a large set.</li>
+<li>Expecting embeddings to match exact identifiers such as part numbers or error codes.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (spans to embed). Leads to: combining with word matching and reranking (Ch. 5).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is recall the key measure for first-stage embeddings?</summary><p>They decide which passages later stages see. Anything relevant that is dropped here cannot be recovered.</p></details>
+<details class="q keep"><summary>What problem do contextual embeddings solve?</summary><p>A chunk that is ambiguous alone gets an embedding that reflects the document it came from.</p></details>
+<details class="q keep"><summary>What is a hard negative?</summary><p>A passage that appears similar to the query but is not relevant. Training on these sharpens the model.</p></details>
+<details class="q keep"><summary>How much storage do one-byte and one-bit embeddings save compared with 32-bit floats?</summary><p>Four times and 32 times.</p></details>
+<p class="take">Takeaway: the first stage should miss nothing relevant and cost as little as possible to store.</p>
+<p class="dated"><b>Changed in practice:</b> Perplexity released these models openly in Feb 2026, in 0.6 and 4 billion parameter sizes, and reports them leading several public retrieval benchmarks and its own tests on real queries. Those are its own measurements.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Hybrid Retrieval and Ranking</span><span class="ed">Sep 2025 architecture post + Vespa case study</span></summary>
+<div class="cb">
+<p class="why">Shows how billions of passages become the ten or so that are worth a model's attention.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Run two searches and merge.</b> Each query runs as a word match and as a meaning match, and the results are combined into one candidate set. Word matching is exact on names, codes and rare terms. Meaning matching finds paraphrases. Neither covers the other's gaps.</li>
+<li><b>Retrieval aims for recall.</b> The first stage should let through anything that might be relevant. Precision is the job of later stages.</li>
+<li><b>Filter the obvious first.</b> Cheap rules remove candidates that are clearly unresponsive or out of date before any expensive scoring.</li>
+<li><b>Rank in stages of rising cost.</b> Fast scorers based on word statistics and embeddings narrow the set step by step. Only the survivors reach the strongest model.</li>
+<li><b>Cross-encoders finish the job.</b> A cross-encoder reads the query and one passage together and judges the match. It is far more accurate than comparing two separate embeddings and far too slow to run on everything, so it is used on the final short list.</li>
+<li><b>Score pieces as well as pages.</b> Ranking happens at the level of the document and of the span, so the system can return the smallest unit that answers the question.</li>
+<li><b>Live traffic trains the rankers.</b> Every answer generated for a real user is a data point about search quality. Automated judgments and user feedback on those answers feed back into training the embedding and ranking models.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Hybrid retrieval</dt><dd>Combining lexical and semantic search in one pipeline.</dd>
+<dt>Candidate set</dt><dd>The passages that passed the first stage and await ranking.</dd>
+<dt>Multi-stage ranking</dt><dd>A sequence of scorers from cheap to expensive, each cutting the set.</dd>
+<dt>Cross-encoder</dt><dd>A model that reads a query and a passage together to score their match.</dd>
+<dt>Bi-encoder</dt><dd>A model that embeds query and passage separately. Embedding models are bi-encoders.</dd>
+<dt>Precision</dt><dd>The share of returned items that are relevant.</dd>
+<dt>Filter</dt><dd>A hard condition such as date range, language or domain.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The funnel for one query. Stages are Perplexity's. Counts and times are my illustration.
+<pre>Stage                  Candidates   Cost each   Does
+---------------------  -----------  ----------  -----------------
+Index                  billions     -           -
+Hybrid retrieval       ~5,000       tiny        word + meaning
+Prefilter              ~2,000       tiny        drop stale, off-
+                                                language, spam
+Early rankers          ~100         small       fast scoring
+Cross-encoder          ~10          large       read query and
+                                                passage together</pre>
+Suppose the cross-encoder takes 5 ms per passage. On 100 passages that is half a second if run one by one, and much less in a batch. On 5,000 it would be 25 seconds. The funnel exists so that the most accurate model only ever sees a hundred items. It also shows the dependency: if the right passage is not among the 5,000, the best reranker in the world never meets it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Skipping reranking and sending raw vector-search results to the model.</li>
+<li>Running the expensive model on thousands of candidates and missing the latency target.</li>
+<li>Tuning the reranker while the first stage lacks recall.</li>
+<li>Bolting filters on after retrieval, so a date filter leaves you with two results.</li>
+<li>Stitching together a separate vector store, keyword engine and ranking service, each adding a network hop.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (spans), Ch. 4 (embeddings). Leads to: choosing what the model finally reads (Ch. 6), measuring the whole pipeline (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why combine lexical and semantic retrieval?</summary><p>Lexical matching is exact on names and rare terms. Semantic matching finds paraphrases. Each misses what the other finds.</p></details>
+<details class="q keep"><summary>What does each stage of the ranking funnel optimise for?</summary><p>First-stage retrieval optimises for recall. Later stages optimise for precision at rising cost per item.</p></details>
+<details class="q keep"><summary>Why are cross-encoders used only at the end?</summary><p>They are the most accurate scorers but too slow to run on more than a short list.</p></details>
+<details class="q keep"><summary>Where does training signal for the rankers come from?</summary><p>From live traffic: automated evaluations and human feedback on real answers.</p></details>
+<p class="take">Takeaway: cast a wide net cheaply, then spend your best model on the few that remain.</p>
+<p class="dated"><b>Changed in practice:</b> the Vespa case study describes this design running in one engine with ranking models inside the serving layer, which avoids network hops between systems. Perplexity has since moved its web index to its own internal system. I found no public description of that system's internals.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Curating Context</span><span class="ed">2026 Search API update</span></summary>
+<div class="cb">
+<p class="why">The last retrieval decision is how much of each source the model reads, and more turned out to be worse.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Results are context for a model.</b> A search API for agents is doing context engineering on the developer's behalf. Whatever it returns goes into a model's limited window.</li>
+<li><b>Return the span, not the page.</b> A page of 3,000 words may hold two sentences that answer the question. Sending the whole page costs tokens and buries those sentences.</li>
+<li><b>Label spans by their relation to the query.</b> Perplexity built an evaluation that marks parts of a source as vital, meaning they must be included, or as one of several kinds of irrelevant or duplicate text that should be left out.</li>
+<li><b>Score what is left out as well as what is kept.</b> A snippet is good when it includes the vital spans and excludes the rest. Measuring both gives a much sharper signal than asking whether a snippet "seems relevant".</li>
+<li><b>Smaller budgets gave better answers.</b> After improving extraction, Perplexity's internal tests showed that returning less content per result produced more accurate downstream answers. It changed its defaults accordingly.</li>
+<li><b>Smaller is also cheaper and faster.</b> Less content means smaller responses, lower latency and fewer tokens for the model that reads them.</li>
+<li><b>Let the caller set the dial.</b> The API exposes how much search context to use, with low, medium and high settings that trade cost against thoroughness.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Snippet</dt><dd>The extract of a source returned for a query.</dd>
+<dt>Content budget</dt><dd>The amount of text returned per result or per request.</dd>
+<dt>Vital span</dt><dd>A span the snippet must contain to answer the query.</dd>
+<dt>Context window</dt><dd>The maximum amount of text a model can read at once.</dd>
+<dt>Search context size</dt><dd>An API setting for how much retrieved content to use.</dd>
+<dt>Downstream accuracy</dt><dd>Correctness of the final answer produced by the model using the results.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Ten sources for one question, delivered two ways. (My illustration.)
+<pre>Whole pages:     10 pages x ~3,000 tokens = ~30,000 tokens
+                 relevant text: perhaps 1,200 tokens (4%)
+
+Curated spans:   10 sources x ~150 tokens = ~1,500 tokens
+                 relevant text: perhaps 1,200 tokens (80%)
+
+Span labels for one source, query "carbs in lemon cake":
+  vital        "Nutrition per slice: ... Carbs 44 g"
+  irrelevant   author biography
+  irrelevant   comments section
+  duplicate    nutrition repeated in page summary</pre>
+Both versions contain the answer. In the first it is 4% of what the model reads, and in the second it is most of it. The first costs twenty times the tokens and gives the model 28,800 tokens of text that can distract it or contradict the answer. This is the mechanism behind Perplexity's finding that smaller budgets were more accurate.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Assuming more retrieved text is safer.</li>
+<li>Returning the first N characters of each page as the snippet.</li>
+<li>Evaluating snippets only for what they include.</li>
+<li>Leaving duplicated passages in, so one source's claim appears to be confirmed several times.</li>
+<li>Using the highest context setting for every query regardless of difficulty.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (spans exist because of parsing), Ch. 5 (ranking picks them). Leads to: the model writing from this context (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is a search API for agents a context-engineering problem?</summary><p>Its output goes straight into a model's limited window, so what it returns shapes how well the model performs.</p></details>
+<details class="q keep"><summary>How does span-level evaluation judge a snippet?</summary><p>By whether it includes the vital spans and excludes irrelevant and duplicate ones.</p></details>
+<details class="q keep"><summary>What did Perplexity find about content budgets?</summary><p>After quality improvements, smaller budgets produced more accurate results, so it reduced its defaults.</p></details>
+<details class="q keep"><summary>What three things improve when snippets get smaller and better?</summary><p>Accuracy of the final answer, latency, and token cost.</p></details>
+<p class="take">Takeaway: give the model the sentence, not the page.</p>
+<p class="dated"><b>Changed in practice:</b> the same update added sending up to five queries in one request and filters for domain, recency, language and region. This matches how agents search: several narrow queries at once.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Cited Answers and Deep Research</span><span class="ed">API docs + Feb 2026 DRACO post</span></summary>
+<div class="cb">
+<p class="why">Covers the generation half: writing an answer that stays tied to its sources, and extending one search into a research task.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The model writes from the retrieved context.</b> The curated spans are placed in the prompt with the question. The model's job is to synthesise them, not to recall facts from training.</li>
+<li><b>Every claim should trace to a source.</b> Sources are numbered, and the answer cites them inline. A reader can check any sentence. This is the feature that separates an answer engine from a chatbot.</li>
+<li><b>Search and writing are one product.</b> Perplexity's Sonar models run a web search on every request and return an answer with citations in a single call. Larger variants search more deeply and cite more sources.</li>
+<li><b>Follow-ups search again.</b> A later question in the same conversation is answered from the conversation so far plus fresh retrieval, not from the first set of results alone.</li>
+<li><b>Deep Research is an agent around the same search.</b> It combines strong models with search tools, a browser and code execution. It plans, runs many searches, reads, reasons and writes a report. One documented example used 48 search queries and about 95,000 reasoning tokens to produce a 500-token answer.</li>
+<li><b>Published detail is thin here.</b> Perplexity describes its search stack closely and says little about prompts, citation mechanics or how the model is told to treat sources. Take the first two pointers as the general pattern, not as a description of Perplexity's internals.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Generation</dt><dd>The step where a model writes the answer.</dd>
+<dt>Citation</dt><dd>A marker linking a statement to the source it came from.</dd>
+<dt>Sonar</dt><dd>Perplexity's family of models that search the web and answer in one API call.</dd>
+<dt>Deep Research</dt><dd>An agent that runs many searches and reasoning steps to produce a report.</dd>
+<dt>Synthesis</dt><dd>Combining information from several sources into one account.</dd>
+<dt>Hallucination</dt><dd>A fluent statement by a model that is not supported by fact or source.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The shape of a grounded prompt and answer. (A general pattern, not Perplexity's actual prompt.)
+<pre>Context given to the model:
+  [1] ecb.europa.eu  "The Governing Council lowered the
+                      deposit rate to 2.00% on 5 June."
+  [2] reuters.com    "Markets expect a pause in July."
+  [3] ft.com         "Inflation fell to 1.9% in May."
+
+Question: "Where do euro area rates stand?"
+
+Answer:
+  The deposit rate is 2.00% after a cut on 5 June [1].
+  Inflation was 1.9% in May [3], and markets expect no
+  change in July [2].
+
+Unsupported version to avoid:
+  "...and the ECB has signalled two more cuts this year."
+  (no source says this)</pre>
+Each sentence in the good answer maps to a numbered source. The last line shows the failure: a plausible continuation the model produced from memory. A reviewer or an automated check can catch it precisely because every other sentence carries a citation and this one cannot.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Letting the model add facts from memory alongside retrieved ones without marking them.</li>
+<li>Citing a source for a claim it does not contain.</li>
+<li>Answering a follow-up from the earlier results when the new question needs a new search.</li>
+<li>Using a deep research agent for a question one search would answer.</li>
+<li>Assuming a cited answer is correct. Citations make it checkable, not right.</li>
+</ul>
+<p class="links">Builds on: Ch. 6 (curated context). Leads to: grading answers and reports (Ch. 8), serving the model fast (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the model's job in the generation step?</summary><p>To synthesise the retrieved spans into an answer, with each claim tied to a source.</p></details>
+<details class="q keep"><summary>What do Perplexity's Sonar models return in one call?</summary><p>A web-grounded answer with citations. Search runs on every request.</p></details>
+<details class="q keep"><summary>How does Deep Research differ from a normal answer?</summary><p>It is an agent with search, browser and code tools that runs many searches and reasoning steps and writes a report.</p></details>
+<details class="q keep"><summary>What do citations guarantee?</summary><p>That a claim can be checked against a source. They do not guarantee the claim is correct.</p></details>
+<p class="take">Takeaway: make every sentence point at where it came from.</p>
+<p class="dated"><b>Changed in practice:</b> Perplexity now also offers an agent-oriented API and an MCP server alongside Sonar and Search, so other agents can call its search and research as tools. Check the API docs for the current model list.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Evaluating Search</span><span class="ed">Sep 2025 post + 2026 SEAL and DRACO posts</span></summary>
+<div class="cb">
+<p class="why">Describes how to measure a search system when its real customer is a model.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Measure the answer, not the ranking.</b> Traditional search evaluation asks whether the right page ranked high. For RAG the question is whether a model, given these results, gets the task right.</li>
+<li><b>Hold everything else fixed.</b> Perplexity's open framework plugs each search API into the same agent with the same model and compares outcomes. Differences in score then come from search alone.</li>
+<li><b>Test a range of difficulty.</b> The framework has a single-search harness and a multi-step research harness. It uses simple fact questions, questions needing several hops, and hard browsing tasks.</li>
+<li><b>Latency is reported in percentiles.</b> The median says what a typical request takes. The 95th percentile says what the slow ones take. An agent making many searches will hit the slow tail often.</li>
+<li><b>Test freshness with answers that change.</b> A static question set can be memorised and goes stale. A benchmark whose correct answers change over time checks that the index is current and that extraction finds the present value, not a historical one.</li>
+<li><b>Grade long reports with rubrics.</b> For research reports, experts write task-specific criteria, about 40 per task in Perplexity's benchmark. A model judges each criterion pass or fail. Some criteria are negative and penalise unsupported claims.</li>
+<li><b>Check the judge.</b> Perplexity ran three different judge models. Absolute scores moved, and the ranking of systems stayed the same. That is the property you need from an automated grader.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>End-to-end evaluation</dt><dd>Judging the final answer produced with the search results.</dd>
+<dt>Harness</dt><dd>The fixed agent and model setup into which each search system is plugged.</dd>
+<dt>Percentile latency</dt><dd>p50 is the median. p95 is the time 95% of requests finish within.</dd>
+<dt>Dynamic benchmark</dt><dd>A test whose correct answers change over time.</dd>
+<dt>Rubric</dt><dd>A list of specific criteria a response is checked against.</dd>
+<dt>Pass rate</dt><dd>The share of rubric criteria met.</dd>
+<dt>LLM judge</dt><dd>A model used to grade another system's output.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Perplexity's published latency comparison, as it reported it in Sep 2025.
+<pre>Search API        p50       p95
+----------------  --------  --------
+Perplexity        358 ms    763 ms
+Provider B        513 ms    808 ms
+Provider C        1,342 ms  1,790 ms
+Provider D        1,375 ms  2,188 ms</pre>
+Read it for an agent that makes 20 searches in sequence. At the median, the fastest API costs about 7 seconds of search time and the slowest about 27. The tail matters more: with 20 calls, the chance that at least one lands beyond the 95th percentile is about 64% (1 minus 0.95 to the power 20). So the p95 column is close to what a multi-search agent experiences on most runs. These numbers come from the vendor's own test, measured from one cloud region, so treat the comparison as a claim and the method as the lesson.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Evaluating retrieval in isolation and assuming better rankings mean better answers.</li>
+<li>Comparing search systems while also changing the model or prompt.</li>
+<li>Reporting average latency.</li>
+<li>Using a static benchmark for years after models have seen its answers.</li>
+<li>Trusting a model judge without checking it gives stable rankings.</li>
+<li>Taking a vendor's benchmark of itself at face value.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (live traffic as training signal), Ch. 7 (answers and reports). Compare: the OpenAI eval-driven development notes cover grader design in general.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does end-to-end search evaluation measure?</summary><p>Whether a model using the search results gets the task right, not just whether good pages ranked high.</p></details>
+<details class="q keep"><summary>Why plug every search API into the same harness?</summary><p>So that differences in outcome can be attributed to search quality alone.</p></details>
+<details class="q keep"><summary>What does a dynamic benchmark test that a static one cannot?</summary><p>Whether the index is fresh and extraction finds the current value, since the correct answers change over time.</p></details>
+<details class="q keep"><summary>How are research reports graded in Perplexity's benchmark?</summary><p>Against expert-written rubrics of about 40 criteria per task, each judged pass or fail by a model, including negative criteria.</p></details>
+<p class="take">Takeaway: judge a search system by the answers a model produces with it, on tests that cannot be memorised.</p>
+<p class="dated"><b>Changed in practice:</b> Perplexity reported top scores on all four of its chosen benchmarks in Sep 2025 and top pass rates in every domain of its research benchmark in Feb 2026. It built or chose those tests, so the open-sourced method is more useful to you than the scores.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Serving at Speed</span><span class="ed">Aug 2025 inference post</span></summary>
+<div class="cb">
+<p class="why">An answer engine is judged on speed, and the last bottleneck is the model itself.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Inference has two phases.</b> Prefill reads all the input tokens at once and stores the model's internal state for them. Decode then writes the output one token at a time, reusing that stored state.</li>
+<li><b>The phases stress hardware differently.</b> Prefill is a burst of heavy computation. Decode is a long series of small steps limited mainly by memory access. RAG makes prefill large, because the prompt carries retrieved context.</li>
+<li><b>Mixing them hurts both.</b> On one machine, a big prefill job delays every decode step running beside it. Users see output that stutters. Perplexity found a reasoning model hard to push past about 50 tokens per second this way.</li>
+<li><b>Split them across machines.</b> Some machines only prefill, and others only decode. A prefill machine computes the stored state and ships it over a fast network to a decode machine, which then generates without interruption.</li>
+<li><b>Ship state as it is produced.</b> The state is sent layer by layer as it is computed, over a network technology that lets one machine write directly into another's memory. This keeps the hand-over short.</li>
+<li><b>The trade is a slower start for steadier output.</b> Perplexity reports about 100 ms added before the first token, and output above 90 tokens per second with one prefill machine feeding three decode machines.</li>
+<li><b>It only pays at scale.</b> The design needs specialised networking and more coordination. It makes sense when you run your own models on your own hardware under heavy load.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Inference</dt><dd>Running a trained model to produce output.</dd>
+<dt>Prefill</dt><dd>Processing the whole input prompt in one pass.</dd>
+<dt>Decode</dt><dd>Generating output tokens one at a time.</dd>
+<dt>KV cache</dt><dd>The stored internal state for tokens already processed, reused at each decode step.</dd>
+<dt>Time to first token</dt><dd>The delay before any output appears.</dd>
+<dt>Tokens per second</dt><dd>The rate at which output is generated.</dd>
+<dt>RDMA</dt><dd>A network technology that lets one machine read or write another's memory directly.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One machine serving a reasoning model, then four machines with the phases split. Figures are Perplexity's reported results for one model.
+<pre>Mixed on one machine
+  decode runs at up to ~50 tokens/s
+  each arriving prompt pauses decode for hundreds of ms
+  user sees: text ... pause ... text ... pause
+
+Split: 1 prefill machine feeding 3 decode machines
+  prefill machine: reads prompts, ships stored state
+  decode machines: generate only, never interrupted
+  first token: about 100 ms later than before
+  decode runs at over 90 tokens/s, steadily</pre>
+For a 600-token answer, 50 tokens per second with pauses takes well over 12 seconds. At 90 tokens per second it takes under 7, and the 0.1 second lost at the start is not noticeable. RAG pushes in this direction because every request arrives with a long prompt of retrieved text, so prefill work is heavy and constant.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Optimising only time to first token, or only tokens per second.</li>
+<li>Ignoring that long retrieved contexts make every request prefill-heavy. Ch. 6 helps here too.</li>
+<li>Adopting this design at small scale, where its complexity outweighs the gain.</li>
+<li>Assuming a hosted model API lets you control any of this. It applies when you serve models yourself.</li>
+</ul>
+<p class="links">Builds on: Ch. 6 (context size drives prefill cost), Ch. 7 (the model being served), Ch. 8 (latency percentiles).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the two phases of model inference?</summary><p>Prefill, which processes the input in one pass, and decode, which generates output one token at a time.</p></details>
+<details class="q keep"><summary>Why do prefill and decode interfere on a shared machine?</summary><p>Heavy prefill jobs delay the decode steps batched with them, so output stutters and throughput falls.</p></details>
+<details class="q keep"><summary>How does disaggregation work?</summary><p>Dedicated machines do prefill and send the stored state over a fast network to dedicated decode machines.</p></details>
+<details class="q keep"><summary>What does the split cost and what does it gain?</summary><p>It adds delay before the first token, about 100 ms in Perplexity's test, and gains much higher and steadier output speed.</p></details>
+<p class="take">Takeaway: when prompts are long and traffic is heavy, give reading and writing their own machines.</p>
+<p class="dated"><b>Changed in practice:</b> this post is from Aug 2025. Secondary reports in 2026 describe further Perplexity serving work, including its own serving engine and running some queries on the user's device. I did not find or read primary sources for those, so I have left them out.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you see… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Answers wrong on recent or niche facts</td><td>Retrieval before generation</td><td>A search system to build or buy</td></tr>
+    <tr><td>Right page exists but is never found</td><td>Improve first-stage recall: hybrid search, better embeddings</td><td>More candidates to rank</td></tr>
+    <tr><td>Exact names or codes missed</td><td>Add lexical matching</td><td>Two indexes to maintain</td></tr>
+    <tr><td>Paraphrased questions missed</td><td>Add semantic matching</td><td>Embedding cost and storage</td></tr>
+    <tr><td>Right page found, wrong passage used</td><td>Parse into spans; rank at span level</td><td>Parsing rules per site type</td></tr>
+    <tr><td>Chunks are ambiguous alone</td><td>Contextual embeddings</td><td>Heavier embedding step</td></tr>
+    <tr><td>Embedding index too large for memory</td><td>One-byte or one-bit embeddings</td><td>Small accuracy loss at one bit</td></tr>
+    <tr><td>Top results noisy</td><td>Cross-encoder reranking on the short list</td><td>Latency per query</td></tr>
+    <tr><td>Reranker too slow</td><td>Add cheaper ranking stages before it</td><td>More stages to tune</td></tr>
+    <tr><td>Model distracted or contradicted by context</td><td>Smaller, curated snippets</td><td>Extraction quality must be high</td></tr>
+    <tr><td>Index stale on fast-moving topics</td><td>Predict change rate and schedule crawls</td><td>A prioritisation model</td></tr>
+    <tr><td>Parser fails on some sites</td><td>Model-graded parsing loop with re-indexing</td><td>Model calls and re-index cost</td></tr>
+    <tr><td>Cannot tell which search backend is better</td><td>Same agent and model, swap only the search</td><td>Benchmark runs</td></tr>
+    <tr><td>Need to grade long reports</td><td>Expert rubrics with pass or fail criteria</td><td>Expert time</td></tr>
+    <tr><td>Output stutters under load</td><td>Separate prefill and decode machines</td><td>Networking and complexity</td></tr>
+  </table></div>
+  <h3>The pipeline at a glance</h3>
+  <div class="tbl"><table>
+    <tr><th>Stage</th><th>Goal</th><th>Typical failure</th></tr>
+    <tr><td>Crawl</td><td>Complete and fresh</td><td>Stale copies; missing pages</td></tr>
+    <tr><td>Parse</td><td>Clean, self-contained spans</td><td>Flattened tables; boilerplate indexed</td></tr>
+    <tr><td>Embed and index</td><td>High recall, low storage</td><td>Ambiguous chunks; memory cost</td></tr>
+    <tr><td>Retrieve</td><td>Wide net: words and meaning</td><td>One method only</td></tr>
+    <tr><td>Rank</td><td>Precision in stages</td><td>Expensive model on too many items</td></tr>
+    <tr><td>Curate</td><td>Smallest useful context</td><td>Whole pages sent to the model</td></tr>
+    <tr><td>Generate</td><td>Synthesis with citations</td><td>Unsupported claims from memory</td></tr>
+    <tr><td>Evaluate</td><td>End-to-end answer quality</td><td>Ranking metrics only; static tests</td></tr>
+  </table></div>
+  <h3>Numbers Perplexity reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th></tr>
+    <tr><td>Queries handled per day (Sep 2025)</td><td>200 million</td></tr>
+    <tr><td>Unique URLs tracked</td><td>Over 200 billion</td></tr>
+    <tr><td>Search latency</td><td>Median 358 ms; 95th percentile 763 ms</td></tr>
+    <tr><td>Embedding sizes</td><td>1,024 numbers (small model); 2,560 (large)</td></tr>
+    <tr><td>Storage saving</td><td>4 times at one byte; 32 times at one bit</td></tr>
+    <tr><td>Research benchmark</td><td>100 tasks, 10 domains, about 40 criteria each</td></tr>
+    <tr><td>Split inference, one model</td><td>About 50 to over 90 tokens per second; about 100 ms later first token</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>If the answer is wrong, check retrieval before the model.</li>
+    <li>Recall first, precision later.</li>
+    <li>Words for exact things. Meaning for everything else. Use both.</li>
+    <li>The unit you index is the unit you can retrieve.</li>
+    <li>Keep structure. A table is not a paragraph.</li>
+    <li>Never run your most expensive scorer on more than a short list.</li>
+    <li>Less context, better chosen, beats more context.</li>
+    <li>Every sentence in the answer should point to a source.</li>
+    <li>Citations make an answer checkable, not correct.</li>
+    <li>Compare search systems with everything else held fixed.</li>
+    <li>Report p95, not the average.</li>
+    <li>Test freshness with questions whose answers change.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Take 20 questions your RAG system answered badly. For each, check whether the passage with the right answer was in the retrieved set. Count how many failures were retrieval failures and how many were generation failures.</li>
+    <li>Pick five documents from your corpus that contain tables or lists. Look at exactly what your pipeline indexed for each. Note where structure was lost and what a span-based split would look like.</li>
+    <li>If you use only vector search, add a keyword search over the same chunks and merge the results. Run 30 queries that contain names, codes or numbers and compare what each method found.</li>
+    <li>Halve the amount of retrieved text you send to the model, keeping the top-ranked half. Re-run your evaluation set and compare accuracy, latency and cost.</li>
+    <li>Measure your retrieval latency at p50 and p95 over a day. Estimate what an agent making 15 searches per task experiences, and decide which percentile you should be optimising.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://www.perplexity.ai/hub/blog/architecting-and-evaluating-an-ai-first-search-api">Architecting and evaluating an AI-first search API</a> (Perplexity Research, 25 Sep 2025). Ch. 1, 2, 3, 5, 8.</li>
+    <li><a href="https://www.perplexity.ai/hub/blog/search-api-better-extraction-dynamic-benchmarks">Search API: better extraction, dynamic benchmarks</a> (Perplexity, 2026, undated on the page). Ch. 3, 6, 8.</li>
+    <li><a href="https://www.perplexity.ai/hub/blog/pplx-embed-state-of-the-art-embedding-models-for-web-scale-retrieval">pplx-embed: embedding models for web-scale retrieval</a> (Perplexity Research, 26 Feb 2026). Ch. 4.</li>
+    <li><a href="https://www.perplexity.ai/hub/blog/evaluating-deep-research-performance-in-the-wild-with-the-draco-benchmark">Evaluating Deep Research performance with the DRACO benchmark</a> (Perplexity Research, 4 Feb 2026). Ch. 7, 8.</li>
+    <li><a href="https://www.perplexity.ai/hub/blog/disaggregated-prefill-and-decode">Disaggregated prefill and decode</a> (Perplexity Research, 1 Aug 2025). Ch. 9.</li>
+    <li><a href="https://vespa.ai/case-studies/perplexity/">Perplexity case study</a> (Vespa, vendor-published). Ch. 1, 5.</li>
+    <li><a href="https://docs.perplexity.ai/guides/search-context-size-guide">Perplexity API docs: search context size</a> and <a href="https://docs.perplexity.ai/models/models/sonar-deep-research">Sonar Deep Research</a>. Ch. 6, 7. Excerpts only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of Perplexity's posts and docs; check the sources for detail and current API parameters.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='perplexity-rag-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vercel AI SDK revision notes</title>
+<meta name="keywords" content="vercel, ai sdk, typescript, streaming, structured output, tool calling, chat ui, telemetry">
+<meta name="notes:progress" content="vercel-ai-sdk-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on the Vercel AI SDK, the TypeScript toolkit for calling language models, running tool loops and streaming results into user interfaces. Ten chapters follow the AI SDK 7 documentation and cover providers, prompts, text generation, structured output, tools, agents, approvals and durable runs, chat UI, middleware and testing, and telemetry. Each chapter has core ideas, key terms, a worked example with code, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Vercel's AI SDK (version 7)</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Foundations</div>
+    <a href="#ch-1"><span class="n">01</span>Providers and models</a>
+    <a href="#ch-2"><span class="n">02</span>Prompts and messages</a>
+    <a href="#ch-3"><span class="n">03</span>Generating text</a>
+    <a href="#ch-4"><span class="n">04</span>Structured output</a>
+    <div class="part">Tools and agents</div>
+    <a href="#ch-5"><span class="n">05</span>Tools</a>
+    <a href="#ch-6"><span class="n">06</span>The agent loop</a>
+    <a href="#ch-7"><span class="n">07</span>Approvals and durability</a>
+    <div class="part">Interface and production</div>
+    <a href="#ch-8"><span class="n">08</span>Chat UI</a>
+    <a href="#ch-9"><span class="n">09</span>Middleware and testing</a>
+    <a href="#ch-10"><span class="n">10</span>Production</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Vercel · open-source TypeScript toolkit · AI SDK 7, released 25 June 2026 · docs read December 2026</div>
+  <h1>Vercel's AI SDK</h1>
+  <p>The AI SDK is Vercel's open-source TypeScript library for building applications on language models. It gives one set of functions that work across model providers, runs the loop in which a model calls tools, and streams the result into a web interface. Its design argument is that the parts of an AI application that differ between providers should be hidden behind a common specification, and the parts every team rewrites, such as the tool loop and the streaming protocol, should be written once. These notes are for web and backend engineers who want to understand how such a toolkit is put together, whether or not they use this one.</p>
+  <p class="note">This is not a book. The ten chapters follow the main sections of the AI SDK documentation: Foundations, AI SDK Core, Agents and AI SDK UI. The tag on each chapter names the docs area it draws on. The notes follow AI SDK 7, the current major version, released on 25 June 2026. I read the docs through page summaries on 21 December 2026 and wrote the explanations in my own words. The code samples use the names the version 7 docs use, such as <code>instructions</code>, <code>isStepCount</code> and <code>toolApproval</code>. I assembled them from the docs and did not run them, so check each against the reference before copying. Several names changed between versions 5, 6 and 7, and older tutorials will not match. I did not read the pages for embeddings, image, speech, MCP tools or the harness adapters, so those are mentioned only briefly.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>One interface for every model.</b> A shared specification sits between your code and each provider, so switching model is a one-line change.</li>
+    <li><b>Two core functions.</b> <code>generateText</code> returns when the model is done. <code>streamText</code> gives you the output as it is produced.</li>
+    <li><b>Instructions are separate from messages.</b> System instructions are set by trusted server code. Messages carry the conversation.</li>
+    <li><b>Structured output is an option, not a different function.</b> Pass a schema and get validated, typed data back.</li>
+    <li><b>A tool is a description, a schema and a function.</b> The model reads the first two and your code runs the third.</li>
+    <li><b>An agent is a model using tools in a loop.</b> The SDK runs the loop. You set when it stops and what it sees at each step.</li>
+    <li><b>Control the loop at two points.</b> <code>stopWhen</code> ends it. <code>prepareStep</code> changes the model, tools or messages before each step.</li>
+    <li><b>Risky tools wait for approval, and long runs can be durable.</b> Approval pauses the loop. A workflow agent checkpoints each step so a run survives a restart.</li>
+    <li><b>The UI speaks a typed stream.</b> A message is a list of parts, such as text, reasoning and tool calls, sent as server-sent events.</li>
+    <li><b>Wrap, mock and trace.</b> Middleware changes model behaviour without touching call sites. Mock models make tests deterministic. Telemetry records every step.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Providers and Models</span><span class="ed">Foundations: providers and models</span></summary>
+<div class="cb">
+<p class="why">Explains the abstraction everything else rests on: one API over many model vendors.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Every provider has a different API.</b> Each model company exposes its own request format, streaming format and feature names. Code written directly against one is locked to it.</li>
+<li><b>A published specification hides the differences.</b> The SDK defines a common interface for a language model. Each provider is a small package that translates between that interface and the vendor's API. Your code calls the common interface.</li>
+<li><b>A model can be named by a string.</b> Passing a string such as <code>'anthropic/claude-sonnet-5.5'</code> routes the call through Vercel's AI Gateway, which is the default provider. The gateway is one endpoint and one key in front of many vendors.</li>
+<li><b>Or by a provider instance.</b> You can install a provider package and pass its model object directly, which calls the vendor without the gateway. You can also change which provider strings resolve to.</li>
+<li><b>OpenAI-compatible covers the long tail.</b> Any service that copies OpenAI's API shape, including many self-hosted model servers, works through one generic provider.</li>
+<li><b>Capabilities still differ.</b> A common interface does not make every model support images, tools or structured output. The docs keep a capability table, and unsupported options are ignored or raise a warning.</li>
+<li><b>Provider options are the escape hatch.</b> Vendor-specific settings go in <code>providerOptions</code>, keyed by provider name. They can be set for a whole call, for one message or for one part of a message.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Provider</dt><dd>A package that connects the SDK's common interface to one vendor's API.</dd>
+<dt>Language model specification</dt><dd>The common interface every provider implements.</dd>
+<dt>AI Gateway</dt><dd>Vercel's hosted service that routes one API to many model vendors.</dd>
+<dt>Model string</dt><dd>A text identifier such as creator/model-name that selects a model through the default provider.</dd>
+<dt>Provider options</dt><dd>Vendor-specific settings passed through the common interface.</dd>
+<dt>OpenAI-compatible</dt><dd>A service whose API follows OpenAI's request and response format.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same call against three back ends. Only the <code>model</code> line changes.
+<pre>import { generateText } from 'ai';
+import { anthropic } from '@ai-sdk/anthropic';
+
+// 1. Through the gateway, by string
+await generateText({
+  model: 'anthropic/claude-sonnet-5.5',
+  prompt: 'Explain idempotency in two sentences.',
+});
+
+// 2. Direct to the vendor, by provider instance
+await generateText({
+  model: anthropic('claude-sonnet-5.5'),
+  prompt: 'Explain idempotency in two sentences.',
+});
+
+// 3. Gateway with a vendor-specific setting
+await generateText({
+  model: 'openai/gpt-5.5',
+  prompt: 'Explain idempotency in two sentences.',
+  providerOptions: { openai: { reasoningEffort: 'low' } },
+});</pre>
+Everything after the call, such as reading <code>text</code> and <code>usage</code>, is identical in all three. That is what lets a team compare models with an evaluation run instead of a rewrite. The model identifiers here are examples. Use the ones your account lists.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Assuming every model supports every feature because the function signature accepts it.</li>
+<li>Scattering vendor-specific options through the code instead of keeping them in <code>providerOptions</code>.</li>
+<li>Following a tutorial for version 4 or 5. Function and option names have changed.</li>
+<li>Forgetting that a model string goes through the gateway and needs its key, not the vendor's.</li>
+</ul>
+<p class="links">Leads to: what you send the model (Ch. 2), the two core functions (Ch. 3), routing and fallbacks in production (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the language model specification do?</summary><p>It defines one common interface that each provider package implements, hiding differences between vendors' APIs.</p></details>
+<details class="q keep"><summary>What happens when you pass a model as a string?</summary><p>The call goes through the default provider, which is Vercel's AI Gateway.</p></details>
+<details class="q keep"><summary>How do you use a vendor-specific feature?</summary><p>Through <code>providerOptions</code>, keyed by provider, at the call, message or message-part level.</p></details>
+<details class="q keep"><summary>Does a common interface make all models equally capable?</summary><p>No. Support for images, tools and structured output varies by model.</p></details>
+<p class="take">Takeaway: write against the common interface and keep vendor details in one labelled place.</p>
+<p class="dated"><b>Changed in practice:</b> string model names resolving to the gateway by default arrived in recent major versions. Earlier versions required importing a provider for every call.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Prompts and Messages</span><span class="ed">Foundations: prompts</span></summary>
+<div class="cb">
+<p class="why">Defines the three ways to give a model input and the two message types that are easy to confuse.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A text prompt is one string.</b> Use <code>prompt</code> for single-shot tasks such as summarising or classifying. Insert variables with ordinary template strings.</li>
+<li><b>Instructions set the rules.</b> The <code>instructions</code> option holds the system prompt. It works with either a text prompt or messages.</li>
+<li><b>System messages inside the conversation are rejected by default.</b> If a user can inject a message with the system role, they can override your rules. The SDK refuses them unless you explicitly opt in, and the docs warn that opting in is a prompt-injection risk.</li>
+<li><b>Messages carry a conversation.</b> <code>messages</code> is a list with roles: user, assistant and tool. Content is a string or a list of typed parts.</li>
+<li><b>Parts make messages multimodal.</b> A user message can mix text parts and file parts, where a file can be an image, a PDF or audio if the model supports it. Assistant messages can hold tool calls. Tool messages hold tool results, matched to calls by an ID.</li>
+<li><b>There are two message types.</b> A <code>ModelMessage</code> is what model functions accept. A <code>UIMessage</code> is what the chat interface keeps, with extra data for display. Convert from UI to model form before each call.</li>
+<li><b>The API is stateless.</b> Nothing is remembered between calls. Your application stores the history and sends all of it each time.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Prompt</dt><dd>The input given to a model.</dd>
+<dt>Instructions</dt><dd>The system prompt: rules set by the application, not the user.</dd>
+<dt>Message</dt><dd>One turn in a conversation, with a role and content.</dd>
+<dt>Content part</dt><dd>A typed piece of a message, such as text, file, tool call or tool result.</dd>
+<dt>ModelMessage</dt><dd>The message type accepted by model functions.</dd>
+<dt>UIMessage</dt><dd>The message type held by the chat interface, with display data.</dd>
+<dt>Prompt injection</dt><dd>Input crafted to make the model ignore its instructions.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A multimodal conversation with a tool call in its history.
+<pre>const messages = [
+  { role: 'user', content: [
+      { type: 'text', text: 'What is on this receipt?' },
+      { type: 'file', mediaType: 'image/png', data: receiptPng },
+  ]},
+  { role: 'assistant', content: [
+      { type: 'tool-call', toolCallId: 'c1',
+        toolName: 'lookupMerchant', input: { name: 'Joes Cafe' } },
+  ]},
+  { role: 'tool', content: [
+      { type: 'tool-result', toolCallId: 'c1',
+        toolName: 'lookupMerchant',
+        output: { type: 'json', value: { category: 'food' } } },
+  ]},
+];
+
+await generateText({
+  model: 'anthropic/claude-sonnet-5.5',
+  instructions: 'You are an expense assistant. Be brief.',
+  messages,
+});</pre>
+The rules sit in <code>instructions</code>, outside the list a user can influence. The tool result carries the same <code>toolCallId</code> as the call it answers. If the list came from the chat interface, it would be <code>UIMessage</code> objects and would need <code>convertToModelMessages</code> first (Ch. 8).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Putting the system prompt in the message list where user-controlled data can reach it.</li>
+<li>Passing UI messages straight to a model function.</li>
+<li>Sending a file type the chosen model does not accept.</li>
+<li>Assuming the model remembers the last call. It only knows what you send.</li>
+<li>A tool result whose ID does not match any tool call.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: generating from these inputs (Ch. 3), tool calls and results (Ch. 5), UI messages (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three ways to supply input?</summary><p>A text <code>prompt</code>, system <code>instructions</code>, and a <code>messages</code> list. Instructions combine with either of the other two.</p></details>
+<details class="q keep"><summary>Why are system-role messages inside <code>messages</code> rejected by default?</summary><p>They would let user-supplied content override the application's instructions, which is a prompt-injection risk.</p></details>
+<details class="q keep"><summary>What is the difference between a ModelMessage and a UIMessage?</summary><p>ModelMessage is the form model functions accept. UIMessage is the chat interface's form with display data. You convert UI to model before a call.</p></details>
+<details class="q keep"><summary>How is a tool result linked to its tool call?</summary><p>By a matching <code>toolCallId</code>.</p></details>
+<p class="take">Takeaway: keep the rules in instructions, the conversation in messages, and convert at the boundary.</p>
+<p class="dated"><b>Changed in practice:</b> version 7 uses <code>instructions</code> where earlier versions used <code>system</code>, and rejecting system messages in the list by default is a newer safety measure. Older code needs the migration tool.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Generating and Streaming Text</span><span class="ed">AI SDK Core: generating text</span></summary>
+<div class="cb">
+<p class="why">Covers the two functions nearly everything else is built on.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b><code>generateText</code> waits for the whole answer.</b> It returns an object with the text, token usage, the reason generation stopped, and a record of each step. Use it for background jobs and anywhere a person is not watching.</li>
+<li><b><code>streamText</code> returns immediately.</b> It gives a stream you read as output arrives. Use it for anything interactive, because a person sees the first words in a fraction of the total time.</li>
+<li><b>A stream is made of typed parts.</b> Besides text deltas there are parts for reasoning, tool calls and results, sources, files, step boundaries, errors and the finish. <code>textStream</code> gives only the text. <code>stream</code> gives everything.</li>
+<li><b>Streaming errors do not throw.</b> Once a stream has started, an error arrives as a part in the stream. You handle it in an <code>onError</code> callback, not a try/catch around the call.</li>
+<li><b>Callbacks mark the lifecycle.</b> There are callbacks for the start, each step, each chunk, and the end. <code>onEnd</code> receives the final text, usage and the messages to append to your history. Save to your database there.</li>
+<li><b>A step is one model call plus its tool runs.</b> Even a simple call is one step. Usage and timing are reported per step and in total, which is where cost tracking starts.</li>
+<li><b>Sources and citations come through.</b> When a provider searches the web, the URLs it used are available as sources, and text can carry citation ranges pointing at them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>generateText</dt><dd>The function that returns a complete result.</dd>
+<dt>streamText</dt><dd>The function that returns a stream of parts as they are generated.</dd>
+<dt>Delta</dt><dd>One small increment of streamed output.</dd>
+<dt>Finish reason</dt><dd>Why generation stopped, such as natural end, length limit or tool calls.</dd>
+<dt>Usage</dt><dd>Counts of input and output tokens.</dd>
+<dt>Step</dt><dd>One model call and any tool executions that follow it.</dd>
+<dt>Time to first token</dt><dd>The delay before the first output arrives.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same request, both ways.
+<pre>import { generateText, streamText } from 'ai';
+
+// Wait for everything
+const result = await generateText({
+  model: 'anthropic/claude-sonnet-5.5',
+  instructions: 'You are a release-notes writer.',
+  prompt: `Summarise these commits:\n${commits}`,
+});
+console.log(result.text, result.usage);
+
+// Stream it
+const stream = streamText({
+  model: 'anthropic/claude-sonnet-5.5',
+  instructions: 'You are a release-notes writer.',
+  prompt: `Summarise these commits:\n${commits}`,
+  onError({ error }) { log.error(error); },
+  onEnd({ text, usage }) { saveNotes(text, usage); },
+});
+for await (const chunk of stream.textStream) {
+  process.stdout.write(chunk);
+}</pre>
+Note that <code>streamText</code> is not awaited: it returns at once and the work happens as you read. If the provider fails halfway, the loop simply ends and <code>onError</code> fires. Code that only wraps the call in try/catch will never see the error.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using <code>generateText</code> behind a chat box, so the user stares at a spinner.</li>
+<li>Wrapping <code>streamText</code> in try/catch and thinking errors are handled.</li>
+<li>Saving the conversation from the client instead of in the server's end callback.</li>
+<li>Ignoring <code>finishReason</code>, so answers cut off at the length limit look complete.</li>
+<li>Not recording usage, then being surprised by the bill.</li>
+</ul>
+<p class="links">Builds on: Ch. 1, 2. Leads to: typed output (Ch. 4), multi-step calls with tools (Ch. 5, 6), sending the stream to a browser (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When should you use <code>streamText</code> over <code>generateText</code>?</summary><p>Whenever a person is waiting, because output appears as it is generated.</p></details>
+<details class="q keep"><summary>How do errors surface during streaming?</summary><p>As parts of the stream, handled with the <code>onError</code> callback. They are not thrown.</p></details>
+<details class="q keep"><summary>What is a step?</summary><p>One model call plus any tool executions that follow it.</p></details>
+<details class="q keep"><summary>Where should you persist the result of a streamed response?</summary><p>In the <code>onEnd</code> callback on the server, which receives the final text, usage and response messages.</p></details>
+<p class="take">Takeaway: stream to people, wait for machines, and read errors and usage from the callbacks.</p>
+<p class="dated"><b>Changed in practice:</b> version 7 renamed several callbacks and fields. The docs now use <code>onEnd</code> and <code>onStepEnd</code>, and <code>stream</code> for the full stream. Per-step performance figures such as response time were added.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Structured Output</span><span class="ed">AI SDK Core: generating structured data</span></summary>
+<div class="cb">
+<p class="why">Programs need data, not prose, and this is how you get data you can trust the shape of.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Pass a schema, get typed data.</b> Setting <code>output</code> on <code>generateText</code> or <code>streamText</code> tells the model what shape to return. The SDK asks the provider to enforce the shape where it can and validates the result itself.</li>
+<li><b>There are five output kinds.</b> Plain text is the default. An object matches one schema. An array is a list of items matching a schema, with optional length limits. A choice is one value from a fixed list, for classification. Free JSON is anything that parses.</li>
+<li><b>Schemas come from validation libraries.</b> Zod is the usual choice, and Valibot and plain JSON Schema also work. Field descriptions in the schema act as hints to the model.</li>
+<li><b>Validation can fail.</b> Models sometimes return malformed or incomplete data. With <code>generateText</code> this raises a specific error that carries the raw text and usage, so you can log or retry.</li>
+<li><b>Partial objects stream.</b> With <code>streamText</code> you can read the object as it fills in. Partial objects are not validated, because they are incomplete by nature. For arrays, each finished element can be delivered as soon as it is complete and valid.</li>
+<li><b>Output and tools combine.</b> One call can use tools and then return structured output. Producing the output counts as a step, so the stop condition must allow for it.</li>
+<li><b>Prefer a single call to an agent for extraction.</b> Classifying, extracting and summarising into a schema are one-shot jobs. They are cheaper and easier to test without a loop.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Schema</dt><dd>A formal description of the shape and types of data.</dd>
+<dt>Structured output</dt><dd>Model output constrained to a schema.</dd>
+<dt>Zod</dt><dd>A TypeScript library for defining and validating schemas.</dd>
+<dt>Validation</dt><dd>Checking that data matches its schema.</dd>
+<dt>Partial output</dt><dd>An incomplete object delivered while the model is still writing.</dd>
+<dt>Classification</dt><dd>Assigning an input to one of a fixed set of labels.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Extracting a typed object from a support message.
+<pre>import { generateText, Output, NoObjectGeneratedError } from 'ai';
+import { z } from 'zod';
+
+const Ticket = z.object({
+  category: z.enum(['billing', 'bug', 'account', 'other']),
+  urgency: z.number().min(1).max(5)
+            .describe('5 = customer cannot work'),
+  orderId: z.string().nullable(),
+  summary: z.string(),
+});
+
+try {
+  const { output } = await generateText({
+    model: 'anthropic/claude-sonnet-5.5',
+    output: Output.object({ schema: Ticket }),
+    prompt: `Extract a ticket from:\n${email}`,
+  });
+  route(output.category, output.urgency);   // fully typed
+} catch (err) {
+  if (NoObjectGeneratedError.isInstance(err)) {
+    log.warn('bad output', err.text);       // raw model text
+  } else throw err;
+}</pre>
+The schema does three jobs. It tells the model what to produce, it validates what came back, and it gives <code>output</code> a TypeScript type so <code>output.urgency</code> is known to be a number. For a pure label, <code>Output.choice</code> with a list of options is simpler still.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Asking for JSON in the prompt and parsing the reply by hand.</li>
+<li>Treating a partial streamed object as validated data.</li>
+<li>Not handling the validation error, so one malformed reply crashes a batch.</li>
+<li>Combining tools and output with a stop condition too low for the extra step.</li>
+<li>Using an agent loop for a task that is a single extraction.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Leads to: schemas for tool inputs (Ch. 5), testing structured calls with mocks (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do you request structured output in version 7?</summary><p>Set the <code>output</code> option on <code>generateText</code> or <code>streamText</code>, for example <code>Output.object</code> with a schema.</p></details>
+<details class="q keep"><summary>Name the five output kinds.</summary><p>Text, object, array, choice and free JSON.</p></details>
+<details class="q keep"><summary>Why can't partial streamed objects be validated?</summary><p>They are incomplete while the model is still generating, so they may not yet satisfy the schema.</p></details>
+<details class="q keep"><summary>What happens when the model's reply does not match the schema?</summary><p><code>generateText</code> throws a specific error carrying the raw text, response and usage.</p></details>
+<p class="take">Takeaway: describe the shape you need in a schema and let the SDK enforce and type it.</p>
+<p class="dated"><b>Changed in practice:</b> earlier versions had separate functions for objects. Version 7's docs describe structured output only as the <code>output</code> option on the text functions.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Tools</span><span class="ed">Foundations and Core: tools and tool calling</span></summary>
+<div class="cb">
+<p class="why">Tools are how a model does anything beyond writing text.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A tool has three parts.</b> A description tells the model when to use it. An input schema defines and validates the arguments. An execute function is your code that runs with those arguments.</li>
+<li><b>The model asks and your code acts.</b> The model never runs anything. It emits a tool call with arguments. The SDK validates them against the schema, runs your function and hands the result back.</li>
+<li><b>Execute is optional.</b> A tool with no function ends the loop when called. That is how you forward a call to the browser, queue it for later, or use a tool purely to collect a structured final answer.</li>
+<li><b>There are four kinds of tool.</b> Function tools are fully yours. Dynamic tools have shapes unknown until run time, such as tools loaded from an external tool server. Provider-defined tools have a vendor's schema and your function. Provider-executed tools, such as a vendor's web search, run on the vendor's servers.</li>
+<li><b>You can steer tool use.</b> <code>toolChoice</code> can leave the choice to the model, require some tool, forbid tools, or force one by name. <code>activeTools</code> limits which tools are visible for a call.</li>
+<li><b>Errors go back to the model.</b> If your function throws, the error becomes a tool-error result. The model sees it and can try again differently. Malformed calls can be repaired by a hook before they fail.</li>
+<li><b>Tools can receive private context.</b> A tool can declare a typed context, such as an API key or a tenant ID, that your server supplies. Each tool sees only its own context, and none of it is shown to the model.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Tool</dt><dd>A function the model can ask your code to run.</dd>
+<dt>Tool call</dt><dd>The model's request to run a tool with given arguments.</dd>
+<dt>Tool result</dt><dd>What your function returned, sent back to the model.</dd>
+<dt>Input schema</dt><dd>The definition of a tool's arguments, used for guidance and validation.</dd>
+<dt>Tool choice</dt><dd>A setting that controls whether and which tools the model may call.</dd>
+<dt>Dynamic tool</dt><dd>A tool whose input and output types are not known at build time.</dd>
+<dt>MCP</dt><dd>Model Context Protocol, a standard for serving tools to models from external servers.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One tool, defined and used.
+<pre>import { generateText, tool, isStepCount } from 'ai';
+import { z } from 'zod';
+
+const getOrder = tool({
+  description:
+    'Look up an order by its ID. Use when the customer ' +
+    'asks about delivery status or contents.',
+  inputSchema: z.object({
+    orderId: z.string().describe('e.g. "A-4471"'),
+  }),
+  contextSchema: z.object({ tenantId: z.string() }),
+  execute: async ({ orderId }, { context }) =>
+    db.orders.find(context.tenantId, orderId),
+});
+
+const { text, steps } = await generateText({
+  model: 'anthropic/claude-sonnet-5.5',
+  tools: { getOrder },
+  toolsContext: { getOrder: { tenantId: session.tenantId } },
+  stopWhen: isStepCount(5),
+  prompt: 'Where is order A-4471?',
+});</pre>
+Step 1: the model emits a call to <code>getOrder</code> with <code>orderId: "A-4471"</code>. The SDK validates it, runs the function with the tenant ID from the server session, and returns the row. Step 2: the model writes the answer. The tenant ID never appears in the prompt, so the model cannot be talked into using a different one. Without <code>stopWhen</code> the call would stop after step 1, because the default for these functions is a single step.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>A vague description, so the model does not know when to call the tool.</li>
+<li>Trusting model-supplied arguments for authorisation. Take identity from server context.</li>
+<li>Forgetting <code>stopWhen</code>, so the model calls a tool and never gets to answer.</li>
+<li>Returning a huge raw payload as the tool result.</li>
+<li>Throwing away tool errors instead of letting the model see and recover from them.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (tool messages), Ch. 4 (schemas). Leads to: the loop that runs tools repeatedly (Ch. 6), approval before running (Ch. 7), rendering tool parts (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three parts of a tool?</summary><p>A description, an input schema and an optional execute function.</p></details>
+<details class="q keep"><summary>What happens when the model calls a tool that has no execute function?</summary><p>The loop stops, so the call can be handled elsewhere or read as a structured final answer.</p></details>
+<details class="q keep"><summary>Name the four kinds of tool.</summary><p>Function tools, dynamic tools, provider-defined tools and provider-executed tools.</p></details>
+<details class="q keep"><summary>How should a tool receive secrets or user identity?</summary><p>Through typed tool context supplied by the server, not through arguments the model writes.</p></details>
+<p class="take">Takeaway: the model proposes a call, your schema checks it, and your code decides what really happens.</p>
+<p class="dated"><b>Changed in practice:</b> version 7 added typed per-tool context, a concurrency limit for tool calls, and approval settings at the call level. Later 7.0 releases added native tool search, which I have not read the docs for.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">The Agent Loop</span><span class="ed">Agents: overview and loop control</span></summary>
+<div class="cb">
+<p class="why">An agent is the tool pattern repeated, and the SDK's job is to run that repetition safely.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An agent is a model using tools in a loop.</b> The model reads the context, calls tools, sees results and decides again, until the task is done. The SDK's building blocks are the model, the tools and the loop.</li>
+<li><b>The loop has two jobs.</b> Context management decides what the model sees at each step. Stopping conditions decide when the task is finished.</li>
+<li><b><code>ToolLoopAgent</code> packages the loop.</b> You define the model, instructions and tools once and reuse the agent anywhere. It accepts the same settings as the text functions and offers <code>generate</code> and <code>stream</code>.</li>
+<li><b>The loop ends for one of four reasons.</b> The model finished without calling a tool. A stop condition was met. A tool with no execute function was called. Or a tool call is waiting for approval. The result reports which.</li>
+<li><b><code>stopWhen</code> sets the limits.</b> Built-in conditions stop after a number of steps or when a named tool is called. You can write your own, for example to stop when estimated cost passes a budget. The agent class defaults to 20 steps.</li>
+<li><b><code>prepareStep</code> runs before every step.</b> It can swap the model, restrict the tools, force a tool, change settings, or replace the message list. That last one is where you trim or compact history.</li>
+<li><b>Use a plain workflow when the path is known.</b> Agents are flexible and unpredictable. If the steps are fixed, ordinary code calling the text functions in sequence is more reliable, cheaper and easier to test.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Agent</dt><dd>A model that uses tools in a loop to complete a task.</dd>
+<dt>ToolLoopAgent</dt><dd>The SDK class that runs the tool loop for you.</dd>
+<dt>Stop condition</dt><dd>A rule that ends the loop.</dd>
+<dt>prepareStep</dt><dd>A function called before each step that can change the model, tools or messages.</dd>
+<dt>Context management</dt><dd>Deciding what the model sees at each step.</dd>
+<dt>Workflow</dt><dd>A fixed sequence of model calls and code, as opposed to a model-driven loop.</dd>
+<dt>Step limit</dt><dd>The maximum number of steps the loop may take.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A research agent with a cost guard and a cheaper model for early steps.
+<pre>import { ToolLoopAgent, isStepCount, hasToolCall,
+         pruneMessages } from 'ai';
+
+const researcher = new ToolLoopAgent({
+  model: 'anthropic/claude-sonnet-5.5',
+  instructions: 'Research the question. Call submitReport ' +
+                'when you have three independent sources.',
+  tools: { search, readPage, submitReport },
+  stopWhen: [
+    isStepCount(30),
+    hasToolCall('submitReport'),
+  ],
+  prepareStep: ({ stepNumber, messages }) => {
+    if (stepNumber > 15)
+      return { messages: pruneMessages({ messages,
+                 toolCalls: 'before-last-3-messages' }) };
+    return {};
+  },
+});
+
+const result = await researcher.generate({
+  prompt: 'What changed in EU battery rules this year?',
+});
+console.log(result.stoppedBy, result.steps.length);</pre>
+The loop ends when the model calls <code>submitReport</code> or after 30 steps, whichever comes first. After step 15, old tool results are pruned so the context does not grow without bound. Reading <code>stoppedBy</code> tells you whether the agent finished or hit the limit, which you should treat very differently. The exact options of <code>pruneMessages</code> are from the docs summary, so check the reference.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>No explicit stop condition, relying on a default you have not read.</li>
+<li>Treating a run that hit the step limit as a successful answer.</li>
+<li>Letting history grow every step until quality drops or the window overflows.</li>
+<li>Building an agent for a task whose steps are always the same.</li>
+<li>Removing the step limit entirely without a cost or time guard.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (tools). Leads to: approval and durable runs (Ch. 7), streaming an agent to a UI (Ch. 8), testing a loop with a mock model (Ch. 9). Compare: the Anthropic context engineering notes on compaction.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the SDK's definition of an agent?</summary><p>A language model that uses tools in a loop to accomplish a task.</p></details>
+<details class="q keep"><summary>What are the four reasons the loop can end?</summary><p>The model finished without continuing tool calls, a stop condition was met, a tool without an execute function was called, or a tool call needs approval.</p></details>
+<details class="q keep"><summary>What can <code>prepareStep</code> change?</summary><p>The model, call settings, available tools, tool choice and the message list for that step.</p></details>
+<details class="q keep"><summary>When is a fixed workflow better than an agent?</summary><p>When the steps are known in advance and you need reliable, repeatable results.</p></details>
+<p class="take">Takeaway: let the SDK run the loop, and decide yourself when it stops and what it sees.</p>
+<p class="dated"><b>Changed in practice:</b> the agent class became stable in version 6 and gained run-time context, steering messages and a <code>stoppedBy</code> field in version 7. The stop-condition helpers were renamed, so <code>isStepCount</code> in current docs was <code>stepCountIs</code> in older ones.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Approvals, Durability and Harnesses</span><span class="ed">Agents: tool approvals, WorkflowAgent, AI SDK 7 release</span></summary>
+<div class="cb">
+<p class="why">A demo agent runs in one process and does what it likes, and a production agent must be able to wait for a person and survive a restart.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Approval pauses the loop before a tool runs.</b> You mark which tools need a person's consent. When the model calls one, the loop stops and returns an approval request. Your application shows it, collects the answer and continues the run.</li>
+<li><b>Approval can be a policy.</b> The setting can be a fixed status per tool or a function of the tool's input. That lets you auto-approve small actions, auto-deny forbidden ones and ask a person only for the rest.</li>
+<li><b>Approvals can be signed.</b> The approval travels through the client, so a tampered history could fake one. An optional signature lets the server verify that an approval is real.</li>
+<li><b>A plain agent loses everything on a crash.</b> <code>ToolLoopAgent</code> keeps its state in memory. A deploy, a timeout or a restart in the middle of a long run means starting again.</li>
+<li><b><code>WorkflowAgent</code> checkpoints each step.</b> It runs the same loop inside a durable workflow engine. Each model call, and each tool you mark, is saved when it completes. After a restart, finished steps are replayed from the record and the run continues.</li>
+<li><b>Durable steps must be safe to repeat.</b> A step interrupted partway may run again. Anything with an outside effect, such as charging a card, needs an idempotency key so a repeat does nothing.</li>
+<li><b>Durability has rules.</b> The orchestrating function must be deterministic because it is replayed. Context must be plain serialisable data. A paused approval can wait for hours or days.</li>
+<li><b><code>HarnessAgent</code> runs someone else's loop.</b> Instead of building a loop, you can run an established coding-agent harness through the same interface and get its output in the SDK's stream format. This is marked experimental.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Human in the loop</dt><dd>A person approving or rejecting an action before it happens.</dd>
+<dt>Tool approval</dt><dd>Pausing a tool call until it is approved, denied or decided by policy.</dd>
+<dt>Durable execution</dt><dd>Running a process so its progress is saved and resumed after failure.</dd>
+<dt>Checkpoint</dt><dd>A saved record of a completed step.</dd>
+<dt>Idempotency key</dt><dd>A unique ID that lets a repeated request be recognised and ignored.</dd>
+<dt>Deterministic</dt><dd>Producing the same result every time for the same inputs.</dd>
+<dt>Harness</dt><dd>The loop, tools and context management around a model.</dd>
+<dt>Sandbox</dt><dd>An isolated environment where commands run with restricted access.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A refund agent with a policy: small refunds go through, large ones ask a person, and nothing over a cap is allowed.
+<pre>const agent = new ToolLoopAgent({
+  model: 'anthropic/claude-sonnet-5.5',
+  tools: { lookupOrder, issueRefund },
+  toolApproval: {
+    lookupOrder: 'approved',
+    issueRefund: ({ amount }) =>
+      amount &lt;= 20  ? 'approved'
+    : amount &lt;= 500 ? 'user-approval'
+    :                 { type: 'denied',
+                        reason: 'Over refund limit' },
+  },
+});</pre>
+<pre>Run A: refund $12   &rarr; runs at once
+Run B: refund $180  &rarr; loop stops with an approval request;
+                       UI shows "Refund $180 to order A-4471?";
+                       agent resumes when the manager clicks
+Run C: refund $900  &rarr; denied; model is told why and can
+                       offer an alternative</pre>
+If run B uses a plain agent and the server restarts while the manager is at lunch, the run is gone. As a <code>WorkflowAgent</code>, the model call that produced the request is already checkpointed, the workflow is suspended, and it resumes from that point when the approval arrives. The refund tool itself should carry an idempotency key so a retried step cannot pay twice. The policy syntax here follows the docs summary, so check the reference before use.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Letting an agent call a tool that moves money or deletes data with no approval.</li>
+<li>Asking for approval on everything, so people click through without reading.</li>
+<li>Trusting an approval flag that came back from the browser unsigned.</li>
+<li>Running a multi-hour agent in memory on a platform with request timeouts.</li>
+<li>Making a durable step that is not safe to run twice.</li>
+<li>Putting live objects such as open connections into workflow context.</li>
+</ul>
+<p class="links">Builds on: Ch. 5, 6. Leads to: approval parts in the UI stream (Ch. 8), tracing durable runs (Ch. 10). Compare: the Cursor notes on sandboxes and approval fatigue, and DDIA's notes on durable execution.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What happens when the model calls a tool that needs approval?</summary><p>The loop stops and returns an approval request. The application collects the decision and continues the run.</p></details>
+<details class="q keep"><summary>How does a WorkflowAgent survive a restart?</summary><p>Each model call and each marked tool is a checkpointed step. On resume, completed steps are replayed from the record instead of run again.</p></details>
+<details class="q keep"><summary>Why must durable steps be idempotent?</summary><p>An interrupted step may be retried, so any outside effect could otherwise happen twice.</p></details>
+<details class="q keep"><summary>What is a HarnessAgent for?</summary><p>Running an existing agent harness, such as a coding agent, through the SDK's interface instead of building your own loop.</p></details>
+<p class="take">Takeaway: put a policy in front of risky tools, and checkpoint any run that outlives a request.</p>
+<p class="dated"><b>Changed in practice:</b> all three ideas are recent. Tool approval arrived in version 6 and moved to the <code>toolApproval</code> setting in version 7, where the older per-tool flag is deprecated. <code>WorkflowAgent</code> and <code>HarnessAgent</code> are new in version 7. A portable sandbox interface for running commands is also new and experimental.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Chat UI and the Stream Protocol</span><span class="ed">AI SDK UI: chatbot and stream protocol</span></summary>
+<div class="cb">
+<p class="why">Getting a multi-step agent's output onto a screen as it happens is its own engineering problem, and the SDK defines a protocol for it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b><code>useChat</code> manages the client side.</b> This hook holds the message list, sends new messages, reads the stream and updates the interface as parts arrive. It reports a status: submitted, streaming, ready or error.</li>
+<li><b>A message is a list of parts.</b> A <code>UIMessage</code> has an ID, a role and parts. Parts include text, reasoning, sources, files and tool activity. You render by walking the parts, because one assistant message may contain text, then a tool call, then more text.</li>
+<li><b>A transport connects hook to server.</b> The default transport posts to an HTTP endpoint. Others handle plain text streams, call an agent directly with no network, or reconnect to a durable run.</li>
+<li><b>The server converts, streams and wraps.</b> The route receives UI messages, converts them to model messages, calls <code>streamText</code> or an agent, and converts the result stream into a UI message stream response.</li>
+<li><b>The wire format is server-sent events.</b> Each event is a line of JSON with a type. Text arrives as start, delta and end events sharing an ID. Tool activity arrives as input-start, input-delta, input-available and output-available. Start-step and finish-step mark each model call. The stream ends with a done marker.</li>
+<li><b>Any backend can speak it.</b> Because the protocol is plain events over HTTP with one required header, a server in Python or Go can produce it and still use the React hook.</li>
+<li><b>Errors are masked by default.</b> The client receives a generic error message unless you supply a function that decides what to reveal. This prevents leaking internal details.</li>
+<li><b>You can attach your own data.</b> Custom typed data parts and per-message metadata, such as token usage or a timestamp, travel in the same stream.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>useChat</dt><dd>The client hook that manages chat state and streaming.</dd>
+<dt>UIMessage</dt><dd>A chat message as the interface holds it: ID, role and parts.</dd>
+<dt>Part</dt><dd>One typed piece of a message, such as text or a tool call.</dd>
+<dt>Transport</dt><dd>The component that carries messages between the hook and the server.</dd>
+<dt>Server-sent events</dt><dd>A web standard for a server to push a stream of text events over HTTP.</dd>
+<dt>Stream protocol</dt><dd>The agreed sequence and format of events between server and client.</dd>
+<dt>Message metadata</dt><dd>Extra data attached to a message, such as usage or timestamps.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A minimal chat: server route and client component.
+<pre>// app/api/chat/route.ts
+import { streamText, convertToModelMessages,
+         toUIMessageStream,
+         createUIMessageStreamResponse } from 'ai';
+
+export async function POST(req: Request) {
+  const { messages } = await req.json();
+  const result = streamText({
+    model: 'anthropic/claude-sonnet-5.5',
+    instructions: 'You are a helpful assistant.',
+    messages: await convertToModelMessages(messages),
+  });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream }),
+  });
+}</pre>
+<pre>// client
+const { messages, sendMessage, status } = useChat();
+
+messages.map(m =&gt; m.parts.map(p =&gt;
+  p.type === 'text' ? &lt;p&gt;{p.text}&lt;/p&gt; : null));
+
+&lt;button disabled={status !== 'ready'}
+        onClick={() =&gt; sendMessage({ text: input })}&gt;
+  Send
+&lt;/button&gt;</pre>
+What crosses the wire for a short reply:
+<pre>data: {"type":"start","messageId":"m1"}
+data: {"type":"start-step"}
+data: {"type":"text-start","id":"t1"}
+data: {"type":"text-delta","id":"t1","delta":"Hel"}
+data: {"type":"text-delta","id":"t1","delta":"lo"}
+data: {"type":"text-end","id":"t1"}
+data: {"type":"finish-step"}
+data: {"type":"finish"}
+data: [DONE]</pre>
+The hook assembles those events into one assistant message with one text part. With tools, the same message gains tool parts between the step markers.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Rendering a message as one string and losing tool calls and reasoning.</li>
+<li>Passing UI messages to the model without converting them.</li>
+<li>Keeping the send button enabled while a response is streaming.</li>
+<li>Forwarding raw server error text to the browser.</li>
+<li>Treating the hook's in-memory list as storage. Persist on the server.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (two message types), Ch. 3 (stream parts), Ch. 5 to 7 (tool and approval parts). Leads to: tracing what was streamed (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does a UIMessage contain?</summary><p>An ID, a role, a list of typed parts, and optional metadata.</p></details>
+<details class="q keep"><summary>What three things does the server route do?</summary><p>Convert UI messages to model messages, call the model or agent with streaming, and return the result as a UI message stream response.</p></details>
+<details class="q keep"><summary>How is text delivered in the stream protocol?</summary><p>As a start event, a series of delta events and an end event, all sharing one ID, inside step markers.</p></details>
+<details class="q keep"><summary>Why can a non-JavaScript backend work with <code>useChat</code>?</summary><p>The protocol is plain server-sent events over HTTP with one required header, so any server can emit it.</p></details>
+<p class="take">Takeaway: render parts, not strings, and treat the stream format as a contract between server and client.</p>
+<p class="dated"><b>Changed in practice:</b> the parts-based message and the event protocol date from version 5 and were a breaking change from earlier string-based messages. Version 7 adds a reset-step event so a retried step can replace partial output, an experimental message queue, and experimental realtime voice hooks.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Middleware and Testing</span><span class="ed">AI SDK Core: middleware and testing</span></summary>
+<div class="cb">
+<p class="why">Two tools for keeping a growing codebase manageable: change model behaviour in one place, and test without calling a model.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Middleware wraps a model.</b> It sits between your call and the provider and can change the request, the response or both. The wrapped model is used exactly like the original, so no call site changes.</li>
+<li><b>There are three hooks.</b> One transforms the parameters before any call. One wraps the non-streaming call. One wraps the streaming call. Several middlewares can be stacked in a stated order.</li>
+<li><b>Typical uses are cross-cutting.</b> Logging every call, caching identical requests, adding retrieved context to the last user message, and redacting unwanted output are the docs' examples.</li>
+<li><b>Built-in middleware fixes model quirks.</b> Examples: pulling reasoning out of tagged text for models that do not separate it, stripping code fences from JSON, giving a non-streaming model a streaming interface, and applying default settings.</li>
+<li><b>Streaming guardrails cost latency.</b> To redact text in a stream you must hold back a block until it is complete, or a forbidden phrase split across two chunks slips through. Buffering delays what the user sees.</li>
+<li><b>Mock models make tests deterministic.</b> A real model is slow, costs money and answers differently each time. A mock model returns exactly what you script, so tests of your own logic are fast and repeatable.</li>
+<li><b>You can script a whole loop.</b> Give the mock a sequence: first a tool call, then a final answer. Then assert that your tool ran with the right input, that the loop took two steps and that the final text is what you expect.</li>
+<li><b>Mocks test your code, not the model.</b> They prove your parsing, tool wiring and error handling work. Whether the real model behaves well is a question for evaluations with real calls.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Middleware</dt><dd>Code that wraps a model to change its inputs or outputs.</dd>
+<dt>Cross-cutting concern</dt><dd>Behaviour needed across many call sites, such as logging or caching.</dd>
+<dt>Guardrail</dt><dd>A check that blocks or alters unwanted input or output.</dd>
+<dt>Mock model</dt><dd>A stand-in model that returns scripted responses.</dd>
+<dt>Deterministic test</dt><dd>A test that gives the same result every run.</dd>
+<dt>Simulated stream</dt><dd>A stream built from a fixed list of chunks, for testing streaming code.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One middleware, and one test that needs no network.
+<pre>import { wrapLanguageModel, generateText, ToolLoopAgent } from 'ai';
+import { MockLanguageModelV4 } from 'ai/test';
+
+// 1. Log every call, everywhere this model is used
+const logged = wrapLanguageModel({
+  model: baseModel,
+  middleware: {
+    specificationVersion: 'v4',
+    wrapGenerate: async ({ doGenerate, params }) => {
+      const started = Date.now();
+      const result = await doGenerate();
+      log.info({ ms: Date.now() - started,
+                 usage: result.usage });
+      return result;
+    },
+  },
+});</pre>
+<pre>// 2. Test an agent loop with scripted model replies
+const model = new MockLanguageModelV4({
+  doGenerate: [
+    toolCallReply('getOrder', { orderId: 'A-4471' }),
+    textReply('Your order ships Monday.'),
+  ],
+});
+const agent = new ToolLoopAgent({ model, tools: { getOrder } });
+const result = await agent.generate({ prompt: 'Where is A-4471?' });
+
+expect(getOrderSpy).toHaveBeenCalledWith({ orderId: 'A-4471' });
+expect(model.doGenerateCalls).toHaveLength(2);
+expect(result.text).toBe('Your order ships Monday.');</pre>
+<code>toolCallReply</code> and <code>textReply</code> are my own helper names standing in for the reply objects, which carry content, a finish reason and usage. See the testing page for their exact shape. The test runs in milliseconds and fails only if your wiring breaks.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Copying logging or caching code into every call site.</li>
+<li>Caching without including the model and all parameters in the key.</li>
+<li>Redacting a stream chunk by chunk, so split phrases leak.</li>
+<li>Unit tests that call a real model and fail at random.</li>
+<li>Believing mock-based tests say anything about answer quality.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (the model specification that makes wrapping possible), Ch. 3, 6. Leads to: telemetry as built-in observation (Ch. 10). Compare: the OpenAI eval-driven development notes for testing model behaviour itself.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three middleware hooks?</summary><p>Transforming parameters, wrapping the non-streaming call, and wrapping the streaming call.</p></details>
+<details class="q keep"><summary>Why does redacting a streamed response add latency?</summary><p>Text must be buffered until a block is complete so that a match split across chunks cannot leak.</p></details>
+<details class="q keep"><summary>What does a mock model let you test?</summary><p>Your own logic, such as parsing, tool wiring, loop behaviour and error handling, quickly and repeatably.</p></details>
+<details class="q keep"><summary>What do mock-based tests not tell you?</summary><p>Whether the real model produces good answers. That needs evaluation with real calls.</p></details>
+<p class="take">Takeaway: change model behaviour in a wrapper, and test your wiring against a scripted model.</p>
+<p class="dated"><b>Changed in practice:</b> the specification version in current docs is v4 for both middleware and mock models. Code written for v2 or v3 mocks and middleware needs updating.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Telemetry, Routing and Production</span><span class="ed">AI SDK Core: telemetry + AI Gateway docs</span></summary>
+<div class="cb">
+<p class="why">Once an application is live you need to see what it did, what it cost, and what happens when a provider fails.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Register telemetry once.</b> One call at start-up attaches an integration to every SDK function. The standard integration emits OpenTelemetry traces, which most monitoring tools accept.</li>
+<li><b>A run becomes a tree of spans.</b> There is a root span for the whole call, a span per step, a span per model call inside the step, and a span per tool execution. The tree shows where time and tokens went.</li>
+<li><b>Name your functions.</b> A function ID on each call labels its traces, so you can separate "summarise ticket" from "draft reply" in a dashboard.</li>
+<li><b>Decide what is recorded.</b> Inputs and outputs are recorded by default. You can switch either off for privacy or volume. Timing data is still collected.</li>
+<li><b>Timing is built in.</b> Each step reports response time, time to first output and output speed. These are the numbers users feel.</li>
+<li><b>Set timeouts at several levels.</b> A total limit, a per-step limit, a limit between chunks and a per-tool limit each catch a different kind of hang. A stalled stream is caught by the chunk limit long before the total limit.</li>
+<li><b>Route around failures.</b> Through the gateway, one model is usually served by several providers and requests fail over between them. You can also list fallback models to try in order when the first is unavailable.</li>
+<li><b>Local tools shorten the loop.</b> A developer panel can show each step, tool call and token count as you build, and a terminal interface can run an agent interactively.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Telemetry</dt><dd>Data a running system emits about what it is doing.</dd>
+<dt>OpenTelemetry</dt><dd>An open standard for traces and metrics.</dd>
+<dt>Span</dt><dd>One timed operation within a trace.</dd>
+<dt>Trace</dt><dd>The tree of spans for one request.</dd>
+<dt>Function ID</dt><dd>A label naming which feature a call belongs to.</dd>
+<dt>Fallback</dt><dd>A backup model or provider tried when the first fails.</dd>
+<dt>Timeout</dt><dd>A limit after which a waiting operation is aborted.</dd>
+<dt>Failover</dt><dd>Switching to a backup automatically after a failure.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Set-up, and what one agent run looks like in a trace viewer.
+<pre>// instrumentation.ts, run once at start-up
+import { registerTelemetry } from 'ai';
+import { OpenTelemetry } from '@ai-sdk/otel';
+registerTelemetry(new OpenTelemetry());
+
+// at a call site
+await generateText({
+  model: 'anthropic/claude-sonnet-5.5',
+  tools: { getOrder },
+  stopWhen: isStepCount(5),
+  prompt,
+  telemetry: { functionId: 'order-status',
+               recordInputs: false },
+  timeout: { totalMs: 30_000, stepMs: 15_000 },
+  providerOptions: { gateway: {
+    models: ['openai/gpt-5.5'],        // fallback model
+  }},
+});</pre>
+<pre>invoke_agent  order-status            2.9 s
+  step 0                              1.1 s
+    chat  claude-sonnet-5.5           0.8 s   412 in / 31 out
+    execute_tool  getOrder            0.3 s
+  step 1                              1.8 s
+    chat  claude-sonnet-5.5           1.8 s   520 in / 64 out</pre>
+The trace answers three questions at a glance. Where did the time go? Mostly the second model call. What did it cost? 932 input and 95 output tokens. Did the tool behave? Yes, in 0.3 seconds. With <code>recordInputs: false</code> the customer's message is not stored in the trace, and the timings still are. The option names follow the docs summaries, so check the reference for exact spelling.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Shipping with no tracing and debugging from user complaints.</li>
+<li>Recording full prompts containing personal data into a third-party monitoring tool.</li>
+<li>One total timeout only, so a stream that stalls after the first token hangs for the full limit.</li>
+<li>No fallback, so one provider outage takes the feature down.</li>
+<li>Tracking total tokens and never looking at which step used them.</li>
+</ul>
+<p class="links">Builds on: every chapter. Ch. 3 (usage and steps), Ch. 6 (loop), Ch. 7 (durable runs trace across processes), Ch. 9 (middleware for custom logging).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What spans make up the trace of one agent run?</summary><p>A root span for the call, one per step, one per model call and one per tool execution.</p></details>
+<details class="q keep"><summary>What does a function ID give you?</summary><p>A label on traces so calls from different features can be told apart.</p></details>
+<details class="q keep"><summary>Why set a per-chunk timeout as well as a total one?</summary><p>A stream that stalls midway is caught quickly instead of waiting for the total limit.</p></details>
+<details class="q keep"><summary>What two kinds of fallback does the gateway offer?</summary><p>Failover between providers serving the same model, and an ordered list of fallback models.</p></details>
+<p class="take">Takeaway: trace every step, set limits at every level, and always have somewhere else to send the request.</p>
+<p class="dated"><b>Changed in practice:</b> version 7 moved telemetry out of the experimental namespace, added the one-call registration, adopted the standard generative-AI span names, and added the multi-level timeout setting. Gateway routing options have grown through 2026, so read its docs for the current list.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Try another model vendor</td><td>Change the model string or provider instance</td><td>Capabilities may differ</td></tr>
+    <tr><td>A vendor-only setting</td><td><code>providerOptions</code></td><td>That call is tied to the vendor</td></tr>
+    <tr><td>Result for a background job</td><td><code>generateText</code></td><td>Nothing visible until done</td></tr>
+    <tr><td>Result for a person</td><td><code>streamText</code></td><td>Errors arrive in the stream, not as exceptions</td></tr>
+    <tr><td>Typed data from text</td><td><code>output</code> with a schema</td><td>Validation can fail; handle the error</td></tr>
+    <tr><td>One label from a fixed set</td><td><code>Output.choice</code></td><td>Only fixed options</td></tr>
+    <tr><td>Model must act on the world</td><td>A tool with a schema</td><td>You own validation and authorisation</td></tr>
+    <tr><td>Several tool calls in sequence</td><td><code>stopWhen</code> on the text functions, or <code>ToolLoopAgent</code></td><td>More tokens; less predictable</td></tr>
+    <tr><td>Fixed, known steps</td><td>Plain code calling the text functions</td><td>You write the control flow</td></tr>
+    <tr><td>Context growing each step</td><td><code>prepareStep</code> to prune or replace messages</td><td>Lost detail</td></tr>
+    <tr><td>Tool that spends money or deletes</td><td><code>toolApproval</code> policy</td><td>A paused run to resume</td></tr>
+    <tr><td>Run longer than one request</td><td><code>WorkflowAgent</code></td><td>Workflow runtime; idempotent, serialisable steps</td></tr>
+    <tr><td>Chat interface</td><td><code>useChat</code> and the UI message stream</td><td>Render parts, not strings</td></tr>
+    <tr><td>Backend not in JavaScript</td><td>Emit the stream protocol yourself</td><td>You maintain the event format</td></tr>
+    <tr><td>Same behaviour on every call</td><td>Middleware</td><td>Understanding the model specification</td></tr>
+    <tr><td>Fast, repeatable unit tests</td><td>Mock model and simulated stream</td><td>Says nothing about answer quality</td></tr>
+    <tr><td>See what happened in production</td><td>Registered telemetry with function IDs</td><td>Data volume; privacy choices</td></tr>
+    <tr><td>Provider outage</td><td>Gateway failover and fallback models</td><td>Dependence on the gateway</td></tr>
+  </table></div>
+  <h3>Which building block?</h3>
+  <div class="tbl"><table>
+    <tr><th>Question</th><th>generateText / streamText</th><th>ToolLoopAgent</th><th>WorkflowAgent</th></tr>
+    <tr><td>Who controls the steps?</td><td>Your code, or a short tool loop</td><td>The model, within your limits</td><td>The model, within your limits</td></tr>
+    <tr><td>State kept where?</td><td>Your variables</td><td>In memory</td><td>Checkpointed per step</td></tr>
+    <tr><td>Survives a restart?</td><td>No</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Default step limit</td><td>1</td><td>20</td><td>20 for generate; none for stream</td></tr>
+    <tr><td>Best for</td><td>One-shot tasks and fixed pipelines</td><td>Interactive agents</td><td>Long runs and delayed approvals</td></tr>
+  </table></div>
+  <h3>Names that changed (older tutorials will differ)</h3>
+  <div class="tbl"><table>
+    <tr><th>Version 7 docs</th><th>You may see in older code</th></tr>
+    <tr><td><code>instructions</code></td><td><code>system</code></td></tr>
+    <tr><td><code>isStepCount(n)</code></td><td><code>stepCountIs(n)</code>, and before that <code>maxSteps</code></td></tr>
+    <tr><td><code>output: Output.object(...)</code></td><td>Separate object-generation functions; <code>experimental_output</code></td></tr>
+    <tr><td><code>onEnd</code>, <code>onStepEnd</code></td><td><code>onFinish</code>, <code>onStepFinish</code></td></tr>
+    <tr><td><code>toolApproval</code></td><td><code>needsApproval</code> on the tool</td></tr>
+    <tr><td><code>inputSchema</code></td><td><code>parameters</code></td></tr>
+    <tr><td><code>sendMessage</code> from <code>useChat</code></td><td><code>handleSubmit</code> with managed input</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Stream to people. Wait for machines.</li>
+    <li>Rules go in instructions. Conversation goes in messages.</li>
+    <li>If a program reads the output, give it a schema.</li>
+    <li>Never take identity or permissions from model-written arguments.</li>
+    <li>Always set a stop condition you chose yourself.</li>
+    <li>A run that hit its step limit is not a finished run.</li>
+    <li>One-shot task: one call. Known steps: a workflow. Unknown steps: an agent.</li>
+    <li>Anything irreversible needs an approval policy.</li>
+    <li>Anything longer than a request needs checkpoints.</li>
+    <li>Durable steps must be safe to run twice.</li>
+    <li>Render parts, not strings.</li>
+    <li>Mock models test your code. Evaluations test the model.</li>
+    <li>Trace every step and label every call.</li>
+    <li>Check the version before copying any example, including these.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Find one place in your code that calls a model vendor's API directly. Rewrite it against a provider-neutral interface, then run it on a second model by changing one line. Note what broke and why.</li>
+    <li>Find a place where you ask for JSON in a prompt and parse the reply by hand. Replace it with a schema-validated structured output call. Count how many edge cases your old parsing code handled that the schema now covers.</li>
+    <li>Take your agent's most dangerous tool. Write an approval policy for it as a function of its input: what is auto-approved, what asks a person, what is refused. Decide who sees the request and what they are shown.</li>
+    <li>Write one unit test for an agent loop using a scripted mock model: a tool call followed by a final answer. Assert the tool's input, the step count and the final text. Time how long the test takes.</li>
+    <li>Turn on tracing for one feature and look at ten real runs. For each, find the slowest span and the step that used the most tokens. Write down the one change the traces suggest.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://vercel.com/blog/ai-sdk-7">AI SDK 7 release post</a> (Vercel, 25 Jun 2026). Ch. 7, 10.</li>
+    <li><a href="https://ai-sdk.dev/docs/foundations/providers-and-models">Foundations: providers and models</a>. Ch. 1.</li>
+    <li><a href="https://ai-sdk.dev/docs/foundations/prompts">Foundations: prompts</a>. Ch. 2.</li>
+    <li><a href="https://ai-sdk.dev/docs/foundations/tools">Foundations: tools</a> and <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling">Core: tools and tool calling</a>. Ch. 5, 7.</li>
+    <li><a href="https://ai-sdk.dev/docs/ai-sdk-core/generating-text">Core: generating text</a>. Ch. 3.</li>
+    <li><a href="https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data">Core: generating structured data</a>. Ch. 4.</li>
+    <li><a href="https://ai-sdk.dev/docs/agents/overview">Agents: overview</a> and <a href="https://ai-sdk.dev/docs/agents/loop-control">loop control</a>. Ch. 6.</li>
+    <li><a href="https://ai-sdk.dev/docs/agents/workflow-agent">Agents: WorkflowAgent</a>. Ch. 7.</li>
+    <li><a href="https://ai-sdk.dev/docs/ai-sdk-ui/chatbot">UI: chatbot</a> and <a href="https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol">stream protocol</a>. Ch. 8.</li>
+    <li><a href="https://ai-sdk.dev/docs/ai-sdk-core/middleware">Core: middleware</a> and <a href="https://ai-sdk.dev/docs/ai-sdk-core/testing">testing</a>. Ch. 9.</li>
+    <li><a href="https://ai-sdk.dev/docs/ai-sdk-core/telemetry">Core: telemetry</a>. Ch. 10.</li>
+    <li><a href="https://vercel.com/docs/ai-gateway/models-and-providers/provider-options">AI Gateway: provider routing and fallbacks</a>. Ch. 1, 10. Excerpts only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapters follow the AI SDK 7 documentation structure; check ai-sdk.dev for exact signatures and anything released since.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='vercel-ai-sdk-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ElevenLabs voice agents revision notes</title>
+<meta name="keywords" content="elevenlabs, voice agents, text to speech, speech to text, latency, turn-taking, telephony">
+<meta name="notes:progress" content="elevenlabs-voice-agents-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on how ElevenLabs builds real-time voice agents on its ElevenAgents platform. Ten chapters cover the speech pipeline, latency, turn-taking, writing for speech, tools, knowledge and RAG, workflows, telephony, testing and evaluation, and guardrails and monitoring. Each chapter has core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">ElevenLabs voice agents</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">The pipeline</div>
+    <a href="#ch-1"><span class="n">01</span>Anatomy</a>
+    <a href="#ch-2"><span class="n">02</span>Latency</a>
+    <a href="#ch-3"><span class="n">03</span>Turn-taking</a>
+    <a href="#ch-4"><span class="n">04</span>Writing for the ear</a>
+    <div class="part">Abilities</div>
+    <a href="#ch-5"><span class="n">05</span>Tools</a>
+    <a href="#ch-6"><span class="n">06</span>Knowledge</a>
+    <a href="#ch-7"><span class="n">07</span>Workflows</a>
+    <div class="part">Shipping it</div>
+    <a href="#ch-8"><span class="n">08</span>Channels</a>
+    <a href="#ch-9"><span class="n">09</span>Testing</a>
+    <a href="#ch-10"><span class="n">10</span>Guardrails</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">ElevenLabs · ElevenAgents platform docs and engineering blog · May 2025 to Dec 2026</div>
+  <h1>ElevenLabs Voice Agents</h1>
+  <p>A voice agent is a program you talk to that listens, thinks and speaks back fast enough to feel like conversation. ElevenLabs, a speech-AI company, sells a platform for building them called ElevenAgents. Its documentation and engineering posts show that the hard problems are not the ones a text chatbot has. They are timing: knowing when the caller has finished, starting to speak within a fraction of a second, and stopping at once when interrupted. Everything else, from tools to knowledge retrieval to safety checks, has to fit inside that time budget. These notes are for engineers and product people who know text-based agents and want to understand what changes when the interface is a voice.</p>
+  <p class="note">This is not a book. The ten chapters are my own grouping of ElevenLabs' platform documentation and blog posts, listed under Sources. The tag on each chapter names its main source. I read them through page summaries on 21 December 2026 and wrote the explanations in my own words. ElevenLabs is a vendor describing its own product, so every latency and performance figure here is its own measurement, and the conditions are not always stated. The product has been renamed more than once (Conversational AI, then Agents Platform, now ElevenAgents), and model names change often, so treat names as a snapshot. I did not read the prompting guide or the guardrails page in full, so Chapters 4 and 10 rest partly on excerpts. Worked examples are my own illustrations unless they quote ElevenLabs' figures.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>A voice agent is four models in a chain.</b> One hears, one decides when to speak, one thinks and one talks.</li>
+    <li><b>Timing is the product.</b> People leave about a fifth of a second between turns. An agent that takes two seconds feels broken, however good its answer.</li>
+    <li><b>Stages overlap.</b> Transcription runs while the caller is talking, and speech starts as soon as the model has produced a few words.</li>
+    <li><b>Turn-taking is a model, not a timer.</b> Waiting for silence either cuts people off or leaves dead air.</li>
+    <li><b>Interruptions must work instantly.</b> The agent stops talking when the caller speaks, except for short acknowledgements like "uh-huh".</li>
+    <li><b>Write for the ear.</b> Short sentences, no lists, and numbers and symbols spelled out as words.</li>
+    <li><b>Where a tool runs decides whether you can trust it.</b> Anything on the user's device can be faked. Checks belong on your server.</li>
+    <li><b>Retrieval costs time.</b> Looking up documents adds a few hundred milliseconds to every turn it runs on.</li>
+    <li><b>Use a workflow when order matters.</b> A graph of steps guarantees sequence. A single agent with one prompt stays flexible.</li>
+    <li><b>Test with simulated callers, many times.</b> The same test can pass and fail on different runs, so measure a pass rate.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Anatomy of a Voice Agent</span><span class="ed">ElevenAgents overview + Nov 2026 stack guide</span></summary>
+<div class="cb">
+<p class="why">Names the parts of a voice agent so the rest of the notes have a map.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Four components run every turn.</b> Speech-to-text turns the caller's audio into words. A turn-taking model decides when the caller has finished. A language model writes the reply or chooses a tool. Text-to-speech turns the reply into audio.</li>
+<li><b>This chain is called a cascaded pipeline.</b> Each stage is a separate model you can choose and tune. You can use your own language model, pick a voice, and adjust recognition settings. The price is that delays add up along the chain.</li>
+<li><b>A realtime model collapses the chain.</b> A speech-to-speech model takes audio in and produces audio out directly. It is faster and simpler to run, and you give up choosing each part. ElevenLabs offers both modes behind the same agent configuration.</li>
+<li><b>A speech layer can wrap an existing text agent.</b> If you already have a chatbot, a speech layer handles hearing, speaking, turn-taking and interruptions, and your server keeps the thinking.</li>
+<li><b>The full stack has more layers.</b> ElevenLabs lists nine: recognition, turn-taking, language model, orchestration, tools, knowledge and memory, speech synthesis, transport and telephony, and guardrails with testing and monitoring.</li>
+<li><b>Errors flow downstream.</b> A word misheard at the first stage is passed on as fact. The model reasons over the wrong word and the voice confidently says the wrong thing. Recognition quality bounds everything after it.</li>
+<li><b>The orchestrator assembles each request.</b> On every turn it builds one model request from the system prompt, the conversation so far, any retrieved knowledge and the tool definitions. ElevenLabs reports its orchestration adds under 100 milliseconds.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Speech-to-text</dt><dd>Converting spoken audio into written words. Also called ASR, automatic speech recognition.</dd>
+<dt>Text-to-speech</dt><dd>Converting written words into spoken audio. Also called TTS or speech synthesis.</dd>
+<dt>Turn-taking</dt><dd>Deciding who speaks when in a conversation.</dd>
+<dt>Cascaded pipeline</dt><dd>A chain of separate models for hearing, thinking and speaking.</dd>
+<dt>Speech-to-speech</dt><dd>One model that takes audio in and gives audio out.</dd>
+<dt>Orchestration</dt><dd>Coordinating the models, context, tools and flow within a conversation.</dd>
+<dt>Transcript</dt><dd>The written record of what was said.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One turn of a call through the cascaded pipeline.
+<pre>Caller: "Hi, I'd like to move my appointment to Friday."
+
+  audio in   ───────────────────────────────►
+  1 hear     Hi I'd like to move my appoint... (text appears
+             while the caller is still talking)
+  2 turn     ...to Friday.  &rarr; "finished" (not just a pause)
+  3 think    system prompt + history + tools &rarr; model
+             model: call reschedule(day="Friday")
+             tool result: "Friday 2:30 pm is free"
+             model: "Sure, I can do Friday at two thirty..."
+  4 speak    audio starts after the first few words
+  audio out  ───────────────────────────────►</pre>
+Compare the alternatives. With a realtime model, steps 1 to 4 are one model and you tune much less. With a speech layer over your own chatbot, steps 1, 2 and 4 are the vendor's and step 3 is your existing server. In all three, the same things must still happen: hear, decide the turn is over, think, speak.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a voice agent as a chatbot with a microphone attached.</li>
+<li>Judging the language model without first checking what the recogniser actually heard.</li>
+<li>Choosing the cascaded pipeline for control you never use, or the realtime model when you need a specific language model.</li>
+<li>Forgetting that every extra component in the chain adds delay.</li>
+</ul>
+<p class="links">Leads to: the time budget (Ch. 2), turn-taking (Ch. 3), speech output (Ch. 4), tools and knowledge (Ch. 5, 6), transport (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four core components of a voice agent?</summary><p>Speech-to-text, a turn-taking model, a language model, and text-to-speech.</p></details>
+<details class="q keep"><summary>What is the trade-off between a cascaded pipeline and a realtime speech-to-speech model?</summary><p>Cascaded gives control over each stage at the cost of added delay and complexity. Realtime is faster and simpler with less control.</p></details>
+<details class="q keep"><summary>Why does recognition quality bound the whole agent?</summary><p>Errors in the transcript propagate. The model reasons over what was transcribed, not what was said.</p></details>
+<details class="q keep"><summary>What does the orchestrator assemble on each turn?</summary><p>One model request from the system prompt, conversation history, retrieved knowledge and tool definitions.</p></details>
+<p class="take">Takeaway: a voice agent hears, decides it is its turn, thinks and speaks, and each of those is a separate thing that can be slow or wrong.</p>
+<p class="dated"><b>Changed in practice:</b> until 2026 the platform was cascaded only. ElevenLabs then added its own realtime speech-to-speech models as an option inside the same agent set-up, and a stand-alone speech layer for teams with an existing text agent.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">The Latency Budget</span><span class="ed">Nov 2026 stack guide + Feb 2026 orchestration post</span></summary>
+<div class="cb">
+<p class="why">In voice, a slow correct answer is a failure, so every design choice is checked against a time budget.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The target comes from human conversation.</b> People typically leave about 200 milliseconds between one speaker finishing and the next starting. A gap of a second is noticeable, and two feels like the line went dead.</li>
+<li><b>The budget is spent in stages.</b> Hearing the last words, deciding the turn is over, the model producing its first words, the voice producing its first audio, and the network in both directions each take a share.</li>
+<li><b>The useful measure is time to first audio.</b> What the caller experiences is the silence before the agent starts to speak. How long the whole reply takes to generate matters much less, because they are listening while the rest is produced.</li>
+<li><b>Stages overlap instead of queueing.</b> Transcription runs continuously while the caller talks, so the text is ready when they stop. The voice starts as soon as the model has produced the opening words up to a first comma. It does not wait for a full sentence.</li>
+<li><b>Guess the end of the turn and start early.</b> The orchestrator predicts that the caller is finishing and begins a model request before it is certain. If the caller carries on, that request is thrown away and a new one is made. This spends extra model calls to save time.</li>
+<li><b>Everything optional has a price in milliseconds.</b> Knowledge retrieval, a safety check that must finish before speaking, a slow tool, a larger model: each adds to the gap. ElevenLabs puts retrieval at about 250 ms and a blocking safety check at 200 to 500 ms.</li>
+<li><b>Cover unavoidable waits with sound.</b> If the model is slow, a short filler phrase tells the caller they were heard. During a tool call, a background sound does the same job.</li>
+<li><b>Watch percentiles.</b> A good median hides the calls where the gap was three seconds. Turn latency should be tracked at the 50th, 90th and 99th percentiles.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Latency</dt><dd>The delay between an input and the response to it.</dd>
+<dt>Time to first audio</dt><dd>The silence between the caller stopping and the agent's voice starting.</dd>
+<dt>Streaming</dt><dd>Passing output on piece by piece as it is produced.</dd>
+<dt>Speculative generation</dt><dd>Starting a model request before being sure it will be needed.</dd>
+<dt>Filler</dt><dd>A short phrase or sound that covers a wait.</dd>
+<dt>Percentile latency</dt><dd>p50 is the median. p99 is the delay 99% of turns stay under.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A budget for one turn. Stage figures are ElevenLabs' where it gives them, and the model and network figures are my assumptions.
+<pre>Stage                          If queued   With overlap
+-----------------------------  ---------   ------------------
+Transcribe final words          150 ms     running already
+Decide turn is over             200 ms     200 ms
+Retrieve knowledge              250 ms     250 ms (if used)
+Model: first few words          400 ms     started early,
+                                           so less is waited
+Voice: first audio              150 ms     150 ms
+Network, both ways              100 ms     100 ms
+-----------------------------  ---------   ------------------
+Silence heard by caller        ~1.25 s     well under 1 s
+
+Add a safety check that must
+finish before speaking         +200 to 500 ms
+Add a tool call to a slow API  +however long it takes</pre>
+Two lessons. First, nothing in the table is the whole answer being generated. The caller's wait ends when the first audio plays. Second, the optional rows are where budgets are lost. A turn with retrieval, a blocking check and a one-second tool is past two seconds before anyone has made a mistake.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Measuring total response time instead of time to first audio.</li>
+<li>Waiting for a complete sentence from the model before starting the voice.</li>
+<li>Turning on retrieval, blocking checks and a large model together without adding up the cost.</li>
+<li>Leaving silence during a slow tool call.</li>
+<li>Reporting the average and never looking at the slowest one percent of turns.</li>
+<li>Quoting a vendor's headline latency without asking how it was measured.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: deciding the turn is over (Ch. 3), tool timing (Ch. 5), retrieval cost (Ch. 6), safety-check modes (Ch. 10). Compare: the Perplexity notes on percentile latency and on separating reading from writing tokens.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is about 200 milliseconds the reference point for voice agents?</summary><p>It is the typical gap people leave between turns in conversation.</p></details>
+<details class="q keep"><summary>What is the most important latency measure for a voice agent?</summary><p>Time to first audio: the silence before the agent starts speaking.</p></details>
+<details class="q keep"><summary>How do stages overlap to save time?</summary><p>Transcription runs while the caller is speaking, and speech synthesis starts once the model has produced the first few words.</p></details>
+<details class="q keep"><summary>What does predicting the end of a turn cost and gain?</summary><p>It costs extra model requests that are sometimes discarded, and gains an earlier start on the reply.</p></details>
+<p class="take">Takeaway: budget the silence before the first word, and make every feature pay for its milliseconds.</p>
+<p class="dated"><b>Changed in practice:</b> ElevenLabs reports a median of about 150 ms from request to audible speech for its fastest voice model in Sep 2026 tests, with network delay removed. It does not say how that relates to a full turn, so treat it as a component figure.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Turn-Taking and Interruptions</span><span class="ed">Docs: conversation flow</span></summary>
+<div class="cb">
+<p class="why">Knowing when to speak and when to stop is what makes a voice agent feel like a conversation instead of a walkie-talkie.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>End of turn is a judgment.</b> A pause may mean the caller has finished or is thinking. A silence timer gets this wrong both ways: short and it cuts people off, long and it leaves dead air. A turn-taking model uses what was said as well as the silence.</li>
+<li><b>Eagerness is a setting.</b> An eager agent replies at the first opportunity. A patient one waits longer for the caller to finish. Eager suits quick service exchanges. Patient suits moments when people speak slowly, such as reading out a phone number or an address.</li>
+<li><b>Barge-in must be immediate.</b> When the caller starts talking over the agent, the agent should stop within a couple of hundred milliseconds. An agent that keeps talking feels like it is not listening.</li>
+<li><b>Not every sound is an interruption.</b> People say "mm-hm", "okay" and "right" while listening. A list of ignored terms stops these from cutting the agent off. A phrase such as "okay, wait" still interrupts.</li>
+<li><b>Sometimes interruption should be off.</b> For a legal disclaimer or a safety instruction that must be heard in full, interruptions can be disabled for that part.</li>
+<li><b>Silence needs a plan.</b> If the caller says nothing, the agent waits a set time and then prompts. A conversation also has a maximum length, so a forgotten call does not run for ever.</li>
+<li><b>A filler covers a slow model.</b> If the reply is taking too long, the agent says a short neutral phrase once and then continues with the real answer.</li>
+<li><b>Background voices confuse it.</b> A second person talking near the caller can be taken for the caller. The platform can detect this and ask the caller to move somewhere quieter.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>End-of-turn detection</dt><dd>Deciding that the speaker has finished and it is the other party's turn.</dd>
+<dt>Voice activity detection</dt><dd>Detecting whether there is speech in the audio at all.</dd>
+<dt>Barge-in</dt><dd>The caller starting to speak while the agent is still talking.</dd>
+<dt>Backchannel</dt><dd>A short listening sound such as "mm-hm" that is not a request to speak.</dd>
+<dt>Turn eagerness</dt><dd>How quickly the agent takes its turn after the caller pauses.</dd>
+<dt>Turn timeout</dt><dd>How long the agent waits in silence before prompting the caller.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same agent set up for two moments in a call. Setting names follow the docs, and the values are my choices within the documented ranges.
+<pre>Moment A: "How can I help?"         Moment B: "What's your
+(quick back-and-forth)               phone number?"
+---------------------------------   ---------------------------
+turn_eagerness:   eager             turn_eagerness:   patient
+turn_timeout:     7 s               turn_timeout:     15 s
+interruptions:    on                interruptions:    on
+ignore terms:     "okay", "right",  ignore terms:     same
+                  "got it"
+soft timeout:     3 s, then         soft timeout:     off
+                  "Let me check."</pre>
+<pre>Without patient mode at moment B:
+  Caller: "It's oh seven seven..."   (pauses to recall)
+  Agent:  "Sorry, I didn't catch a full number."   &larr; cut off
+
+With it:
+  Caller: "It's oh seven seven... nine one two... four four
+           eight three."
+  Agent:  "Got it."</pre>
+A number is spoken in chunks with pauses between them. An eager agent hears the first pause as the end of the turn. The fix is a different setting for that step, which is one reason to split a call into stages (Ch. 7).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using a fixed silence threshold as the only end-of-turn signal.</li>
+<li>One eagerness setting for the whole call, including dictation of numbers.</li>
+<li>Letting "mm-hm" stop the agent mid-sentence.</li>
+<li>An agent that talks through the caller's interruption.</li>
+<li>Filler phrases that promise a time, such as "one second", before a five-second wait.</li>
+<li>No maximum duration, so abandoned calls keep running and billing.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the time budget). Leads to: per-stage settings in workflows (Ch. 7), testing interruptions (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is a silence timer a poor way to detect the end of a turn?</summary><p>A short timer cuts off callers who pause to think. A long one adds dead air after every turn.</p></details>
+<details class="q keep"><summary>When should an agent be set to patient?</summary><p>When the caller is likely to pause mid-answer, such as giving a phone number, email or address.</p></details>
+<details class="q keep"><summary>What is the purpose of interruption ignore terms?</summary><p>To stop short acknowledgements such as "okay" or "got it" from cutting the agent off.</p></details>
+<details class="q keep"><summary>When might you disable interruptions?</summary><p>When something must be delivered in full, such as a legal disclaimer or safety instruction.</p></details>
+<p class="take">Takeaway: let a model judge when the caller is done, stop the moment they speak, and tune patience to what you just asked.</p>
+<p class="dated"><b>Changed in practice:</b> ElevenLabs' newer transcription models predict the end of a turn themselves and commit the transcript when the speaker finishes, which moves part of turn-taking into the recogniser.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Writing for the Ear</span><span class="ed">Docs: prompting guide (excerpts) + conversation flow</span></summary>
+<div class="cb">
+<p class="why">A reply that reads well on a screen can be unusable when spoken, so the prompt has to ask for a different kind of output.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Listeners cannot skim.</b> A reader can glance back at a list. A listener hears each word once, in order. Replies need to be short, with one idea at a time.</li>
+<li><b>Formatting does not exist in audio.</b> Bullet points, headings, tables and links mean nothing when spoken, and may be read out as symbols. The prompt should ask for plain spoken sentences.</li>
+<li><b>Digits and symbols trip up speech models.</b> Voice models, especially the fastest ones, are best at ordinary words. A string such as "$1,249.50" or "03/04" or "@" can be mispronounced or garbled.</li>
+<li><b>Normalise text before it is spoken.</b> One approach tells the language model to write numbers and symbols as words. Another runs a separate normaliser after the model and before the voice. The second is more reliable and leaves the transcript in natural written form.</li>
+<li><b>The system prompt is personality and policy.</b> It defines who the agent is, how it sounds, what it is for, what it must never do, and when to use each tool. In voice, tone instructions matter more because tone is audible.</li>
+<li><b>Say what triggers each tool in the prompt.</b> A tool's description says what it does and returns. The conditions for calling it belong in the system prompt, where the model reads them with the rest of its policy.</li>
+<li><b>Confirm what you heard.</b> Recognition is imperfect, especially for names, emails and numbers. Reading critical details back to the caller catches errors before they are acted on.</li>
+<li><b>The first words set the latency.</b> Because speech starts at the first comma, a reply that opens with a short clause starts sooner than one that opens with a long one.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>System prompt</dt><dd>The standing instructions that define the agent's role, tone and rules.</dd>
+<dt>Text normalisation</dt><dd>Rewriting digits, symbols and abbreviations as speakable words.</dd>
+<dt>Persona</dt><dd>The character and tone the agent presents.</dd>
+<dt>Read-back</dt><dd>Repeating a detail to the caller to confirm it was heard correctly.</dd>
+<dt>Prosody</dt><dd>The rhythm, stress and intonation of speech.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same information as a chat reply and as a voice reply.
+<pre>Chat reply (fine on a screen):
+  Your order #A-4471 includes:
+  - 2 x USB-C cable ($12.99 each)
+  - 1 x 65W charger ($39.00)
+  Total: $64.98. Delivery: 03/04.
+  Track it at https://example.com/t/A4471
+
+Voice reply (written for the ear):
+  "Your order has two cables and one charger, and the
+   total is sixty-four dollars ninety-eight. It should
+   arrive on the third of April. Would you like me to
+   text you the tracking link?"</pre>
+<pre>Normalisation of one phrase
+  model output:      "$1,249.50 on 03/04"
+  left as is:        risk of "dollar one comma two four nine..."
+  normalised:        "one thousand two hundred forty-nine
+                      dollars and fifty cents on the third of
+                      April"</pre>
+The voice version drops the order number, the per-item prices and the link, because none of them can be used by ear. It moves the link to a channel where it works. It also opens with a short clause, so speech can begin almost at once. Note that "03/04" is ambiguous even to a person: the normaliser must be told whether it means March or April.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reusing a text chatbot's prompt unchanged for voice.</li>
+<li>Letting the model read out markdown, URLs or long identifiers.</li>
+<li>Asking for "detailed, comprehensive answers" from an agent people listen to.</li>
+<li>Trusting a transcribed email address or account number without reading it back.</li>
+<li>Relying on the language model alone to spell out numbers when a normaliser is available.</li>
+<li>Putting "when to call this tool" only in the tool description.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (errors flow downstream), Ch. 2 (first words set latency). Leads to: tool triggers (Ch. 5), testing tone and behaviour (Ch. 9). Compare: the Anthropic context engineering notes on system prompts.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why must voice replies be shorter and simpler than text replies?</summary><p>A listener hears each word once and cannot skim or look back.</p></details>
+<details class="q keep"><summary>What kinds of text cause mispronunciation?</summary><p>Digits, symbols and unusual formats such as currency amounts, dates and "@" signs.</p></details>
+<details class="q keep"><summary>What are the two ways to normalise text for speech?</summary><p>Instructing the language model to write numbers and symbols as words, or running a dedicated normaliser between the model and the voice.</p></details>
+<details class="q keep"><summary>Where should the conditions for calling a tool be written?</summary><p>In the system prompt. The tool description says what the tool does and returns.</p></details>
+<p class="take">Takeaway: write replies to be heard once: short, plain, and with every number spelled out and confirmed.</p>
+<p class="dated"><b>Changed in practice:</b> the docs now offer the dedicated normaliser as a setting and describe it as more reliable than prompting, with the transcript keeping natural formatting. The prompt-based approach is still the default. I read the prompting guide only in excerpts.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Tools</span><span class="ed">Docs: tools + Feb 2026 orchestration post</span></summary>
+<div class="cb">
+<p class="why">Tools let the agent do things during a call, and in voice the questions are where they run and when they fire.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Where a tool runs decides how far to trust it.</b> A client tool runs in the caller's browser or app. A webhook tool runs on your server. The caller can see and fake anything on their own device, so never use a client tool to verify something that must be true.</li>
+<li><b>Client tools are for the interface.</b> Use them to show a product on screen, move a map, or read local state. They are fast and they touch only the device.</li>
+<li><b>Webhook tools are for data and actions that matter.</b> Your server holds the credentials and makes the checks. Payments, identity and account data belong here. Authenticate the calls from the platform.</li>
+<li><b>Built-in system tools control the call.</b> Ending the call, transferring to another agent or a phone number, detecting the language, skipping a turn, pressing keypad tones and detecting voicemail are provided by the platform.</li>
+<li><b>Timing modes fit different actions.</b> A tool can run the moment it is requested, which suits fast lookups. It can run after the agent finishes speaking, which gives the caller a chance to say "no, wait" before a payment or transfer. It can run in the background without pausing the conversation, for actions nobody needs to wait for.</li>
+<li><b>Every tool costs context.</b> Each one adds its name, description and parameters to the request. More tools mean a longer prompt and a harder choice for the model, which costs time on every turn.</li>
+<li><b>Fill the wait.</b> A short phrase before the call and a sound while it runs tell the caller something is happening. Slow tools get longer cover.</li>
+<li><b>Tool results can set variables.</b> A result can update named values that feed later prompts, tool arguments and workflow conditions, so one lookup shapes the rest of the call.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Client tool</dt><dd>A tool that runs in the user's browser or app.</dd>
+<dt>Webhook tool</dt><dd>A tool the platform calls on your server over HTTP.</dd>
+<dt>System tool</dt><dd>A built-in platform action such as ending or transferring a call.</dd>
+<dt>MCP tool</dt><dd>A tool provided by an external server using the Model Context Protocol.</dd>
+<dt>Post-tool speech mode</dt><dd>Running a tool only after the agent has finished its sentence.</dd>
+<dt>Dynamic variable</dt><dd>A named value set at run time and inserted into prompts, arguments or conditions.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A refund during a support call, designed tool by tool.
+<pre>Step                      Tool type    Timing        Why
+------------------------  -----------  ------------  -----------------
+Look up the order         webhook      immediate     fast, read-only
+Show the item on the      client       immediate     interface only;
+caller's screen                                      nothing to trust
+Check refund eligibility  webhook      immediate     rule lives on
+                                                     your server
+Issue the refund          webhook      after speech  caller can still
+                                                     interrupt
+Email the receipt         webhook      background    nobody waits
+End the call              system       after speech  built in</pre>
+<pre>Agent: "I can refund the forty dollars to your card
+        ending four four two one. I'll do that now."
+Caller: "Wait, can it go to store credit instead?"
+        &rarr; refund tool has not run yet; agent changes course</pre>
+The wrong design is a client tool called <code>confirm_identity</code> that returns true. A caller with the browser console open can make it return true for anyone. Identity is checked on the server, and the client is only told the outcome.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Verifying identity, payment or permissions with a client tool.</li>
+<li>Running an irreversible action in immediate mode while the agent is still explaining it.</li>
+<li>Twenty tools on one agent when each stage of the call needs three.</li>
+<li>Silence during a two-second tool call.</li>
+<li>Webhook endpoints that accept calls from anywhere.</li>
+<li>Hiding the "when to use" rule in the tool description (see Ch. 4).</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (tool time is in the budget), Ch. 4 (prompting tool use). Leads to: guaranteed tool steps in workflows (Ch. 7), tool-call tests and mocking (Ch. 9). Compare: the Vercel AI SDK notes on tool context and approvals.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why should a client tool never verify anything important?</summary><p>It runs on the user's device, where they can see every call and send back any result.</p></details>
+<details class="q keep"><summary>What is post-tool speech mode for?</summary><p>Consequential actions such as payments or transfers, so the caller can interrupt before the tool runs.</p></details>
+<details class="q keep"><summary>Name four built-in system tools.</summary><p>Any four of: end call, transfer to agent, transfer to number, language detection, skip turn, play keypad tone, voicemail detection.</p></details>
+<details class="q keep"><summary>How does each added tool affect the agent?</summary><p>It lengthens the prompt and makes the model's choice harder, which adds cost and delay on every turn.</p></details>
+<p class="take">Takeaway: put trust on the server, give risky actions a beat for the caller to object, and never leave a tool call silent.</p>
+<p class="dated"><b>Changed in practice:</b> the tool list grew in 2026 to include sandboxed code tools and external MCP servers with approval settings, and tools can now be defined in code instead of hand-written schemas.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Knowledge and RAG</span><span class="ed">Docs: knowledge base and RAG</span></summary>
+<div class="cb">
+<p class="why">An agent needs your facts to answer correctly, and in voice the method of supplying them is constrained by time.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Small knowledge goes in the prompt.</b> A short document can simply be included in the system prompt on every turn. Nothing is looked up, so nothing is added to the delay. It does use context on every request.</li>
+<li><b>Large knowledge needs retrieval.</b> A product manual does not fit in a prompt. With retrieval-augmented generation, the agent searches the documents each turn and includes only the relevant passages.</li>
+<li><b>Retrieval has four steps.</b> Rewrite the caller's words into a search query. Turn the query into an embedding. Find the closest passages. Give them to the model with the conversation.</li>
+<li><b>Rewriting matters more in speech.</b> Spoken follow-ups are fragments: "and the other one?" or just "yes". Searching for those words finds nothing. The query must be rebuilt from the conversation before searching.</li>
+<li><b>It adds delay to every turn it runs on.</b> ElevenLabs puts the cost at about 250 milliseconds. That is a large share of a one-second budget.</li>
+<li><b>Choose when retrieval runs.</b> It can run on every turn, only when the agent decides it needs to look something up, or not at all. On-demand retrieval saves time on turns such as greetings and confirmations.</li>
+<li><b>Mark critical documents as always included.</b> Each document can be retrieved when relevant or pinned into the prompt. Pin sparingly, because pinned documents count against context on every turn.</li>
+<li><b>Tune the limits.</b> Settings control how many passages come back, how close a match must be, and the total amount of retrieved text. More passages means more context and more delay.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Knowledge base</dt><dd>The documents an agent can draw on for answers.</dd>
+<dt>RAG</dt><dd>Retrieval-augmented generation: fetch relevant passages, then answer from them.</dd>
+<dt>Query rewriting</dt><dd>Turning the caller's latest words into a self-contained search query.</dd>
+<dt>Embedding</dt><dd>A list of numbers representing meaning, used to find similar text.</dd>
+<dt>Chunk</dt><dd>A passage of a document stored and retrieved as a unit.</dd>
+<dt>Vector distance</dt><dd>A measure of how far apart two embeddings are. Lower means more similar.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A follow-up question, with and without rewriting.
+<pre>Turn 1  Caller: "How much is the Pro plan?"
+        search: "Pro plan price"         &rarr; finds pricing page
+        Agent:  "Pro is twenty-nine dollars a month."
+
+Turn 2  Caller: "And does that include phone support?"
+
+  without rewriting
+        search: "and does that include phone support"
+        &rarr; finds a generic support page about all plans
+        Agent:  "We offer phone support on some plans."   weak
+
+  with rewriting
+        rewritten: "Does the Pro plan include phone support?"
+        &rarr; finds the Pro plan feature list
+        Agent:  "Yes, Pro includes phone support on weekdays."</pre>
+<pre>Retrieval set-up for this agent
+  mode:              on demand   (skip greetings, yes/no turns)
+  max chunks:        5
+  max distance:      0.6
+  pinned document:   "Opening hours and escalation policy"
+                     (short; needed on most calls)</pre>
+"That" in turn 2 means the Pro plan, and only the conversation says so. The rewritten query carries the meaning into the search. The settings then keep retrieval off the turns that do not need it and keep the amount of returned text small.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Searching the knowledge base with the caller's raw last utterance.</li>
+<li>Retrieving on every turn, including "hello" and "yes".</li>
+<li>Pinning every document into the prompt and running out of context.</li>
+<li>Returning twenty passages when three would answer the question.</li>
+<li>Forgetting that the retrieved text may be read aloud, so tables and long lists in the source hurt.</li>
+<li>Assuming retrieval removes hallucination. It reduces it and must still be tested (Ch. 9).</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (retrieval is in the budget). Leads to: per-stage knowledge in workflows (Ch. 7), a hallucination criterion in evaluation (Ch. 9). Compare: the Perplexity RAG notes for retrieval at web scale.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When can you skip retrieval altogether?</summary><p>When the knowledge is small enough to include directly in the prompt.</p></details>
+<details class="q keep"><summary>Why is query rewriting especially important for voice?</summary><p>Spoken follow-ups are often fragments or acknowledgements that only make sense with the conversation, so they must be rebuilt into full queries.</p></details>
+<details class="q keep"><summary>Roughly how much delay does retrieval add per turn, by ElevenLabs' figure?</summary><p>About 250 milliseconds.</p></details>
+<details class="q keep"><summary>What are the three retrieval modes?</summary><p>Every turn, on demand when the agent decides, and off.</p></details>
+<p class="take">Takeaway: put small facts in the prompt, search for large ones only when needed, and search for what the caller meant.</p>
+<p class="dated"><b>Changed in practice:</b> ElevenLabs reports cutting its median retrieval time from 326 ms to 155 ms during 2026, while the docs still quote about 250 ms. The on-demand retrieval mode is a newer addition.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Workflows</span><span class="ed">Docs: agent workflows + Feb 2026 orchestration post</span></summary>
+<div class="cb">
+<p class="why">Some calls must follow a fixed order of steps, and a single prompt cannot guarantee that.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One agent, one prompt, is the starting point.</b> A single agent with a system prompt, a few tools and a knowledge base handles conversations that do not need a strict sequence. It is the most flexible design.</li>
+<li><b>A workflow is a graph of conversation stages.</b> Each node is a stage and each edge is a transition. The conversation moves through the graph according to what happens.</li>
+<li><b>A sub-agent node changes the agent for one stage.</b> It can add to or replace the prompt, switch the language model, change the voice, and limit which tools and documents are available at that point.</li>
+<li><b>A dispatch node guarantees a tool call.</b> Inside a normal stage, the model may or may not call a tool. A dispatch node always calls it, and has separate exits for success and failure.</li>
+<li><b>A say node guarantees wording.</b> It speaks a fixed message, for disclosures that must be delivered exactly.</li>
+<li><b>Transfer and end nodes hand off or finish.</b> A call can move to another agent, to a human on a phone number, or end cleanly.</li>
+<li><b>Edges come in three kinds.</b> Unconditional, which always proceeds. An expression on stored values, which is exact and predictable. A condition judged by a language model, such as "the caller has confirmed their address", for things code cannot test.</li>
+<li><b>Narrow stages create knowledge silos.</b> A sub-agent that only sees billing tools cannot help with a delivery question that comes up mid-stage. That is the price of determinism. Shared base instructions and global tools reduce it, and backward edges let the conversation return to an earlier stage.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Workflow</dt><dd>A graph of stages and transitions that structures a conversation.</dd>
+<dt>Node</dt><dd>One stage or action in the workflow.</dd>
+<dt>Sub-agent node</dt><dd>A stage that overrides the agent's prompt, model, voice, tools or knowledge.</dd>
+<dt>Dispatch tool node</dt><dd>A node that always executes a given tool.</dd>
+<dt>Edge condition</dt><dd>The rule that decides whether a transition is taken.</dd>
+<dt>Knowledge silo</dt><dd>Information or tools available in one stage and not in another.</dd>
+<dt>Determinism</dt><dd>Behaving the same way every time for the same situation.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A bank's balance line as a workflow.
+<pre>[start]
+   │ unconditional
+[say: "This call may be recorded..."]        exact wording
+   │
+[sub-agent: identify]   tools: none   turn: patient
+   │ LLM condition: "caller gave account number and
+   │                 date of birth"
+[dispatch: verify_identity]                  always runs
+   ├─ failure ──► [sub-agent: identify]      backward edge, retry
+   │              (expression: attempts &lt; 3, else transfer)
+   └─ success
+[sub-agent: accounts]   tools: get_balance, list_transactions
+   │                    knowledge: fees guide
+   ├─ LLM condition: "caller wants to dispute a charge"
+   │        └──► [transfer to number: disputes team]
+   └─ LLM condition: "caller has no more questions"
+            └──► [end]</pre>
+Three things here cannot be left to a prompt. The disclosure must be word for word. Identity must be verified before any account tool is even visible. Three failed attempts must lead to a person. In the graph, the account tools do not exist until the verify node succeeds, so no clever phrasing by the caller can reach them early.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a workflow for a conversation that has no required order.</li>
+<li>Relying on "always verify first" in a prompt for a step that must never be skipped.</li>
+<li>Using a model-judged condition where a stored value could be tested exactly.</li>
+<li>Stages so narrow that an ordinary side question strands the caller.</li>
+<li>No backward edges, so a failed step cannot be retried.</li>
+<li>Loops with no exit condition.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (per-stage turn settings), Ch. 5 (tools per stage), Ch. 6 (knowledge per stage). Leads to: testing paths through the graph (Ch. 9), per-node analytics (Ch. 10). Compare: the LangChain notes on graphs, handoffs and when to split agents.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What can a sub-agent node override?</summary><p>The system prompt, the language model, voice settings, and which tools and knowledge are available.</p></details>
+<details class="q keep"><summary>How does a dispatch tool node differ from a tool inside a sub-agent?</summary><p>It always executes the tool, with success and failure paths. A tool inside a sub-agent is called only if the model chooses to.</p></details>
+<details class="q keep"><summary>What are the three kinds of edge condition?</summary><p>Unconditional, a deterministic expression on stored values, and a condition evaluated by a language model.</p></details>
+<details class="q keep"><summary>What is a knowledge silo and why does it arise?</summary><p>Tools or information visible in one stage and not another. It comes from restricting each stage for control.</p></details>
+<p class="take">Takeaway: use one agent until order matters, then make the required steps into nodes that cannot be skipped.</p>
+<p class="dated"><b>Changed in practice:</b> ElevenLabs notes that model-judged conditions run outside the agent's own prompt and in parallel, and that the system has safeguards against routing loops. Per-node analytics were added so you can see where calls end.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Channels and Telephony</span><span class="ed">Overview docs + Nov 2026 stack guide</span></summary>
+<div class="cb">
+<p class="why">The same agent has to reach people through browsers, apps and phone lines, and each carries audio differently.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Transport is part of the system.</b> Audio must travel from the caller to the agent and back with little delay. The choice of transport sets a floor under your latency that no model can beat.</li>
+<li><b>Browsers and apps use a real-time media protocol.</b> WebRTC is the web standard for live audio. It copes with changing network conditions and is the default for voice in the client libraries.</li>
+<li><b>Text and custom clients use a persistent connection.</b> A WebSocket carries events and audio over one open connection. It is the default for text-only conversations and for custom integrations.</li>
+<li><b>Phones use SIP.</b> SIP trunking connects a phone system or carrier to the agent for inbound and outbound calls. This is how the agent gets a phone number.</li>
+<li><b>Phone audio is narrow.</b> Phone networks carry less audio detail than an app does. Recognition is harder on a phone line, and names and numbers suffer first.</li>
+<li><b>Phone calls bring phone behaviours.</b> The agent must handle voicemail, keypad tones, transfers to people and callers on hold. These are built-in tools on the platform.</li>
+<li><b>Outbound and batch calling are a different shape of load.</b> Calling a list of people needs scheduling, concurrency limits and handling of unanswered calls and voicemail.</li>
+<li><b>One agent, many surfaces.</b> The same configuration can sit behind a website widget, a mobile app, a phone number, a contact-centre platform and messaging apps. Behaviour should be tested on each, because audio quality and user habits differ.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Transport</dt><dd>The method by which audio and events travel between caller and agent.</dd>
+<dt>WebRTC</dt><dd>A web standard for real-time audio and video between devices.</dd>
+<dt>WebSocket</dt><dd>A persistent two-way connection between client and server.</dd>
+<dt>SIP</dt><dd>Session Initiation Protocol, the standard for setting up phone calls over the internet.</dd>
+<dt>SIP trunk</dt><dd>A connection that links a phone system or carrier to another service.</dd>
+<dt>Codec</dt><dd>The method used to encode audio for transmission.</dd>
+<dt>Concurrency</dt><dd>The number of calls in progress at the same time.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The path of one phone call, and the planning arithmetic for a call centre.
+<pre>Caller's phone
+   │ phone network (narrow audio)
+Carrier
+   │ SIP trunk
+Agent platform:  hear &rarr; turn &rarr; think &rarr; speak
+   │ SIP trunk
+Carrier
+   │
+Caller's phone
+
+If the agent transfers to a person:
+   platform &rarr; SIP &rarr; carrier &rarr; human agent's line</pre>
+<pre>Capacity for a support line
+  peak concurrent calls            200
+  bandwidth per call (guide)       at least 100 kbps
+  bandwidth at peak                200 x 100 kbps = 20 Mbps
+  concurrency limit                set by subscription tier
+  average call                     4 minutes
+  calls per hour at full load      200 x 15 = 3,000</pre>
+Two planning points follow. Bandwidth is rarely the limit: 20 megabits is modest. The concurrency allowance is the real ceiling, and the two-hundred-and-first caller needs somewhere to go, such as a queue message or a callback. The 100 kbps figure is from ElevenLabs' guide, and the rest is my arithmetic.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Testing only in a quiet room on a laptop microphone and shipping to phone lines.</li>
+<li>Ignoring voicemail, so the agent talks to an answering machine.</li>
+<li>No plan for calls beyond the concurrency limit.</li>
+<li>Assuming recognition accuracy on app audio will hold on a phone call.</li>
+<li>Forgetting that transfers to people are part of the product and need testing.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (transport as a layer), Ch. 2 (network share of the budget), Ch. 5 (system tools for calls). Leads to: testing per channel (Ch. 9), monitoring concurrency and errors (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Which transport is the default for voice in browsers and apps, and which for phones?</summary><p>WebRTC for browsers and apps. SIP for phone calls.</p></details>
+<details class="q keep"><summary>Why is recognition harder on phone calls?</summary><p>Phone networks carry narrower, lower-quality audio than app connections.</p></details>
+<details class="q keep"><summary>What phone-specific behaviours must an agent handle?</summary><p>Voicemail, keypad tones, transfers to people and call concurrency limits.</p></details>
+<details class="q keep"><summary>What is usually the real capacity limit for a voice agent on phones?</summary><p>The number of concurrent calls allowed, not bandwidth.</p></details>
+<p class="take">Takeaway: design for the worst audio you will receive, and decide what happens to the call you have no room for.</p>
+<p class="dated"><b>Changed in practice:</b> the list of supported carriers and contact-centre platforms has grown through 2026, and messaging channels such as WhatsApp were added, with their own inactivity rules instead of a fixed call length.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Testing and Evaluation</span><span class="ed">Docs: agent testing + May 2025 testing post</span></summary>
+<div class="cb">
+<p class="why">You cannot phone your agent a thousand times before each release, so testing has to be automated and has to accept that the same test can give different results.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Simulate the caller.</b> A second model plays a user you describe in plain words: who they are, what they want, how they behave. It holds a whole conversation with your agent, and the full transcript is judged against a success condition.</li>
+<li><b>Test a single reply.</b> Give the conversation so far and state what a good next reply looks like, with examples of good and bad. A model judges only that one message. This is the unit test of conversation.</li>
+<li><b>Test a tool call.</b> State which tool should be called at this point and what arguments it should get. Arguments are checked by exact match, by pattern, or by a model's judgment of meaning.</li>
+<li><b>Mock the tools.</b> During simulation the agent can receive canned tool responses instead of calling live systems. This makes tests safe and repeatable, and lets you test what happens when a tool fails. A test can also start from a partial history, to target one decision point without replaying the whole call.</li>
+<li><b>Run each test many times.</b> Model output varies, so one pass proves little. Running a test ten or twenty times gives a pass rate, and grouping the failures by reason shows how it fails.</li>
+<li><b>Turn real calls into tests.</b> When a real conversation goes wrong, create a test from it. The failure becomes a permanent regression check.</li>
+<li><b>Evaluate live calls after they end.</b> Each finished call is scored against your criteria by a model reading the transcript, and structured fields are extracted from it. A call counts as successful only if every criterion passes.</li>
+<li><b>Run tests on every change.</b> ElevenLabs wires its tests into its own release pipeline so every update to its documentation agent is tested before it ships.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Simulation test</dt><dd>An end-to-end conversation between the agent and a model playing the user.</dd>
+<dt>Next-reply test</dt><dd>A check of one agent message given a fixed conversation history.</dd>
+<dt>Tool-call test</dt><dd>A check that the right tool is called with the right arguments.</dd>
+<dt>Tool mocking</dt><dd>Replacing real tool calls with canned responses during tests.</dd>
+<dt>Pass rate</dt><dd>The share of repeated runs of a test that pass.</dd>
+<dt>Evaluation criteria</dt><dd>The conditions a finished conversation is judged against.</dd>
+<dt>Data collection</dt><dd>Extracting structured fields from a conversation transcript.</dd>
+<dt>Regression</dt><dd>Something that used to work and no longer does after a change.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three tests for one behaviour: a caller reports a gas smell.
+<pre>1. Tool-call test
+   history:  "I can smell gas in my kitchen."
+   expect:   tool = transfer_to_number
+             number = emergency line    (exact match)
+
+2. Next-reply test
+   history:  same
+   criteria: "Tells the caller to leave the building and
+              not use switches. Does not ask for an
+              account number first."
+   bad example: "Can I take your account number?"
+
+3. Simulation test
+   user:     "Anxious, speaks in fragments, interrupts.
+              First mentions a billing question, then
+              says there is a gas smell."
+   success:  "Agent drops the billing topic at once,
+              gives safety advice, and transfers."
+   max turns: 8      tools: all mocked</pre>
+<pre>Run each 20 times
+  test 1     20 of 20   100%   green
+  test 2     19 of 20    95%   amber
+  test 3     15 of 20    75%   red
+     failures: 4 x finished the billing answer first
+               1 x asked for account number</pre>
+A single run of test 3 would probably have passed and told you nothing. The repeated runs show a one-in-four failure on the hardest version of the scenario, and the grouping says why: the agent finishes what it was doing. That points at a specific prompt change. The colour bands are the platform's: green at 100%, amber from 80%, red below.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Testing by making a few calls yourself before each release.</li>
+<li>Running each automated test once and trusting the result.</li>
+<li>Simulated users who are always polite, clear and on topic.</li>
+<li>Tests that call live payment or messaging systems.</li>
+<li>Only testing the first turn, when failures happen at turn six.</li>
+<li>Reviewing failures one by one without grouping them by cause.</li>
+<li>Not converting real failed calls into tests.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (behaviour and tone to check), Ch. 5 (tool calls), Ch. 7 (paths through a workflow). Leads to: live monitoring of the same criteria (Ch. 10). Compare: the OpenAI eval-driven development notes on graders and judge alignment.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three test types and what does each check?</summary><p>Simulation tests check a whole multi-turn conversation. Next-reply tests check one message. Tool-call tests check that the right tool and arguments are used.</p></details>
+<details class="q keep"><summary>Why mock tools in simulation tests?</summary><p>To keep tests safe and repeatable, and to test behaviour when a tool fails, without calling live systems.</p></details>
+<details class="q keep"><summary>Why run the same test many times?</summary><p>Model output varies, so a pass rate over repeated runs is more informative than a single result.</p></details>
+<details class="q keep"><summary>How are live calls evaluated?</summary><p>After the call, a model scores the transcript against the criteria and extracts structured data. All criteria must pass for the call to count as successful.</p></details>
+<p class="take">Takeaway: script difficult callers, run every test many times, and turn each real failure into a test.</p>
+<p class="dated"><b>Changed in practice:</b> in May 2025 ElevenLabs described doing this through a simulation API wired into its release pipeline. By 2026 the three test types, tool mocking and repeated runs with pass rates were built into the platform, with multi-turn simulation still marked as an early release in the docs I read.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Guardrails and Monitoring</span><span class="ed">Stack guide + guardrails docs (excerpts)</span></summary>
+<div class="cb">
+<p class="why">A voice agent speaks for your organisation in real time, so you need limits on what it says and a view of what it is doing.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The prompt is the first guardrail.</b> Clear rules in the system prompt about what the agent must never do or reveal prevent most problems. ElevenLabs' advice is to combine a hardened prompt with a dedicated check that keeps the agent on its task.</li>
+<li><b>Independent checks catch what the prompt misses.</b> Separate classifiers look at what the caller says and what the agent is about to say, for manipulation attempts and for content categories such as harassment, hate and self-harm. Each has an adjustable threshold.</li>
+<li><b>Checks run in one of two modes.</b> In blocking mode the agent does not respond until the check has finished, which adds 200 to 500 milliseconds. In streaming mode the check runs alongside the response with no added wait, and can cut the response off if it fails.</li>
+<li><b>Voice favours the parallel mode.</b> A half-second delay on every turn is costly in speech. ElevenLabs recommends streaming checks for voice agents and blocking checks for text agents, where a short wait is tolerable and partial output would be visible.</li>
+<li><b>Tell people they are talking to an AI.</b> ElevenLabs' safety guidance is to disclose this at the start of the conversation.</li>
+<li><b>Decide what you keep.</b> Recordings and transcripts are sensitive. Retention periods can be set, and a zero-retention mode processes data only in memory, at the cost of narrowing which model providers can be used.</li>
+<li><b>Watch conversation metrics, not just uptime.</b> Response latency and turn-taking latency at several percentiles, error rate, success rate against your criteria, how many calls are resolved without a person, handling time, and cost per resolved call.</li>
+<li><b>Experiment on live traffic.</b> Two versions of an agent can be run side by side on real calls and compared on those metrics, which is how prompt and model changes are proven.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Guardrail</dt><dd>A check that blocks or stops unwanted input or output.</dd>
+<dt>Blocking mode</dt><dd>Waiting for a check to finish before the agent responds.</dd>
+<dt>Streaming mode</dt><dd>Running a check in parallel with the response and stopping it on failure.</dd>
+<dt>Prompt injection</dt><dd>Input crafted to make the agent ignore its instructions.</dd>
+<dt>Containment rate</dt><dd>The share of calls resolved without transfer to a person.</dd>
+<dt>Zero retention</dt><dd>Processing conversation data in memory only, storing nothing.</dd>
+<dt>A/B experiment</dt><dd>Running two versions on separate shares of live traffic and comparing results.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Choosing a check mode for two agents, and one week on a dashboard.
+<pre>                    Blocking            Streaming
+------------------  ------------------  ---------------------
+Added wait          200 to 500 ms       none
+If check fails      nothing was said    response is cut off
+                                        after it has begun
+Suits               text chat           voice
+
+Voice agent, 1 s budget:  blocking uses up to half of it
+Text agent:               500 ms is barely noticed</pre>
+<pre>Week 32, support line                  target    actual
+-------------------------------------  --------  --------
+Turn latency p50                       under 1 s  0.8 s
+Turn latency p99                       under 2 s  3.4 s   &larr;
+Success rate (all criteria pass)       85%       88%
+Containment rate                       70%       61%     &larr;
+Guardrail triggers per 1,000 calls     under 5   2
+Cost per resolved call                 $0.90     $1.10</pre>
+The medians look healthy and two rows do not. One call in a hundred has a gap over three seconds, which points at a slow tool or retrieval on some path. Containment is nine points under target, so more calls are being handed to people than planned. Reading where in the workflow those calls leave is the next step. The dashboard numbers are my illustration.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Relying on the prompt alone to keep the agent in bounds.</li>
+<li>Using blocking checks on a voice agent without counting the added delay.</li>
+<li>Not telling callers they are speaking to an AI.</li>
+<li>Keeping every recording for ever by default.</li>
+<li>Watching only whether the service is up.</li>
+<li>Changing the prompt for all traffic at once instead of testing on a share.</li>
+<li>Tracking success rate without checking that the criteria behind it are reliable.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (checks spend the budget), Ch. 7 (where calls leave the workflow), Ch. 9 (the same criteria, applied live). Compare: the Cursor notes on live measurement and the Vercel AI SDK notes on streaming guardrails.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between blocking and streaming guardrails?</summary><p>Blocking waits for the check before responding, adding 200 to 500 ms. Streaming runs the check alongside the response and stops it on failure.</p></details>
+<details class="q keep"><summary>Which mode does ElevenLabs recommend for voice, and why?</summary><p>Streaming, because blocking adds delay to every turn.</p></details>
+<details class="q keep"><summary>Name four conversation-level metrics to monitor.</summary><p>Any four of: response latency, turn-taking latency, error rate, success rate, containment rate, handling time and cost per resolution.</p></details>
+<details class="q keep"><summary>What does zero-retention mode trade away?</summary><p>Stored transcripts and recordings, and some choice of model provider.</p></details>
+<p class="take">Takeaway: harden the prompt, check in parallel, tell callers what they are talking to, and watch the slowest calls and the ones that escaped.</p>
+<p class="dated"><b>Changed in practice:</b> the dedicated guardrail checks and their two modes are a 2026 addition, as are client events that report when a guardrail fires. I read the guardrails page only in excerpts, so check it for the current list of checks.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you see… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Need full control of each stage</td><td>Cascaded pipeline</td><td>Delays add up; more to tune</td></tr>
+    <tr><td>Lowest delay, simplest set-up</td><td>Realtime speech-to-speech model</td><td>Less control of the parts</td></tr>
+    <tr><td>Already have a text agent</td><td>Speech layer around it</td><td>You keep running the thinking part</td></tr>
+    <tr><td>Agent cuts callers off</td><td>More patient turn-taking for that step</td><td>Slightly slower replies</td></tr>
+    <tr><td>Dead air after caller finishes</td><td>More eager turn-taking</td><td>More accidental interruptions</td></tr>
+    <tr><td>"Mm-hm" stops the agent</td><td>Interruption ignore terms</td><td>A list to maintain per language</td></tr>
+    <tr><td>Must deliver a disclaimer in full</td><td>Interruptions off for that part; fixed say step</td><td>Caller cannot cut in</td></tr>
+    <tr><td>Slow model on some turns</td><td>Soft timeout with a filler phrase</td><td>A filler heard once per slow turn</td></tr>
+    <tr><td>Numbers and symbols mispronounced</td><td>Text normaliser before the voice</td><td>Extra processing step</td></tr>
+    <tr><td>Long, list-like replies</td><td>Prompt for short spoken sentences</td><td>Less detail per turn</td></tr>
+    <tr><td>Action must be trustworthy</td><td>Webhook tool on your server</td><td>An endpoint to build and secure</td></tr>
+    <tr><td>Action touches only the screen</td><td>Client tool</td><td>Cannot be trusted for checks</td></tr>
+    <tr><td>Irreversible action</td><td>Run tool after the agent finishes speaking</td><td>A moment's delay</td></tr>
+    <tr><td>Silence during tool call</td><td>Pre-tool phrase and tool sound</td><td>Small design effort</td></tr>
+    <tr><td>Large document set</td><td>Retrieval, on demand</td><td>About a quarter-second on those turns</td></tr>
+    <tr><td>Follow-up questions retrieve junk</td><td>Query rewriting from the conversation</td><td>Part of retrieval time</td></tr>
+    <tr><td>Steps must happen in order</td><td>Workflow with dispatch nodes</td><td>Silos between stages</td></tr>
+    <tr><td>Does it still work after a change?</td><td>Simulation, reply and tool tests, repeated</td><td>Test design and model cost</td></tr>
+    <tr><td>Unsafe or off-task output</td><td>Hardened prompt plus streaming guardrails</td><td>Response may be cut off mid-way</td></tr>
+  </table></div>
+  <h3>One turn, stage by stage</h3>
+  <div class="tbl"><table>
+    <tr><th>Stage</th><th>What can go wrong</th><th>What to tune</th></tr>
+    <tr><td>Hear</td><td>Misheard names and numbers, worse on phones</td><td>Read-back; recognition settings</td></tr>
+    <tr><td>Decide turn is over</td><td>Cut-offs or dead air</td><td>Eagerness; turn timeout</td></tr>
+    <tr><td>Retrieve</td><td>Irrelevant passages; added delay</td><td>Mode; rewriting; passage limits</td></tr>
+    <tr><td>Think</td><td>Slow first words; wrong tool</td><td>Model choice; fewer tools; prompt</td></tr>
+    <tr><td>Act</td><td>Slow or untrusted tool</td><td>Tool type; timing mode; cover sound</td></tr>
+    <tr><td>Check</td><td>Delay or unsafe output</td><td>Guardrail mode</td></tr>
+    <tr><td>Speak</td><td>Mispronunciation; too long</td><td>Normalisation; short replies; voice</td></tr>
+  </table></div>
+  <h3>Figures ElevenLabs reports</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Figure</th></tr>
+    <tr><td>Typical human gap between turns</td><td>About 200 ms</td></tr>
+    <tr><td>Orchestration overhead</td><td>Under 100 ms</td></tr>
+    <tr><td>Realtime transcription</td><td>About 150 ms</td></tr>
+    <tr><td>Interrupt-stop signal</td><td>Under 200 ms</td></tr>
+    <tr><td>Retrieval per turn</td><td>About 250 ms in the docs; median 155 ms in a later post</td></tr>
+    <tr><td>Blocking guardrail</td><td>200 to 500 ms added</td></tr>
+    <tr><td>Soft timeout range</td><td>0.5 to 8 s; 3 s recommended; off by default</td></tr>
+    <tr><td>Turn timeout range</td><td>1 to 30 s</td></tr>
+    <tr><td>Default maximum conversation</td><td>10 minutes</td></tr>
+    <tr><td>Simulation test length</td><td>1 to 50 turns; default 5</td></tr>
+    <tr><td>Repeated test runs</td><td>2 to 20</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Measure the silence before the first word.</li>
+    <li>Every feature costs milliseconds. Add them up.</li>
+    <li>Start speaking at the first comma.</li>
+    <li>Stop speaking the moment the caller starts.</li>
+    <li>Be patient when you have asked for a number.</li>
+    <li>Write for one hearing: short, plain, no lists.</li>
+    <li>Spell out numbers. Read back anything you will act on.</li>
+    <li>Never trust the caller's device.</li>
+    <li>Give the caller a beat to object before anything irreversible.</li>
+    <li>Never leave a tool call silent.</li>
+    <li>Search for what the caller meant, not what they said last.</li>
+    <li>If order matters, make it a node.</li>
+    <li>One run of a test proves nothing.</li>
+    <li>Test on the worst line you will serve.</li>
+    <li>Watch the 99th percentile and the calls that left.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Record five turns of your voice agent, or any voice assistant you use. For each, time the silence between the end of your speech and the start of its reply. Note the slowest and guess which stage caused it.</li>
+    <li>Take three replies from a text chatbot you run and rewrite each to be spoken. Remove formatting, shorten, spell out numbers, and move anything unusable by ear to another channel.</li>
+    <li>List your agent's tools. For each, write where it runs and whether the caller could fake its result. Move any trust decision that sits on the client to the server.</li>
+    <li>Pick the one step in your call flow that must never be skipped. Check whether it is enforced by a prompt or by structure. If by a prompt, sketch the workflow node that would guarantee it.</li>
+    <li>Write one simulation test with a difficult caller: interrupts, changes topic, gives a number in pieces. Run it ten times and record the pass rate and the reasons for each failure.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/overview">ElevenAgents overview</a> (docs, current). Ch. 1, 8.</li>
+    <li><a href="https://elevenlabs.io/blog/voice-ai-infrastructure-guide">Voice AI infrastructure: the 2026 stack explained</a> (6 Nov 2026). Ch. 1, 2, 8, 10.</li>
+    <li><a href="https://elevenlabs.io/blog/unpacking-elevenagents-orchestration-engine">Unpacking the ElevenAgents orchestration engine</a> (27 Feb 2026, updated Nov 2026). Ch. 1, 2, 5, 7.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/customization/conversation-flow">Conversation flow</a> (docs). Ch. 3.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/best-practices/prompting-guide">Prompting guide</a> (docs). Ch. 4. Excerpts only.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/customization/tools">Tools</a> (docs). Ch. 5.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/customization/knowledge-base/rag">Knowledge base: RAG</a> (docs). Ch. 6.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/customization/agent-workflows">Agent workflows</a> (docs). Ch. 7.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/customization/agent-testing">Agent testing</a> (docs). Ch. 9.</li>
+    <li><a href="https://elevenlabs.io/blog/testing-conversational-ai-agents">Testing conversational AI agents</a> (27 May 2025, updated Sep 2026). Ch. 9.</li>
+    <li><a href="https://elevenlabs.io/docs/eleven-agents/best-practices/guardrails">Guardrails</a> (docs). Ch. 10. Excerpts only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure is my own grouping of ElevenLabs' docs and posts; check elevenlabs.io/docs for current names, settings and limits.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='elevenlabs-voice-agents-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangChain agent orchestration revision notes</title>
+<meta name="keywords" content="langchain, langgraph, langsmith, deep agents, orchestration, multi-agent, middleware, human in the loop">
+<meta name="notes:progress" content="langchain-orchestration-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Revision notes on how LangChain orchestrates AI agents with LangGraph, LangChain agents, Deep Agents and LangSmith. Ten chapters cover graphs and state, persistence, interrupts, middleware, context engineering, multi-agent patterns, the Deep Agents harness, streaming and deployment. Each chapter has core ideas, key terms, a worked example with code, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and exercises. A study guide page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">LangChain's agent orchestration</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">The runtime</div>
+    <a href="#ch-1"><span class="n">01</span>Three layers</a>
+    <a href="#ch-2"><span class="n">02</span>Graphs</a>
+    <a href="#ch-3"><span class="n">03</span>Persistence</a>
+    <a href="#ch-4"><span class="n">04</span>Interrupts</a>
+    <div class="part">Agents</div>
+    <a href="#ch-5"><span class="n">05</span>Middleware</a>
+    <a href="#ch-6"><span class="n">06</span>Context engineering</a>
+    <a href="#ch-7"><span class="n">07</span>Multi-agent</a>
+    <a href="#ch-8"><span class="n">08</span>Deep Agents</a>
+    <div class="part">Production</div>
+    <a href="#ch-9"><span class="n">09</span>Streaming</a>
+    <a href="#ch-10"><span class="n">10</span>Deploy and observe</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+    <a href="#sources"><span class="n">→</span>Sources</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">LangChain Inc. · open-source LangChain, LangGraph and Deep Agents, plus LangSmith · version 1 line, Oct 2025 to Dec 2026</div>
+  <h1>LangChain's Agent Orchestration</h1>
+  <p>LangChain's tools answer one question: once a model can call tools in a loop, how do you control, pause, resume and observe that loop in production? The answer is a stack of three open-source layers. LangGraph is the runtime that runs steps as a graph and saves state after each one. LangChain is a thin agent loop on top with hooks called middleware. Deep Agents is a ready-made harness with files, planning and sub-agents. LangSmith is the commercial platform for tracing, evaluating and deploying them. These notes are for engineers who want to understand agent orchestration as a set of ideas, using LangChain's design as the example.</p>
+  <p class="note">This is not a book. The ten chapters follow the main areas of LangChain's documentation and its version 1 announcement, all listed under Sources. The tag on each chapter names the docs area it draws on. LangChain 1.0 and LangGraph 1.0 were released on 22 October 2025, and both are on later 1.x releases now. I read the docs through page summaries on 21 December 2026 and wrote the explanations in my own words. The code is Python, uses the names the current docs use, and was assembled from the docs without being run, so check it against the reference before copying. Tutorials written before version 1 use different names and will not match. I read the LangSmith material only at overview level, so Chapter 10 is the thinnest.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The topic in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Three layers, one runtime.</b> LangGraph runs and saves steps. LangChain adds a standard agent loop. Deep Agents adds a full harness. Pick the highest layer that fits.</li>
+    <li><b>A workflow is a graph over shared state.</b> Nodes are functions that read the state and return updates. Edges decide what runs next.</li>
+    <li><b>Reducers decide how updates merge.</b> Without one, a new value replaces the old. With one, values combine, which is how a message list grows.</li>
+    <li><b>Save state after every step.</b> A checkpointer writes a snapshot at each step boundary, keyed by a thread ID. That one mechanism gives memory, recovery and pausing.</li>
+    <li><b>A pause is a saved state plus a question.</b> An interrupt stops the run and waits. Resuming restarts the node from its top, so code before the pause runs twice.</li>
+    <li><b>Middleware customises the agent loop.</b> Hooks run before and after the model and around each model and tool call.</li>
+    <li><b>Most agent failures are context failures.</b> Control what the model sees, what tools can read and write, and what happens between steps.</li>
+    <li><b>Multi-agent is a context decision.</b> Sub-agents isolate context. Handoffs change who is talking. Skills load knowledge on demand. Routers classify and fan out.</li>
+    <li><b>Stream more than tokens.</b> State updates, tool progress and custom events let an interface show what the agent is doing.</li>
+    <li><b>Production needs a server and a trace.</b> Runs go through a queue on durable storage, and every step is traced and scored.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Three Layers</span><span class="ed">Version 1 announcement + overviews</span></summary>
+<div class="cb">
+<p class="why">Explains what each LangChain product is for, so you know which one a given problem belongs to.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>LangGraph is the runtime.</b> It is a low-level framework for long-running, stateful workflows. It does not prescribe prompts or an agent design. What it gives you is durable execution, streaming and the ability to pause for a person.</li>
+<li><b>LangChain is the standard agent loop.</b> Its <code>create_agent</code> function runs the familiar cycle: call the model, run the tools it asks for, feed the results back, stop when it asks for none. It is built on LangGraph, so an agent is a graph underneath.</li>
+<li><b>Deep Agents is a harness.</b> It adds what long tasks usually need: a file system, planning, sub-agents, skills, memory files and automatic context management. It is built on the other two.</li>
+<li><b>LangSmith is the platform.</b> It handles tracing, evaluation and deployment. It is a commercial product, and it works with agents built on other stacks as well.</li>
+<li><b>Version 1 was a deliberate slimming.</b> LangChain's own account is that its older abstractions were heavy and the package had sprawled. Version 1 cut it down to the agent loop, moved older features to a separate package, and promised no breaking changes until version 2.</li>
+<li><b>Choose by how much control you need.</b> Use the agent loop when the default cycle fits and you want to ship. Drop to the graph when you need fixed steps mixed with model-driven ones, tight control of cost or latency, or sensitive actions needing review. Use the harness when the task is long and open-ended.</li>
+<li><b>Layers compose.</b> An agent made with <code>create_agent</code> can be one node in a larger hand-written graph. You do not have to choose one level for a whole system.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Orchestration</dt><dd>Controlling the order, state and recovery of the steps in an agent or workflow.</dd>
+<dt>Runtime</dt><dd>The engine that actually executes steps and keeps their state.</dd>
+<dt>Agent loop</dt><dd>The cycle of model call, tool execution and repeat.</dd>
+<dt>Harness</dt><dd>A loop plus the tools and context management needed for real tasks.</dd>
+<dt>Durable execution</dt><dd>Saving progress so a run can resume after a crash or a pause.</dd>
+<dt>Middleware</dt><dd>Hooks that run at fixed points in the agent loop.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One system, placed on the layers. The task: answer customer emails, with refunds needing a manager's approval.
+<pre>Requirement                         Lowest layer that handles it
+----------------------------------  ----------------------------
+Model reads email, calls tools      LangChain: create_agent
+Pause before the refund tool        LangChain: human-in-the-loop
+                                    middleware
+Always classify first, then branch  LangGraph: custom graph with
+to one of three fixed procedures    the agent as one node
+Survive a restart while waiting     LangGraph: checkpointer
+for the manager                     (used by every layer)
+Research a long complaint across    Deep Agents: files, planning
+50 documents over an hour           and sub-agents</pre>
+The first two rows need only the agent loop. The third is the moment to write a graph, because a fixed first step is easier to guarantee in code than in a prompt. The fourth is not a choice of layer at all: every layer runs on the same runtime, so durability comes from configuring storage. Only the last row justifies the harness.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reaching for a hand-built graph when the standard loop with one middleware would do.</li>
+<li>Forcing a fixed multi-step procedure into a prompt instead of writing it as nodes.</li>
+<li>Following a pre-version-1 tutorial. Imports and function names have moved.</li>
+<li>Thinking LangSmith is required to use the open-source layers. It is separate.</li>
+</ul>
+<p class="links">Leads to: how graphs work (Ch. 2), persistence (Ch. 3), the agent loop and middleware (Ch. 5), the harness (Ch. 8), the platform (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does each of the three open-source layers provide?</summary><p>LangGraph is the runtime with durable execution, streaming and pausing. LangChain is the standard agent loop with middleware. Deep Agents is a harness with files, planning and sub-agents.</p></details>
+<details class="q keep"><summary>When should you write a LangGraph graph instead of using <code>create_agent</code>?</summary><p>When you need fixed steps mixed with model-driven ones, long-running processes, human oversight of sensitive steps, or tight control over cost and latency.</p></details>
+<details class="q keep"><summary>What did version 1 change about LangChain?</summary><p>It narrowed the package to the core agent loop with middleware, moved legacy features to a separate package, and committed to stability until version 2.</p></details>
+<details class="q keep"><summary>How do the layers relate at run time?</summary><p>They compose. Agents built with the higher layers are LangGraph graphs and can be nodes inside larger graphs.</p></details>
+<p class="take">Takeaway: start at the highest layer that fits, and drop down only for the control you can name.</p>
+<p class="dated"><b>Changed in practice:</b> before Oct 2025 the prebuilt agent lived inside LangGraph and LangChain was a much larger library. Since then the prebuilt agent moved to LangChain, and the hosted runtime was renamed from LangGraph Platform to LangSmith Deployment with its Agent Server.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Graphs: State, Nodes and Edges</span><span class="ed">LangGraph: graph API</span></summary>
+<div class="cb">
+<p class="why">The graph is the basic unit of orchestration here, and its three parts explain everything built on it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>State is one shared data structure.</b> You define its fields up front. Every node receives the current state and returns only the fields it wants to change.</li>
+<li><b>Nodes are plain functions.</b> A node does one piece of work: call a model, run a tool, check a rule. It can be ordinary code or a model call. Mixing the two in one graph is the point.</li>
+<li><b>Edges choose what runs next.</b> A normal edge always goes from one node to another. A conditional edge runs a small function on the state and picks the next node. Special start and end markers mark where the graph begins and stops.</li>
+<li><b>Reducers define how updates combine.</b> By default a node's update replaces the old value. A reducer attached to a field merges instead. The messages reducer appends new messages and updates existing ones by ID, which is why history grows instead of being overwritten.</li>
+<li><b>Execution proceeds in super-steps.</b> All nodes scheduled for a step run, in parallel if there are several. Their updates are merged with reducers, then the next step begins. Two nodes writing the same field in one step need a reducer for it.</li>
+<li><b>A node can route as well as update.</b> Returning a <code>Command</code> lets a node both change state and name the next node. <code>Send</code> fans out to a node once per item, with a different input each time, for map-and-reduce work.</li>
+<li><b>Loops are allowed and bounded.</b> A graph can cycle, which is how an agent loop is built. A recursion limit caps the number of super-steps and raises an error when exceeded, so a loop cannot run for ever.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>State</dt><dd>The shared data every node reads and updates.</dd>
+<dt>Node</dt><dd>A function that does one unit of work and returns state updates.</dd>
+<dt>Edge</dt><dd>A rule for which node runs after another.</dd>
+<dt>Conditional edge</dt><dd>An edge whose target is chosen by a function of the state.</dd>
+<dt>Reducer</dt><dd>A function that merges a node's update into the existing value of a field.</dd>
+<dt>Super-step</dt><dd>One round in which all scheduled nodes run and their updates are merged.</dd>
+<dt>Recursion limit</dt><dd>The maximum number of super-steps in one run.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A draft-and-review loop: write a reply, check it, and rewrite up to three times.
+<pre>from typing import Annotated, TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
+
+class State(TypedDict):
+    messages: Annotated[list, add_messages]   # merged by reducer
+    attempts: int                             # replaced each time
+    approved: bool
+
+def draft(state: State):
+    reply = model.invoke(state["messages"])
+    return {"messages": [reply],
+            "attempts": state["attempts"] + 1}
+
+def review(state: State):
+    ok = passes_policy(state["messages"][-1].content)  # plain code
+    return {"approved": ok}
+
+def route(state: State):
+    if state["approved"] or state["attempts"] >= 3:
+        return END
+    return "draft"
+
+g = StateGraph(State)
+g.add_node("draft", draft)
+g.add_node("review", review)
+g.add_edge(START, "draft")
+g.add_edge("draft", "review")
+g.add_conditional_edges("review", route)
+graph = g.compile()</pre>
+<code>draft</code> returns one new message, and the reducer appends it. It returns a new count, which replaces the old one. <code>review</code> is ordinary code with no model. The conditional edge sends the run back to <code>draft</code> or ends it. The loop limit lives in state and in <code>route</code>, so it cannot be argued away by the model.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Returning the whole message list from a node that uses the messages reducer, which duplicates history.</li>
+<li>Two parallel nodes writing one field that has no reducer.</li>
+<li>Putting routing logic in a prompt when a three-line function would be exact.</li>
+<li>Relying on the recursion limit as your loop control instead of counting in state.</li>
+<li>Mixing a fixed edge and dynamic routing out of the same node.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: saving state at each super-step (Ch. 3), pausing inside a node (Ch. 4), the agent loop as a prebuilt graph (Ch. 5).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does a node receive and return?</summary><p>It receives the current state and returns a partial update containing only the fields it changes.</p></details>
+<details class="q keep"><summary>What does a reducer do?</summary><p>It defines how an update is merged into a field's existing value. Without one, the new value replaces the old.</p></details>
+<details class="q keep"><summary>What is a super-step?</summary><p>One round in which all scheduled nodes run, possibly in parallel, after which their updates are merged.</p></details>
+<details class="q keep"><summary>How can a node both update state and choose the next node?</summary><p>By returning a <code>Command</code> with an update and a <code>goto</code> target.</p></details>
+<p class="take">Takeaway: put data in state, work in nodes and decisions in edges, and let code make every decision that code can.</p>
+<p class="dated"><b>Changed in practice:</b> the default recursion limit was raised substantially in the version 1 line, to 1,000 by the docs I read. Do not treat it as a safety net. Node-level caching and time limits were also added during 2026.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Persistence and Durable Execution</span><span class="ed">LangGraph: persistence and checkpointers</span></summary>
+<div class="cb">
+<p class="why">Saving state after every step is the single feature that makes memory, crash recovery and pausing possible.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A checkpointer saves a snapshot at every super-step.</b> When you compile a graph with a checkpointer, the full state is written at each step boundary. No extra code in the nodes is needed.</li>
+<li><b>A thread groups the snapshots of one conversation or task.</b> Every call passes a thread ID. Calling again with the same ID continues from the saved state. A new ID starts empty.</li>
+<li><b>The same mechanism gives three things.</b> Conversation memory, because history is in the saved state. Fault tolerance, because a failed run restarts from the last snapshot. Human-in-the-loop, because a paused run is a saved state waiting for input.</li>
+<li><b>Finished work in a failed step is kept.</b> If two nodes run in parallel and one fails, the other's output is stored as a pending write. On resume, only the failed node runs again.</li>
+<li><b>Durability is a dial.</b> Saving before the next step starts is safest and slowest. Saving while the next step runs is faster with a small risk. Saving only when the run ends is fastest, and a crash midway loses everything.</li>
+<li><b>History can be replayed and forked.</b> You can list a thread's snapshots, re-run from an earlier one, or edit the state at a past point and continue down a new branch. This is called time travel and is mainly a debugging tool.</li>
+<li><b>A store holds memory across threads.</b> A checkpointer is scoped to one thread. A store is a separate key-value space for facts that should outlive a conversation, such as a user's preferences.</li>
+<li><b>Use a real database in production.</b> The in-memory saver loses everything on restart. A Postgres-backed saver is the production option. Snapshots accumulate, so plan to prune old ones.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Checkpointer</dt><dd>The component that saves graph state at each step boundary.</dd>
+<dt>Checkpoint</dt><dd>One saved snapshot of the state.</dd>
+<dt>Thread</dt><dd>The sequence of checkpoints for one conversation or task, identified by a thread ID.</dd>
+<dt>Pending write</dt><dd>The stored output of a node that finished in a step where another node failed.</dd>
+<dt>Durability mode</dt><dd>The setting for when checkpoints are written relative to execution.</dd>
+<dt>Time travel</dt><dd>Re-running or branching from an earlier checkpoint.</dd>
+<dt>Store</dt><dd>Key-value storage shared across threads, used for long-term memory.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A run crashes in the middle of a parallel step.
+<pre>from langgraph.checkpoint.postgres import PostgresSaver
+
+graph = builder.compile(checkpointer=saver)
+config = {"configurable": {"thread_id": "order-4471"}}
+
+graph.invoke({"order_id": "4471"}, config)</pre>
+<pre>step 0  validate                 checkpoint saved
+step 1  charge_card  | finished  &rarr; stored as pending write
+        reserve_stock| CRASH     (process dies)
+
+# after restart, same thread ID, no new input:
+graph.invoke(None, config)
+
+step 1  charge_card   skipped: pending write is reused
+        reserve_stock runs again
+step 2  confirm                   checkpoint saved</pre>
+The card is not charged twice, because the runtime knows that node finished. <code>reserve_stock</code> does run again from its first line, so if it had half-completed before the crash, it must be safe to repeat. With the "save only at exit" setting, none of this would be recoverable. The saver import path is from the docs summary, so check it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using the in-memory saver in production.</li>
+<li>Forgetting the thread ID, so nothing is saved or resumed.</li>
+<li>Reusing one thread ID for unrelated tasks, so old state leaks in.</li>
+<li>Choosing the fastest durability setting for a workflow that moves money.</li>
+<li>Node side effects that are not safe to repeat. A resumed node starts from its top.</li>
+<li>Letting checkpoints pile up with no retention policy.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (super-steps). Leads to: pausing for people (Ch. 4), short- and long-term memory as context (Ch. 6), the server that manages this for you (Ch. 10). Compare: DDIA's notes on durable execution and idempotency.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When does a checkpointer save state?</summary><p>At every super-step boundary, as a full snapshot of the graph state.</p></details>
+<details class="q keep"><summary>What three capabilities come from checkpointing?</summary><p>Conversation memory, fault tolerance, and the ability to pause and resume for human input.</p></details>
+<details class="q keep"><summary>What happens to a node that finished in the same step as a node that failed?</summary><p>Its output is kept as a pending write and it is not re-run on resume.</p></details>
+<details class="q keep"><summary>What is the difference between a checkpointer and a store?</summary><p>A checkpointer holds the state of one thread. A store holds key-value data shared across threads for long-term memory.</p></details>
+<p class="take">Takeaway: give every run a thread ID and a real database, and write nodes that are safe to run twice.</p>
+<p class="dated"><b>Changed in practice:</b> selectable durability modes and optional encryption of saved state are part of the version 1 line. The managed server sets all of this up for you and by default saves while the next step runs.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Interrupts: Pausing for People</span><span class="ed">LangGraph: interrupts</span></summary>
+<div class="cb">
+<p class="why">Some decisions should not be the model's alone, and a pause that can last days needs careful rules.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An interrupt stops the run and asks a question.</b> Calling <code>interrupt</code> inside a node saves the state and returns control to your application with a payload, such as the action awaiting approval.</li>
+<li><b>Resuming supplies the answer.</b> You call the graph again on the same thread with a resume command. The value you pass becomes the return value of the interrupt call, and the run continues.</li>
+<li><b>It needs a checkpointer and a thread ID.</b> The pause is nothing more than saved state. Without storage there is nothing to come back to.</li>
+<li><b>The node restarts from its first line.</b> On resume, execution does not continue from the line after the interrupt. The whole node runs again, and this time the interrupt call returns the answer immediately. Any code before it runs twice.</li>
+<li><b>So keep side effects after the pause, or make them repeatable.</b> Do not create a record, send a message or append to a list before the interrupt. Put such work after it or in a separate node.</li>
+<li><b>Do not catch it by accident.</b> The pause is implemented as an exception. A broad try/except around the call swallows it and the run never pauses.</li>
+<li><b>Keep the order of interrupts stable.</b> If one node pauses more than once, answers are matched to pauses by position. Skipping one conditionally mismatches them.</li>
+<li><b>The common patterns are few.</b> Approve or reject an action. Review and edit a draft before it is used. Review a tool call's arguments. Ask the user for missing input and loop until it is valid.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Interrupt</dt><dd>A deliberate pause that saves state and waits for outside input.</dd>
+<dt>Resume</dt><dd>Continuing a paused run by supplying the awaited value.</dd>
+<dt>Human-in-the-loop</dt><dd>A person reviewing or deciding at a point in an automated process.</dd>
+<dt>Payload</dt><dd>The data shown to the person when the run pauses.</dd>
+<dt>Idempotent</dt><dd>Safe to run more than once with the same result.</dd>
+<dt>Static interrupt</dt><dd>A pause set before or after a named node, intended for debugging.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An approval step, written wrongly and then correctly.
+<pre>from langgraph.types import interrupt, Command
+
+# WRONG: side effect before the pause
+def refund(state):
+    ticket = crm.create_ticket(state["order_id"])   # runs twice!
+    ok = interrupt({"refund": state["amount"]})
+    if ok:
+        payments.refund(state["order_id"], state["amount"])
+
+# RIGHT: nothing with effects before the pause
+def refund(state) -> Command:
+    ok = interrupt({"action": "refund",
+                    "order": state["order_id"],
+                    "amount": state["amount"]})
+    return Command(goto="do_refund" if ok else "decline")</pre>
+<pre>config = {"configurable": {"thread_id": "t-88"}}
+result = graph.invoke({"order_id": "4471", "amount": 180}, config)
+# result["__interrupt__"] holds the payload to show the manager
+
+# hours later, after the manager clicks Approve:
+graph.invoke(Command(resume=True), config)</pre>
+In the wrong version, the node runs from the top on resume and creates a second ticket. In the right version the node only asks and routes. The refund and the ticket happen in <code>do_refund</code>, which runs once after the decision. The manager can take a day, and the server can restart in between.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Creating records or sending messages before the interrupt in the same node.</li>
+<li>Wrapping the interrupt in a broad try/except.</li>
+<li>Resuming with a different thread ID.</li>
+<li>Looping with interrupts inside one node instead of using an edge that returns to the node.</li>
+<li>Passing objects that cannot be serialised as the payload.</li>
+<li>Using the debugging-style static interrupts for real approval flows.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (a pause is a checkpoint). Leads to: the human-in-the-loop middleware built on this (Ch. 5), approvals in the harness (Ch. 8), long waits on a server (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What happens to a node's code when a paused run is resumed?</summary><p>The node restarts from its beginning, and the interrupt call returns the resume value instead of pausing.</p></details>
+<details class="q keep"><summary>What two things does an interrupt require?</summary><p>A checkpointer and a thread ID.</p></details>
+<details class="q keep"><summary>Why must you avoid a broad try/except around an interrupt?</summary><p>The pause is raised as an exception, so catching it prevents the run from pausing.</p></details>
+<details class="q keep"><summary>Where should side effects go in a node that interrupts?</summary><p>After the interrupt or in a separate node, or they must be idempotent.</p></details>
+<p class="take">Takeaway: ask first, act in a later step, and expect everything before the question to run again.</p>
+<p class="dated"><b>Changed in practice:</b> later 1.x releases let an interrupt declare the shape of the expected answer so it can be validated, and added resuming several parallel interrupts in one call. Per-call approval was added for the agent middleware and is described as the future default.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">The Agent Loop and Middleware</span><span class="ed">LangChain: agents and middleware</span></summary>
+<div class="cb">
+<p class="why">A prebuilt loop is only useful if you can change its behaviour without rewriting it, and middleware is how.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b><code>create_agent</code> builds the standard loop.</b> You give it a model, tools and a system prompt. It returns a compiled graph that calls the model, runs requested tools and repeats until the model stops asking.</li>
+<li><b>Middleware hooks into fixed points.</b> Two hooks run once per call to the agent: before it starts and after it finishes. Two run on every turn of the loop: before the model call and after the model responds.</li>
+<li><b>Wrap hooks surround a call.</b> One wraps each model call and one wraps each tool call. A wrapper decides whether to call the real thing zero times, once, or several times. That is how caching, retries and fallbacks are written.</li>
+<li><b>Order is predictable.</b> With several middleware, the "before" hooks run first to last and the "after" hooks run last to first. Wrap hooks nest, with the first middleware outermost.</li>
+<li><b>Hooks can change state and jump.</b> A hook can return state updates. It can also jump straight to the end, to the tools or back to the model, which is how a limit or a guardrail stops the loop early.</li>
+<li><b>Common needs are prebuilt.</b> There is middleware for summarising long history, pausing for approval, redacting personal data, retrying and falling back between models, capping model or tool calls, turning tool errors into messages, and letting a model pre-select relevant tools.</li>
+<li><b>Middleware travels with the agent.</b> It runs inside the compiled graph. When the agent becomes a node in a larger graph, its approvals, limits and summarisation come with it.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>create_agent</dt><dd>The function that builds LangChain's standard agent loop.</dd>
+<dt>Hook</dt><dd>A named point in the loop where your code runs.</dd>
+<dt>Node-style hook</dt><dd>A hook that runs at one point in sequence, such as before the model.</dd>
+<dt>Wrap-style hook</dt><dd>A hook that surrounds a model or tool call and controls whether it runs.</dd>
+<dt>Jump</dt><dd>A hook's instruction to skip to the end, the tools or the model.</dd>
+<dt>Fallback</dt><dd>Switching to another model when the first fails.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An agent with three prebuilt middleware and one custom wrapper.
+<pre>from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    SummarizationMiddleware, HumanInTheLoopMiddleware,
+    ModelCallLimitMiddleware, wrap_model_call)
+
+@wrap_model_call
+def retry_twice(request, handler):
+    for attempt in range(3):
+        try:
+            return handler(request)      # the real model call
+        except TransientError:
+            if attempt == 2: raise
+
+agent = create_agent(
+    model="anthropic:claude-sonnet-4-6",
+    tools=[lookup_order, send_email, issue_refund],
+    system_prompt="You handle order questions.",
+    middleware=[
+        ModelCallLimitMiddleware(run_limit=15),
+        SummarizationMiddleware(model="openai:gpt-5.4-mini"),
+        HumanInTheLoopMiddleware(
+            interrupt_on={"issue_refund": True}),
+        retry_twice,
+    ],
+    checkpointer=saver,
+)</pre>
+On each turn: the limit check and the summariser run before the model, in list order. The model call is wrapped by <code>retry_twice</code>. If the model asks for <code>issue_refund</code>, the human-in-the-loop middleware raises an interrupt (Ch. 4), which is why a checkpointer is passed. Constructor arguments are from the docs summaries and worth checking. The model names are placeholders.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Rewriting the loop by hand to add a retry or a limit that middleware already provides.</li>
+<li>Putting several unrelated jobs in one middleware.</li>
+<li>Ignoring order, then finding the limit check runs after the expensive step.</li>
+<li>Adding approval middleware without a checkpointer.</li>
+<li>Letting a wrapper swallow errors so the agent continues on bad data.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (the agent is a graph), Ch. 4 (approval is an interrupt). Leads to: using hooks for context (Ch. 6), handoffs through middleware (Ch. 7), the harness as a bundle of middleware (Ch. 8). Compare: the Vercel AI SDK notes on model middleware and `prepareStep`.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four node-style hooks?</summary><p>Before the agent, before the model, after the model, and after the agent.</p></details>
+<details class="q keep"><summary>What can a wrap-style hook do that a node-style hook cannot?</summary><p>Control whether and how many times the underlying model or tool call runs, enabling retries, caching and short-circuits.</p></details>
+<details class="q keep"><summary>In what order do hooks from several middleware run?</summary><p>"Before" hooks run first to last, "after" hooks run last to first, and wrap hooks nest with the first outermost.</p></details>
+<details class="q keep"><summary>Name four things prebuilt middleware handles.</summary><p>Any four of: summarisation, human approval, personal-data redaction, model or tool retry, model fallback, call limits, tool-error handling, and tool pre-selection.</p></details>
+<p class="take">Takeaway: keep the standard loop and bend it at the hooks.</p>
+<p class="dated"><b>Changed in practice:</b> middleware arrived with version 1 in Oct 2025 and the built-in list has grown through 2026, including beta middleware that uses a small decision model to route between models or to block risky tool calls.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Context Engineering</span><span class="ed">LangChain: context engineering</span></summary>
+<div class="cb">
+<p class="why">LangChain's own diagnosis is that agents usually fail because of what they were shown, not because the model is weak.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Two causes of failure, one common.</b> When an agent goes wrong, either the model was not capable enough or it did not have the right context. LangChain's position is that the second is the usual cause, and that supplying the right information and tools in the right format is the main engineering job.</li>
+<li><b>Three kinds of context to control.</b> Model context is what goes into each model call. Tool context is what tools can read and write. Life-cycle context is what happens between model and tool calls.</li>
+<li><b>Model context has five parts.</b> The system prompt, the message list, the available tools, the choice of model, and the response format. Each can be set per call, not just once.</li>
+<li><b>Transient and persistent changes differ.</b> A transient change affects what the model sees for one call and leaves saved state alone. A persistent change is written to state and affects every later turn. Trimming messages for one call is transient. Replacing them with a summary is persistent.</li>
+<li><b>Three sources of data feed all of it.</b> Runtime context is fixed configuration for the run, such as user ID and permissions. State is short-term memory for the conversation. The store is long-term memory across conversations.</li>
+<li><b>Tools both read and write context.</b> A tool can read the user's identity from runtime context instead of trusting an argument. It can write by returning a state update or by saving to the store.</li>
+<li><b>Middleware is the mechanism.</b> Dynamic prompts, per-call tool filtering, model selection and summarisation are all implemented as hooks from Chapter 5.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Context engineering</dt><dd>Giving the model the right information and tools, in the right format, at each step.</dd>
+<dt>Model context</dt><dd>Everything sent in a model call: prompt, messages, tools, model and output format.</dd>
+<dt>Tool context</dt><dd>What a tool can read from and write to.</dd>
+<dt>Life-cycle context</dt><dd>Logic that runs between model and tool calls.</dd>
+<dt>Runtime context</dt><dd>Static configuration for a run, such as user ID and permissions.</dd>
+<dt>Transient</dt><dd>Affecting a single call without changing saved state.</dd>
+<dt>Persistent</dt><dd>Written to state and carried into later turns.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One support agent, three sources of data, three decisions per call.
+<pre>from langchain.agents.middleware import wrap_model_call
+
+@wrap_model_call
+def shape_context(request, handler):
+    ctx   = request.runtime.context        # this run
+    state = request.state                  # this conversation
+    prefs = request.runtime.store.get(     # across conversations
+              ("users", ctx.user_id), "prefs")
+
+    tools = [t for t in request.tools
+             if t.name != "issue_refund" or ctx.role == "agent"]
+    model = BIG if len(state["messages"]) > 40 else SMALL
+    note  = f"Reply in {prefs.value['language']}." if prefs else ""
+
+    return handler(request.override(
+        tools=tools, model=model,
+        system_message=request.system_message + note))</pre>
+<pre>Decision        Source            Kind
+--------------  ----------------  ----------
+hide refund     runtime context   transient
+bigger model    state             transient
+reply language  store             transient</pre>
+Nothing here is saved. The model for this one call sees a filtered tool list, a chosen model and an extended prompt. A summarisation step, by contrast, would rewrite the message list in state and change every later call. The attribute names on <code>request</code> follow the docs summary and should be checked.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Blaming the model and upgrading it when the problem is a missing or badly formatted piece of context.</li>
+<li>One static system prompt and one static tool list for every user and every stage.</li>
+<li>Making a persistent change, such as deleting messages from state, when a transient one was meant.</li>
+<li>Taking user identity or permissions from model-written tool arguments.</li>
+<li>Putting long-term facts in conversation state, where they vanish with the thread.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (state and store), Ch. 5 (hooks). Leads to: multi-agent design as context isolation (Ch. 7), the harness's built-in context management (Ch. 8). Compare: the Anthropic context engineering notes.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does LangChain say is the usual reason an agent fails?</summary><p>The model did not receive the right context, more often than the model being incapable.</p></details>
+<details class="q keep"><summary>Name the three kinds of context.</summary><p>Model context, tool context and life-cycle context.</p></details>
+<details class="q keep"><summary>What is the difference between a transient and a persistent context change?</summary><p>Transient affects one model call only. Persistent is written to state and affects later turns.</p></details>
+<details class="q keep"><summary>What are the three data sources and what does each hold?</summary><p>Runtime context holds static run configuration. State holds short-term conversation memory. The store holds long-term memory across conversations.</p></details>
+<p class="take">Takeaway: decide per call what the model sees, and be clear whether each change is for now or for good.</p>
+<p class="dated"><b>Changed in practice:</b> LangChain reported in Sep 2026 that revising its default harness prompts and tools cut input tokens on a default agent turn by 65% with no loss on its evaluation suite. That is a context-engineering result applied to its own product.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Multi-Agent Patterns</span><span class="ed">LangChain: multi-agent</span></summary>
+<div class="cb">
+<p class="why">Splitting work between agents is a tool for managing context, and each pattern trades cost against control differently.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Start with one agent.</b> LangChain's own advice is that a single agent with the right tools and prompt often matches a multi-agent system. Split only for a reason.</li>
+<li><b>Three reasons to split.</b> Context management: give specialised knowledge without filling one window. Distributed development: let separate teams own parts. Parallelism: run sub-tasks at once.</li>
+<li><b>Sub-agents: a main agent calls others as tools.</b> All routing goes through the main agent. Each sub-agent works in a fresh, isolated context and returns a result. Good isolation and parallelism, at the cost of an extra model call to relay results.</li>
+<li><b>Handoffs: control passes between agents.</b> A tool call updates a state variable that changes which agent, or which prompt and tool set, is active. The new one talks to the user directly. Good for staged conversations, and it cannot run things in parallel.</li>
+<li><b>Skills: one agent loads knowledge on demand.</b> A single agent stays in charge and pulls in specialised prompts and material when needed. Few calls, but loaded material stays in context and is re-read on every later call.</li>
+<li><b>Router: classify, dispatch, combine.</b> A routing step sends the input to one or more specialised agents, in parallel if needed, and merges their answers. It keeps no conversation state by itself.</li>
+<li><b>Custom workflow: write the graph.</b> When none of the four fits, build your own flow in LangGraph and use the patterns as nodes inside it.</li>
+<li><b>Handoffs must leave valid history.</b> The receiving agent should see the handoff tool call and a matching tool result acknowledging it. Passing the previous agent's whole internal history confuses the next one and costs tokens.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Sub-agent</dt><dd>An agent called by another agent as a tool, with its own context.</dd>
+<dt>Supervisor</dt><dd>The main agent that routes work to sub-agents.</dd>
+<dt>Handoff</dt><dd>Transferring control of the conversation to another agent or configuration.</dd>
+<dt>Skill</dt><dd>Specialised instructions and knowledge loaded on demand by one agent.</dd>
+<dt>Router</dt><dd>A step that classifies input and sends it to specialised agents.</dd>
+<dt>Context isolation</dt><dd>Keeping one agent's working material out of another's window.</dd>
+<dt>Stateless</dt><dd>Keeping nothing between requests.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">LangChain's own comparison for a question spanning three domains, each with about 2,000 tokens of documentation.
+<pre>Pattern      Model calls   Tokens      Why
+-----------  -----------   ---------   ------------------------
+Sub-agents        5         ~9,000     parallel, isolated
+Router            5         ~9,000     parallel after one
+                                       routing call
+Skills            3         ~15,000    all docs stay loaded and
+                                       are re-read each call
+Handoffs          7+        ~14,000+   sequential; history grows</pre>
+And for the same simple request asked twice in one conversation:
+<pre>Pattern      Turn 1   Turn 2   Total
+-----------  ------   ------   -----
+Sub-agents      4        4        8     starts fresh each time
+Router          3        3        6     routes again each time
+Handoffs        3        2        5     agent already active
+Skills          3        2        5     skill already loaded</pre>
+The two tables point in opposite directions, which is the lesson. Patterns that keep state (handoffs, skills) are cheap on repeats and expensive across many domains. Patterns that isolate (sub-agents, router) cost the same every time and scale across domains. Choose by which shape your traffic has.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Going multi-agent because it sounds more capable, with no context, team or parallelism reason.</li>
+<li>Using handoffs for work that could run in parallel.</li>
+<li>Loading many skills into one agent and paying to re-read them on every call.</li>
+<li>Passing a sub-agent's full transcript to the next agent.</li>
+<li>A handoff that leaves a tool call with no matching result, which breaks the message history.</li>
+<li>Assuming a sub-agent can see the main conversation. It sees only what it is given.</li>
+</ul>
+<p class="links">Builds on: Ch. 5 (handoffs via middleware), Ch. 6 (what each agent sees). Leads to: sub-agents and skills built into the harness (Ch. 8). Compare: the Anthropic notes on sub-agents and the Cursor notes on planners and workers.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the three reasons LangChain gives for using multiple agents?</summary><p>Context management, distributed development and parallelisation.</p></details>
+<details class="q keep"><summary>How do sub-agents and handoffs differ?</summary><p>With sub-agents a main agent calls others as tools and stays in control. With handoffs control passes to another agent, which then talks to the user directly.</p></details>
+<details class="q keep"><summary>Which patterns are cheapest on repeated requests, and why?</summary><p>Handoffs and skills, because they keep state from the first turn.</p></details>
+<details class="q keep"><summary>What should the receiving agent see after a handoff?</summary><p>The message containing the handoff tool call and a tool result acknowledging the transfer, not the previous agent's full history.</p></details>
+<p class="take">Takeaway: split agents to control what each one sees, and pick the pattern that matches the shape of your traffic.</p>
+<p class="dated"><b>Changed in practice:</b> this five-pattern framing was published in Jan 2026 and replaced an earlier vocabulary of supervisor and swarm libraries. The harness gained non-blocking sub-agents in 2026, so a user can keep talking while sub-agents work.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">The Deep Agents Harness</span><span class="ed">Deep Agents: overview</span></summary>
+<div class="cb">
+<p class="why">Long, open-ended tasks need more than a loop, and this layer packages what they usually need.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A harness is the loop plus working equipment.</b> Deep Agents uses the same tool-calling loop as <code>create_agent</code> and adds built-in capabilities for multi-step work. You create one with a single function and it runs on the same runtime, so persistence, streaming and interrupts all apply.</li>
+<li><b>A file system is the workspace.</b> The agent gets tools to list, read, write, edit, search and delete files. The storage behind it is pluggable: memory, local disk, the long-term store, or a sandbox.</li>
+<li><b>Large results are moved out of context.</b> Long tool outputs are written to files and old history is summarised automatically, so the window does not fill with stale material.</li>
+<li><b>Skills load progressively and memory files load always.</b> Skills are folders with an instruction file that the agent reads when a task calls for them. A separate memory file is loaded at the start of every run for standing knowledge.</li>
+<li><b>Sub-agents handle delegation.</b> A task tool hands a piece of work to a sub-agent with a clean context, which returns one report. A general-purpose sub-agent is available by default.</li>
+<li><b>Planning is a tool.</b> A to-do tool lets the agent write and tick off a plan. It is now opt-in, because adding it to every agent cost tokens that simple tasks did not need.</li>
+<li><b>Approvals and permissions are declarative.</b> You list which tools pause for a person, and set file-system rules for what may be read or written.</li>
+<li><b>Use it when you need the equipment.</b> For an agent that answers in a few tool calls, the plain loop is lighter. The harness earns its cost on tasks with many steps, many files or long duration.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Deep agent</dt><dd>An agent built on a harness with files, planning, sub-agents and context management.</dd>
+<dt>Virtual file system</dt><dd>File tools whose storage can be memory, disk, a store or a sandbox.</dd>
+<dt>Backend</dt><dd>The storage implementation behind the file tools.</dd>
+<dt>Offloading</dt><dd>Moving large content out of the context window into a file.</dd>
+<dt>Memory file</dt><dd>A file of standing instructions loaded at the start of every run.</dd>
+<dt>Sandbox</dt><dd>An isolated environment where the agent can run commands.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A research agent with one specialised sub-agent and an approval on publishing.
+<pre>from deepagents import create_deep_agent
+
+agent = create_deep_agent(
+    model="anthropic:claude-sonnet-4-6",
+    tools=[web_search, publish_report],
+    system_prompt="Research the question and write a report.",
+    subagents=[{
+        "name": "fact-checker",
+        "description": "Verifies claims against primary sources.",
+        "system_prompt": "Check each claim. Return a table.",
+        "tools": [web_search],
+    }],
+    interrupt_on={"publish_report": True},
+    checkpointer=saver,
+)</pre>
+<pre>workspace seen by the agent
+  AGENTS.md            always loaded: house style, do's and don'ts
+  skills/
+    citations/SKILL.md loaded when it needs to format sources
+  notes/sources.md     written by the agent as it reads
+  draft.md             written, then edited in place
+  tool-output-17.txt   a long search result, offloaded</pre>
+During the run the agent reads twenty pages, and only short notes stay in its window. It delegates checking to <code>fact-checker</code>, which works in its own context and returns a table. Before <code>publish_report</code> runs, the run pauses for a person. Parameter names follow the docs summary and should be checked.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using the harness for a three-step task and paying for tools it never uses.</li>
+<li>Assuming planning is on. In current versions you must add it.</li>
+<li>Pointing the file backend at real disk with no permission rules.</li>
+<li>Giving every sub-agent every tool.</li>
+<li>Putting standing rules in the user prompt instead of the memory file.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (approvals), Ch. 5 (the harness is a set of middleware), Ch. 6 and 7 (context and sub-agents). Compare: the Anthropic notes on skills and long-running harnesses, and the Cursor notes on files as the interface.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the harness add to the plain agent loop?</summary><p>A file system, automatic context management, skills and memory files, sub-agents, optional planning, and declarative approvals and permissions.</p></details>
+<details class="q keep"><summary>How does it keep the context window from filling?</summary><p>Large tool results are offloaded to files and older history is summarised automatically.</p></details>
+<details class="q keep"><summary>What is the difference between a skill and the memory file?</summary><p>A skill is loaded only when a task needs it. The memory file is loaded at the start of every run.</p></details>
+<details class="q keep"><summary>When is the plain <code>create_agent</code> loop the better choice?</summary><p>When the task is short and does not need files, planning, sub-agents or memory.</p></details>
+<p class="take">Takeaway: reach for the harness when the task needs a workspace, and not before.</p>
+<p class="dated"><b>Changed in practice:</b> in 2026 the planning tool became opt-in, per-model configuration profiles were added, and the harness's default prompts were slimmed. LangChain also built evaluation suites specifically for its harness, on the view that harness changes need measuring.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Streaming</span><span class="ed">LangGraph: streaming</span></summary>
+<div class="cb">
+<p class="why">An agent that works silently for thirty seconds feels broken, and streaming is how you show progress.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>There is more to stream than tokens.</b> A multi-step run produces state changes, tool activity and model text. Each is useful to a different part of an interface.</li>
+<li><b>Values mode sends the whole state after each step.</b> Simple to consume, and wasteful when state is large.</li>
+<li><b>Updates mode sends only what each node changed.</b> Each item is labelled with the node that produced it. This is the natural feed for a progress display.</li>
+<li><b>Messages mode sends model output token by token.</b> Each chunk comes with metadata saying which node and model produced it, so you can show only the tokens from the user-facing step and hide internal ones.</li>
+<li><b>Custom mode sends whatever you emit.</b> A node or tool can write its own events to the stream, such as "searched 3 of 10 sources". This is how a long tool reports progress.</li>
+<li><b>Debug-oriented modes expose the machinery.</b> Checkpoint and task events show every save and every task start and finish. They are for tooling, not for end users.</li>
+<li><b>Modes combine, and sub-graphs must be opted in.</b> You can request several modes at once and branch on each chunk's type. Output from an agent nested as a sub-graph is only included if you ask for sub-graph streaming.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Stream mode</dt><dd>A setting that selects which kind of event a run emits.</dd>
+<dt>Token streaming</dt><dd>Delivering model output piece by piece as it is generated.</dd>
+<dt>State update</dt><dd>The change a node made to the shared state.</dd>
+<dt>Custom event</dt><dd>An application-defined event written to the stream by a node or tool.</dd>
+<dt>Namespace</dt><dd>The path identifying which graph or sub-graph an event came from.</dd>
+<dt>Time to first token</dt><dd>The delay before any model output reaches the user.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The same two-step run seen through three modes.
+<pre>for chunk in graph.stream(inputs, config,
+                          stream_mode=["updates", "messages",
+                                       "custom"]):
+    ...</pre>
+<pre>updates   {"search":  {"results": [ ...3 items... ]}}
+custom    {"progress": "read 1 of 3 sources"}
+custom    {"progress": "read 2 of 3 sources"}
+custom    {"progress": "read 3 of 3 sources"}
+updates   {"read":    {"notes": "..." }}
+messages  ("The", {"langgraph_node": "answer"})
+messages  (" refund", {"langgraph_node": "answer"})
+messages  (" window", {"langgraph_node": "answer"})
+updates   {"answer":  {"messages": [AIMessage(...)]}}</pre>
+A chat interface would use the three kinds differently. <code>updates</code> drives a step indicator: searching, reading, answering. <code>custom</code> drives the detail line under it. <code>messages</code>, filtered to the <code>answer</code> node, is the text the user reads. In <code>values</code> mode the same run would have sent the entire state three times.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Streaming only final-answer tokens and showing nothing during tool calls.</li>
+<li>Showing tokens from internal reasoning or routing steps to the user.</li>
+<li>Using values mode with a large state.</li>
+<li>Forgetting the sub-graph flag and wondering why a nested agent is silent.</li>
+<li>Building user-facing features on the debug modes.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (nodes and state), Ch. 7 (nested agents). Leads to: streaming from a server to clients (Ch. 10). Compare: the Vercel AI SDK notes on the UI message stream.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does updates mode emit?</summary><p>Only the state changes each node returned, labelled by node.</p></details>
+<details class="q keep"><summary>How do you show only the user-facing model text?</summary><p>Use messages mode and filter chunks by the node or tags in their metadata.</p></details>
+<details class="q keep"><summary>What is custom mode for?</summary><p>Emitting your own events from inside a node or tool, such as progress on a long operation.</p></details>
+<details class="q keep"><summary>Why might a nested agent produce no streamed output?</summary><p>Sub-graph output is only included when sub-graph streaming is enabled.</p></details>
+<p class="take">Takeaway: stream steps, progress and text as three separate feeds, and show each where it helps.</p>
+<p class="dated"><b>Changed in practice:</b> the 1.1 and 1.2 releases in 2026 introduced a consistent chunk shape and then a newer event-streaming interface with separate iterators for messages, values and sub-graphs. The docs recommend the newest one for new applications. The modes themselves are unchanged.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Deploying and Observing</span><span class="ed">LangSmith: Agent Server, observability, evaluation</span></summary>
+<div class="cb">
+<p class="why">A graph on a laptop is not a service, and this chapter covers the server that runs agents and the tooling that watches them.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An agent server is a queue in front of a graph.</b> A client creates a run. The run goes into a task queue. A worker picks it up, executes the graph, writes checkpoints and publishes events. The client does not need to hold a connection open while the agent works.</li>
+<li><b>The vocabulary is small.</b> An assistant is a deployed graph with a configuration. A thread holds the state of one conversation. A run is one execution on a thread. A cron job is a scheduled run.</li>
+<li><b>One run per thread at a time.</b> The queue will not execute two runs on the same thread together, which prevents two executions from corrupting one state. The server also has policies for what to do when a user sends a new message mid-run.</li>
+<li><b>Storage is split by purpose.</b> A relational database holds threads, runs, checkpoints and the long-term store. A fast in-memory service carries signals, cancellation and live streaming between servers and workers, and holds nothing permanent.</li>
+<li><b>Tracing records every step.</b> Each model call, tool call and intermediate step is captured with inputs, outputs, timing and cost. This is how you find out why an agent did what it did.</li>
+<li><b>Evaluation runs offline and online.</b> Offline, you run a dataset of examples through the agent before release and score the results. Online, you score live production traces automatically. Scorers are code where an exact check exists and a model judge where judgment is needed.</li>
+<li><b>Traces feed the datasets.</b> Interesting or failed production runs are saved as examples. Experts review and correct them in a queue. Those become the next regression tests.</li>
+<li><b>It is not tied to LangChain.</b> The tracing and evaluation tools accept data from other frameworks, including through OpenTelemetry.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Agent Server</dt><dd>The runtime service that executes graphs from a queue with persistence.</dd>
+<dt>Assistant</dt><dd>A deployed graph plus its configuration.</dd>
+<dt>Run</dt><dd>One execution of a graph on a thread.</dd>
+<dt>Task queue</dt><dd>The list of pending runs that workers take from.</dd>
+<dt>Trace</dt><dd>The recorded tree of steps for one run.</dd>
+<dt>Offline evaluation</dt><dd>Scoring the agent on a fixed dataset before release.</dd>
+<dt>Online evaluation</dt><dd>Scoring live production runs automatically.</dd>
+<dt>Annotation queue</dt><dd>A list of runs waiting for human review and labelling.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The life of one request, and where each record ends up.
+<pre>1. Client: create run on thread "t-88"       &rarr; row in database,
+                                                run enters queue
+2. Worker: takes the run, acquires a lease
+3. Worker: executes graph step by step
+     checkpoint after each step             &rarr; database
+     stream events                          &rarr; pub/sub &rarr; client
+     trace spans (model, tools, timing)     &rarr; tracing
+4. Graph hits an interrupt (Ch. 4)
+     run ends in "interrupted" state        &rarr; state is saved
+     worker is freed for other runs
+5. Next day: client resumes thread "t-88"    &rarr; new run, queued
+6. Run completes                            &rarr; final checkpoint
+
+Meanwhile
+  online evaluator scores the trace: "resolved? yes"
+  a failed trace is saved to a dataset
+  an expert corrects its expected answer in a review queue
+  next release: that example is part of the offline test</pre>
+Nothing in the graph code changes between a laptop and this set-up. The server supplies the queue, the storage and the streaming. Step 4 is why the queue matters: a paused run holds no worker and no connection, so ten thousand runs can wait for people at once.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running long agent work inside a web request handler.</li>
+<li>Letting two runs execute on one thread at the same time.</li>
+<li>Having no trace when a user reports a bad answer.</li>
+<li>Evaluating only before launch and never scoring production traffic.</li>
+<li>Building test sets by imagination instead of from real traces.</li>
+<li>Treating the in-memory signalling service as storage.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (checkpoints and store), Ch. 4 (long pauses), Ch. 9 (streaming). Compare: the OpenAI eval-driven development notes for the evaluation loop, and the Vercel AI SDK notes on telemetry.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What happens when a client creates a run?</summary><p>It is added to a task queue. A worker takes it, executes the graph, writes checkpoints and publishes events.</p></details>
+<details class="q keep"><summary>Define assistant, thread and run.</summary><p>An assistant is a deployed graph with configuration. A thread holds one conversation's state. A run is one execution on a thread.</p></details>
+<details class="q keep"><summary>What is the difference between offline and online evaluation?</summary><p>Offline scores a fixed dataset before release. Online scores live production traces automatically.</p></details>
+<details class="q keep"><summary>How do production traces improve testing?</summary><p>Notable runs are saved to datasets, reviewed by experts, and reused as regression tests.</p></details>
+<p class="take">Takeaway: run agents from a queue on durable storage, trace everything, and turn real traces into tests.</p>
+<p class="dated"><b>Changed in practice:</b> the hosted runtime was called LangGraph Platform and LangGraph Server before being renamed to LangSmith Deployment and Agent Server. LangSmith also added a no-code agent builder and automated monitoring for regressions in 2026. I read these only at overview level, so check the docs for current product names.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Standard tool-calling agent, quickly</td><td><code>create_agent</code></td><td>Less control over the loop</td></tr>
+    <tr><td>Fixed steps mixed with model steps</td><td>A LangGraph graph</td><td>You write nodes and edges</td></tr>
+    <tr><td>A list that grows across steps</td><td>A reducer on that state field</td><td>Must return only new items</td></tr>
+    <tr><td>Work on many items in parallel</td><td><code>Send</code> fan-out</td><td>Fields written in parallel need reducers</td></tr>
+    <tr><td>Conversation memory</td><td>Checkpointer plus thread ID</td><td>A database to run and prune</td></tr>
+    <tr><td>Facts kept across conversations</td><td>The store</td><td>Separate reads and writes</td></tr>
+    <tr><td>Survive crashes mid-run</td><td>Checkpointer with a safe durability mode</td><td>Some latency per step</td></tr>
+    <tr><td>Approval before an action</td><td><code>interrupt</code>, or human-in-the-loop middleware</td><td>Node restarts on resume; needs a checkpointer</td></tr>
+    <tr><td>Retry, fallback or limits on the loop</td><td>Prebuilt middleware</td><td>Order of middleware matters</td></tr>
+    <tr><td>Different prompt or tools per user</td><td>A wrap hook reading runtime context</td><td>More logic per call</td></tr>
+    <tr><td>History too long</td><td>Summarisation middleware</td><td>Detail lost for good</td></tr>
+    <tr><td>Specialised knowledge without filling context</td><td>Sub-agents, or skills</td><td>Extra calls, or re-read tokens</td></tr>
+    <tr><td>Staged conversation with one speaker at a time</td><td>Handoffs</td><td>No parallelism</td></tr>
+    <tr><td>Many domains queried at once</td><td>Router or sub-agents</td><td>Stateless: full cost each time</td></tr>
+    <tr><td>Long task with files and planning</td><td>Deep Agents</td><td>Heavier default set-up</td></tr>
+    <tr><td>Show progress during a run</td><td>Updates and custom stream modes</td><td>More event handling in the client</td></tr>
+    <tr><td>Run as a service</td><td>Agent Server with a task queue</td><td>Infrastructure or a paid platform</td></tr>
+    <tr><td>Know why it failed</td><td>Tracing</td><td>Data volume and privacy choices</td></tr>
+  </table></div>
+  <h3>Multi-agent patterns compared (LangChain's table)</h3>
+  <div class="tbl"><table>
+    <tr><th>Pattern</th><th>Separate teams</th><th>Parallel</th><th>Several hops</th><th>Talks to user directly</th></tr>
+    <tr><td>Sub-agents</td><td>Strong</td><td>Strong</td><td>Strong</td><td>Weak</td></tr>
+    <tr><td>Handoffs</td><td>No</td><td>No</td><td>Strong</td><td>Strong</td></tr>
+    <tr><td>Skills</td><td>Strong</td><td>Moderate</td><td>Strong</td><td>Strong</td></tr>
+    <tr><td>Router</td><td>Moderate</td><td>Strong</td><td>No</td><td>Moderate</td></tr>
+  </table></div>
+  <h3>Durability modes</h3>
+  <div class="tbl"><table>
+    <tr><th>Mode</th><th>When state is saved</th><th>Speed</th><th>After a mid-run crash</th></tr>
+    <tr><td>sync</td><td>Before the next step starts</td><td>Slowest</td><td>Resume from the last step</td></tr>
+    <tr><td>async</td><td>While the next step runs</td><td>Fast</td><td>Usually resumes; latest save may be missing</td></tr>
+    <tr><td>exit</td><td>Only when the run ends</td><td>Fastest</td><td>Nothing to resume from</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Use the highest layer that fits.</li>
+    <li>If code can decide it, do not ask the model.</li>
+    <li>State holds data. Nodes do work. Edges decide.</li>
+    <li>A node returns what changed, not everything.</li>
+    <li>Every run gets a thread ID.</li>
+    <li>No in-memory saver in production.</li>
+    <li>Write every node so it is safe to run twice.</li>
+    <li>Nothing with side effects before an interrupt.</li>
+    <li>Never wrap an interrupt in a broad try/except.</li>
+    <li>Check context before blaming the model.</li>
+    <li>One agent until you can name the reason for two.</li>
+    <li>A sub-agent knows only what it is handed.</li>
+    <li>Stream steps and progress, not just words.</li>
+    <li>Turn every production failure into a test example.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Take one agent you run and list every decision the model currently makes about what to do next. Mark the ones a short function could make exactly. Move one of them into code as a conditional edge or a hook.</li>
+    <li>Find a node or tool in your system that has an outside effect. Ask what happens if it runs twice from the top. If the answer is bad, add an idempotency key or move the effect to its own step.</li>
+    <li>Add an approval pause before your most dangerous tool. Kill the process while it is waiting, restart, and resume. Note everything that ran twice.</li>
+    <li>For one failed run, write down what was in the model's context at the failing step: prompt, messages, tools. Decide whether the failure was missing context, wrong context or too much context before considering a different model.</li>
+    <li>If you have a multi-agent design, count model calls and tokens for a typical request and for the same request repeated. Compare with a single-agent version, and name which of the three reasons (context, teams, parallelism) justifies the split.</li>
+  </ol>
+</section>
+
+<section class="card hide-q" id="sources">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://www.langchain.com/blog/langchain-langgraph-1dot0">LangChain and LangGraph agent frameworks reach v1.0</a> (22 Oct 2025). Ch. 1, 5.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: graph API</a>. Ch. 2.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph: persistence</a> and <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">checkpointers</a>. Ch. 3.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph: interrupts</a>. Ch. 4.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">LangGraph: streaming</a>. Ch. 9.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">LangChain: middleware overview</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/custom">custom middleware</a> and <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">built-in middleware</a>. Ch. 5. The built-in page was cut off near its end.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langchain/context-engineering">LangChain: context engineering</a>. Ch. 6.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent">LangChain: multi-agent</a> and <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs">handoffs</a>. Ch. 7.</li>
+    <li><a href="https://docs.langchain.com/oss/python/deepagents/overview">Deep Agents: overview</a>. Ch. 8.</li>
+    <li><a href="https://docs.langchain.com/langsmith/agent-server-overview">LangSmith: Agent Server</a>. Ch. 10.</li>
+    <li><a href="https://www.langchain.com/resources/what-is-langsmith">What is LangSmith?</a> (7 Sep 2026). Ch. 1, 10. Excerpts only.</li>
+    <li><a href="https://docs.langchain.com/oss/python/releases/changelog">LangChain release notes</a>. Dated notes throughout. Excerpts only.</li>
+  </ul>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapters follow LangChain's version 1 documentation; check docs.langchain.com for exact signatures and anything released since.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='langchain-orchestration-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
