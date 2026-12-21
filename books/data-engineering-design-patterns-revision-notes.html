@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Engineering Design Patterns revision notes</title>
+<meta name="keywords" content="konieczny, data pipelines, idempotency, data ingestion, error management, data quality, data observability, design patterns">
+<meta name="notes:progress" content="dedp-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the first edition of Data Engineering Design Patterns by Bartosz Konieczny. Each of the 10 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Data Engineering Design Patterns, 1st edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Load and reload safely</div>
+    <a href="#ch-1"><span class="n">01</span>Introducing the patterns</a>
+    <a href="#ch-2"><span class="n">02</span>Data ingestion</a>
+    <a href="#ch-3"><span class="n">03</span>Error management</a>
+    <a href="#ch-4"><span class="n">04</span>Idempotency</a>
+    <div class="part">Add value and wire it up</div>
+    <a href="#ch-5"><span class="n">05</span>Data value</a>
+    <a href="#ch-6"><span class="n">06</span>Data flow</a>
+    <div class="part">Protect, store, trust</div>
+    <a href="#ch-7"><span class="n">07</span>Data security</a>
+    <a href="#ch-8"><span class="n">08</span>Data storage</a>
+    <a href="#ch-9"><span class="n">09</span>Data quality</a>
+    <a href="#ch-10"><span class="n">10</span>Data observability</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Bartosz Konieczny · O'Reilly · first edition, April 2025</div>
+  <h1>Data Engineering Design Patterns</h1>
+  <p>The book is a catalogue of reusable solutions to problems every data team meets: loading data, surviving bad records and late data, rerunning jobs without duplicates, combining and ordering data, wiring pipelines together, and keeping data secure, fast to read, correct and observable. Its argument is that these problems are already solved, so you should recognise the problem, pick the named pattern, and accept its known costs instead of rediscovering both. Every pattern is presented as problem, solution, consequences and examples. It is written for working data engineers who already build batch or streaming pipelines with tools such as Spark, Kafka, Airflow, Flink and Delta Lake.</p>
+  <p class="note">The chapter order, section names and pattern names follow the first edition's table of contents on the publisher's site. It is the only edition so far. The explanations are written fresh from general knowledge of the subject and were not checked line by line against the book, so use the book for detail, exact wording and its code. The book has no parts: the three sidebar groups are my own grouping, used only for colour. The tag on each chapter shows how many patterns it holds.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>A pattern is a recipe with a price tag.</b> Each one names a recurring problem, a solution, and the consequences you accept by using it. The consequences are the part to remember.</li>
+    <li><b>Choose the cheapest loader that is still correct.</b> Full load for small data, incremental for growing data, change data capture when you need deletes and low latency.</li>
+    <li><b>Bad records and late records are normal.</b> Route failures to a dead-letter store, bound deduplication with a window, and decide up front how late data gets back in.</li>
+    <li><b>Every job will be rerun.</b> Design the write so a rerun replaces its earlier output: overwrite, merge by key, write in a transaction, or publish through a view.</li>
+    <li><b>Data becomes valuable when it is combined.</b> Joins, aggregations, sessions and ordering are the core value steps, and each has a batch form and a stateful streaming form.</li>
+    <li><b>Pipelines are graphs with explicit contracts.</b> Sequence, fan-in, fan-out and concurrency rules decide what waits for what, and what may run at the same time.</li>
+    <li><b>Design for deletion and least privilege.</b> Keep personal data in one place, grant access per column, row and resource, and prefer identities over passwords.</li>
+    <li><b>Lay data out for the reader.</b> Partition on low-cardinality filters, bucket on high-cardinality join keys, sort for skipping, and precompute what is asked often.</li>
+    <li><b>Check quality before you publish.</b> Audit the input, write, audit the output, then expose it. Enforce schemas so producers cannot break consumers silently.</li>
+    <li><b>Watch the data, not only the jobs.</b> A green job can deliver nothing. Detect missing data, skew, lag and missed deadlines, and track lineage so you know who is affected.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Introducing Data Engineering Design Patterns</span><span class="ed">framing, no patterns</span></summary>
+<div class="cb">
+<p class="why">Explains what a design pattern is in data engineering and how to read the rest of the book.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A design pattern is a reusable template for a recurring problem.</b> It works like a recipe: fixed ingredients and steps, a predictable result, and room to adapt to your kitchen. You apply it knowingly instead of inventing a one-off fix.</li>
+<li><b>Data engineering needs its own patterns.</b> Classic software patterns are about organising objects in code. Data pipelines face different problems, such as reruns, late records, growing volumes and broken input. Those need solutions the classic catalogue does not contain.</li>
+<li><b>Every pattern has the same four parts.</b> Problem (a concrete situation), solution (the technique), consequences (what it costs or breaks) and examples (how tools implement it). Reading the consequences first tells you quickly whether a pattern fits.</li>
+<li><b>Patterns are technology-agnostic, examples are not.</b> The idea of a dead-letter store is the same in Spark, Flink or a cloud queue. The book shows open source and cloud implementations so you can map the idea onto your own stack.</li>
+<li><b>Patterns combine.</b> A real pipeline uses several at once: an incremental loader, a readiness marker, a merge-based idempotent write and a quality gate. The chapters follow the life of a dataset so the patterns line up in the order you meet them.</li>
+<li><b>One case study runs through the book.</b> The examples come from a single analytics scenario built on website visit events, so the same data shows up in ingestion, sessionization, storage and quality examples.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design pattern</dt><dd>A named, reusable solution to a problem that keeps coming back.</dd>
+<dt>Consequences</dt><dd>The costs and side effects you accept when you apply a pattern.</dd>
+<dt>Pattern family</dt><dd>A group of patterns that solve the same kind of problem. Each chapter is one family.</dd>
+<dt>Pipeline</dt><dd>A chain of steps that moves data from a source to a destination and changes it on the way.</dd>
+<dt>Batch / streaming</dt><dd>Processing a bounded dataset on a schedule / processing unbounded data continuously.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Read a pattern with the four-part template. <b>Problem:</b> a streaming job stops whenever one malformed event arrives, and everything behind it waits. <b>Solution:</b> catch the failure per record and write the failed record to a separate location, so the job continues (the Dead-Letter pattern, Ch. 3). <b>Consequences:</b> the main output is now incomplete until someone replays the failed records, replayed records arrive out of order, and a rising failure rate is invisible unless you monitor it. <b>Examples:</b> a side output in Flink, a filter plus second sink in Spark, a dead-letter queue on a cloud messaging service. The decision is made in the consequences, not in the solution.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a pattern as a rule to apply everywhere. It is a trade, and sometimes the simple version is right.</li>
+<li>Remembering the solution and forgetting the consequences.</li>
+<li>Confusing the pattern with one tool's feature. The feature is one implementation.</li>
+</ul>
+<p class="links">Leads to: every later chapter. The life-cycle order is ingestion (Ch. 2), errors (Ch. 3), idempotency (Ch. 4), value (Ch. 5), flow (Ch. 6), then security, storage, quality and observability (Ch. 7 to 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four parts of each pattern description?</summary><p>Problem, solution, consequences and examples.</p></details>
+<details class="q keep"><summary>Why are software design patterns not enough for data engineering?</summary><p>They organise code. They do not address data problems such as reruns that must not duplicate output, late or broken records, and datasets that keep growing.</p></details>
+<details class="q keep"><summary>Why should you read the consequences before the solution?</summary><p>The consequences tell you what you pay. They show fastest whether the pattern fits your constraints.</p></details>
+<details class="q keep"><summary>What does "technology-agnostic" mean for a pattern?</summary><p>The idea is independent of any tool. Different tools implement it in different ways, and the trade-offs carry over.</p></details>
+<p class="take">Takeaway: name the problem first, then pick the pattern, then check its price.</p>
+<p class="dated"><b>Unsure:</b> I am confident of this chapter's section list. The description of the case study as visit analytics is from memory, not checked against the text.</p>
+<p class="dated"><b>This edition:</b> first and only edition. The pattern template and families are unchanged in practice since publication.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Data Ingestion Design Patterns</span><span class="ed">8 patterns</span></summary>
+<div class="cb">
+<p class="why">Nothing else works until data arrives, and how you load it decides cost, freshness and what you can miss.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Full Loader: copy the whole dataset every time.</b> It is the simplest option and the right one for small, slowly changing data with no "last modified" column. Its two risks are volume growth and consumers seeing an empty or half-loaded table mid-load. Fix the second with a transaction or by loading a new table and switching a view.</li>
+<li><b>Incremental Loader: copy only what is new.</b> Either filter on a "delta column" such as a last-update time, or read the next time-based partition. It scales with the change, not the dataset. It cannot see rows that were physically deleted, and a backfill can suddenly load a huge range.</li>
+<li><b>Change Data Capture: read the database's own change log.</b> Every insert, update and delete is streamed in commit order, so you get deletes and low latency. The price is operational: setup on the source database, and you only see changes made after capture started.</li>
+<li><b>Replicators copy between environments.</b> The Passthrough Replicator moves data unchanged, for example from production to a test environment. The Transformation Replicator changes it on the way, usually to drop or mask personal data. "Unchanged" is harder than it sounds: a format conversion can alter dates or lose metadata.</li>
+<li><b>Compactor: merge many small files into fewer large ones.</b> Frequent small writes leave thousands of tiny files, and each one costs a listing and an open call to read. Compaction rewrites them. It costs compute, and old files must still be cleaned up afterwards.</li>
+<li><b>Readiness Marker: tell consumers the data is complete.</b> Write a flag file after the last data file, or agree that a partition is ready once the next one exists. Without it, a consumer can read a dataset that is still being written. It is a convention, so nothing stops a consumer ignoring it.</li>
+<li><b>External Trigger: start the pipeline when an event happens.</b> Instead of polling on a schedule, a notification such as "file uploaded" launches the run. You save wasted runs and gain latency. You must pass context with the trigger and handle lost or repeated notifications.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Delta column</dt><dd>A column, usually a timestamp, that shows which rows changed since the last load.</dd>
+<dt>Hard / soft delete</dt><dd>Physically removing a row / marking it as deleted while keeping it.</dd>
+<dt>Commit log</dt><dd>The database's ordered internal record of every change.</dd>
+<dt>Backfill</dt><dd>Rerunning a pipeline for past periods.</dd>
+<dt>Small files problem</dt><dd>Read slowness caused by too many tiny files.</dd>
+<dt>Flag file</dt><dd>An empty marker file whose presence means "this dataset is complete".</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An incremental load of an orders table, run hourly:
+<pre>SELECT * FROM orders
+WHERE updated_at &gt;  :last_loaded_at
+  AND updated_at &lt;= :this_run_at</pre>
+Three traps. First, a row deleted in the source never appears in the result, so the target keeps it for ever. Use soft deletes or switch to change data capture. Second, if the filter column is the business event time instead of the time the row was written, a record that arrives late with an old timestamp falls behind the cursor and is skipped. Filter on write time. Third, a transaction that started before <code>:this_run_at</code> and commits after it can carry a timestamp inside a window you have already read. Leave a safety margin or use the commit log.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using an incremental loader on a source that hard-deletes rows.</li>
+<li>Letting consumers read a table while a full load is replacing it.</li>
+<li>Replicating production data to a lower environment with personal data still in it.</li>
+<li>Compacting files and forgetting that the old files still exist until cleanup runs.</li>
+</ul>
+<p class="links">Leads to: late data and checkpoints (Ch. 3), safe reloads (Ch. 4), cross-pipeline dependencies built on readiness markers (Ch. 6), personal data handling (Ch. 7), file layout (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When is a full load the right choice?</summary><p>When the dataset is small, changes slowly and has no reliable way to identify changed rows. Protect readers during the load with a transaction or a view switch.</p></details>
+<details class="q keep"><summary>What can an incremental loader not see?</summary><p>Rows physically deleted at the source. It also misses rows whose delta value falls behind the cursor.</p></details>
+<details class="q keep"><summary>What does change data capture give you that a delta column does not?</summary><p>Deletes, every intermediate change in commit order, and lower latency. It costs more to set up and operate.</p></details>
+<details class="q keep"><summary>What problem does a readiness marker solve, and what is its weakness?</summary><p>It tells consumers a dataset is fully written. It is only a convention, so consumers can ignore it, and late data can arrive after the marker.</p></details>
+<p class="take">Takeaway: pick the loader by how the source changes, especially how it deletes.</p>
+<p class="dated"><b>Since publication:</b> orchestrators have made event-driven and dataset-driven starts a built-in feature, for example assets and event-driven scheduling in Airflow 3. That makes the External Trigger and Readiness Marker ideas easier to apply without custom glue. Check your tool's current version.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Error Management Design Patterns</span><span class="ed">7 patterns</span></summary>
+<div class="cb">
+<p class="why">Input is never clean or on time, so a pipeline needs planned responses to bad, duplicated and late records, and to its own crashes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Dead-Letter: set bad records aside and keep going.</b> A record that cannot be processed is written to a separate store with the reason, instead of failing the job. One poison record no longer blocks the rest. The costs: output is incomplete until a replay, replayed records break ordering, and failures become silent unless you alert on the dead-letter rate.</li>
+<li><b>Windowed Deduplicator: remove duplicates within a bound.</b> In batch the bound is the dataset. In streaming you must remember keys you have seen, and memory is finite, so you remember them only for a time window. A duplicate arriving after the window passes through. A longer window costs more state.</li>
+<li><b>Late Data Detector: use a watermark to decide what is late.</b> Event time is when something happened. A watermark is the job's estimate of how far event time has progressed, usually the highest event time seen minus an allowed delay. A record older than the watermark is late. You can drop it or capture it separately, but you now know.</li>
+<li><b>Static Late Data Integrator: always reprocess a fixed lookback.</b> Each run recomputes the last N periods, so late records in that range are picked up. It is simple and stateless. It wastes compute when nothing was late, and misses anything later than N.</li>
+<li><b>Dynamic Late Data Integrator: reprocess only what changed.</b> Keep a small state table that records, per partition, when it was last updated and when it was last processed. A run reprocesses partitions updated after their last processing. It is precise, but needs the state table and careful handling of concurrent runs.</li>
+<li><b>Filter Interceptor: count what each filter removes.</b> Filters silently drop rows. If a source changes a format, a filter may start removing nearly everything, and the job still succeeds. Recording a count per filter condition turns that into a visible number you can alert on.</li>
+<li><b>Checkpointer: save progress so a restart resumes.</b> A streaming job periodically stores its input position and its state. After a crash it restarts from the last checkpoint. Records between that checkpoint and the crash are processed again, so the default guarantee is at-least-once, not exactly-once.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Poison record</dt><dd>A record that makes processing fail every time it is retried.</dd>
+<dt>Event time / processing time</dt><dd>When the event happened / when the pipeline handled it.</dd>
+<dt>Watermark</dt><dd>A moving threshold in event time. Older records count as late.</dd>
+<dt>Allowed lateness</dt><dd>How far behind the newest event a record may be and still be accepted.</dd>
+<dt>State store</dt><dd>Where a streaming job keeps what it must remember between records.</dd>
+<dt>At-least-once</dt><dd>Every record is processed, and some may be processed more than once.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A streaming job counts visits per 10-minute window with 15 minutes of allowed lateness. The newest event seen has event time 10:30, so the watermark is 10:15. An event stamped 10:12 arrives. It is behind the watermark, so it is late, and the 10:10 window has already been emitted. The detector sends it to a late-data store instead of dropping it silently. A nightly batch job then runs the Dynamic Late Data Integrator: its state table shows the 10:00 hour partition was updated after it was last processed, so only that partition is recomputed. One trap: a single event with a wrong timestamp far in the future pushes the watermark forward and makes all normal data look late.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adding a dead-letter store and never monitoring or replaying it.</li>
+<li>Assuming a streaming deduplicator removes all duplicates. It removes those inside the window.</li>
+<li>Believing a checkpoint gives exactly-once output. The sink must be idempotent or transactional as well.</li>
+<li>Choosing a lookback window by guesswork instead of measuring how late your data really is.</li>
+</ul>
+<p class="links">Builds on: Ch. 2. Leads to: idempotent writes that make replays and restarts safe (Ch. 4), stateful joins and sessions that depend on watermarks (Ch. 5), lag and flow monitoring (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name three consequences of the Dead-Letter pattern.</summary><p>The main output is incomplete until replay, replays break record order, and errors can go unnoticed without monitoring of the dead-letter volume.</p></details>
+<details class="q keep"><summary>How is a watermark usually computed?</summary><p>The highest event time seen so far minus the allowed lateness. Records with an older event time are late.</p></details>
+<details class="q keep"><summary>Static versus Dynamic Late Data Integrator?</summary><p>Static reprocesses a fixed number of past periods every run. Dynamic tracks which partitions received new data after processing and reprocesses only those.</p></details>
+<details class="q keep"><summary>What does a checkpoint store, and what guarantee does it give alone?</summary><p>The input position and the job's state. Alone it gives at-least-once processing, because work after the last checkpoint is repeated.</p></details>
+<p class="take">Takeaway: decide in advance what happens to a bad, duplicate or late record, and measure how often it happens.</p>
+<p class="dated"><b>Since publication:</b> the ideas are stable. Stream engines keep improving state handling, for example the newer arbitrary-state API in Spark 4, but watermarks, bounded deduplication and checkpoints work the same way.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Idempotency Design Patterns</span><span class="ed">7 patterns</span></summary>
+<div class="cb">
+<p class="why">Retries, restarts and backfills are certain, so running a job twice must leave the same result as running it once.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Idempotent means safe to repeat.</b> An operation is idempotent if doing it again changes nothing further. A plain append is not: a rerun doubles the rows. Every pattern here makes a rerun replace or recognise its earlier output.</li>
+<li><b>Fast Metadata Cleaner: remove old output with a metadata operation.</b> Split a table into physical pieces by period, such as one table per week behind a view. A rerun truncates or drops the piece and reloads it. Truncating is near-instant because it changes metadata, not rows. The price: the rerun unit is the whole piece.</li>
+<li><b>Data Overwrite: replace the data itself.</b> On object storage there is no table metadata to truncate, so the job overwrites the files or partition it owns. It is simple and widely supported. It rewrites everything in scope even if little changed.</li>
+<li><b>Merger: upsert by key.</b> A merge statement matches incoming rows to existing rows on a unique key, updating matches and inserting the rest. Reapplying the same input leaves the same table. It needs a truly unique key, and deletes must arrive as soft-delete markers.</li>
+<li><b>Stateful Merger: restore before you backfill.</b> Backfilling a past run with Merger applies old changes on top of newer state. The stateful version records which table version each run produced. A rerun first restores the table to the version before that run, then merges. It needs a store with versioning.</li>
+<li><b>Keyed Idempotency: derive the key deterministically.</b> In a key-value store, writing the same key again overwrites the same entry. So build the key from stable inputs. Stability is the hard part: a value that can change between runs, such as "first event seen", gives a different key and a duplicate.</li>
+<li><b>Transactional Writer: all or nothing.</b> Write inside a transaction and commit only when the job succeeds. Consumers never see half a run, and a failed attempt leaves nothing behind. It protects against partial output, not against a job that commits and is then run again.</li>
+<li><b>Proxy: write new, expose through one name.</b> When data must stay immutable, each run writes a fresh table and a view or alias is repointed to it. Reruns never touch old data. You need a store that supports the indirection, and a cleanup rule for old tables.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Idempotency</dt><dd>Repeating an operation gives the same end state as doing it once.</dd>
+<dt>Upsert / MERGE</dt><dd>Update a row if its key exists, insert it if not.</dd>
+<dt>Truncate</dt><dd>Empty a table through a metadata change, without deleting row by row.</dd>
+<dt>Time travel</dt><dd>Reading or restoring an earlier version of a table.</dd>
+<dt>Table format</dt><dd>A layer such as Delta Lake or Iceberg that adds transactions and versions to files.</dd>
+<dt>Immutable</dt><dd>Never changed after it is written.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A daily job merges changed customers into a table. Runs for Monday, Tuesday and Wednesday have completed. A bug is found in Monday's logic, so Monday is rerun.
+<pre>MERGE INTO customers t
+USING changes_monday s ON t.id = s.id
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *</pre>
+With plain Merger, Monday's values now overwrite newer values written on Tuesday and Wednesday, and the table is wrong until those are rerun too. With Stateful Merger, a state table holds <code>Monday → v11, Tuesday → v12, Wednesday → v13</code>. The rerun first restores the table to v10, the version before Monday, then merges Monday, then Tuesday and Wednesday are replayed in order. The table passes only through states that once existed.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Appending in a job that can be retried.</li>
+<li>Merging on a key that is not unique, which multiplies rows.</li>
+<li>Building an idempotency key from a value that changes when late data arrives.</li>
+<li>Thinking a transaction makes a rerun safe. It only hides partial output.</li>
+<li>Overwriting a partition wider or narrower than the one the run owns.</li>
+</ul>
+<p class="links">Builds on: backfills (Ch. 2), replays and restarts (Ch. 3). Leads to: sessions that need keyed output (Ch. 5), one-run-at-a-time rules (Ch. 6), deletion under time travel (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is truncating a period table faster than deleting its rows?</summary><p>Truncate is a metadata operation. It does not scan or rewrite the rows.</p></details>
+<details class="q keep"><summary>What does Merger need from the data?</summary><p>A unique key to match on, and deletes expressed as markers, since a missing row carries no information.</p></details>
+<details class="q keep"><summary>What problem does Stateful Merger solve that Merger does not?</summary><p>Backfills. It restores the table to the version before the rerun period, so old changes are not applied on top of newer state.</p></details>
+<details class="q keep"><summary>What does Transactional Writer not protect against?</summary><p>A complete, committed run being executed a second time. That still duplicates output unless another pattern handles it.</p></details>
+<p class="take">Takeaway: ask of every write "what happens if this runs twice?" before asking anything else.</p>
+<p class="dated"><b>Since publication:</b> open table formats with transactions, merge and time travel have become the normal storage layer for lakes, so Merger, Stateful Merger and Transactional Writer are easier to reach. Retention settings still limit how far back you can restore.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Data Value Design Patterns</span><span class="ed">10 patterns</span></summary>
+<div class="cb">
+<p class="why">Raw records are worth little alone, and this chapter covers the steps that turn them into something people use.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Static Joiner: enrich with data at rest.</b> Join incoming records to a reference table, such as visits to user profiles. The catch is time. If the reference table keeps only current values, a rerun next month enriches old events with today's values. Keep history, with validity dates per row, so a join can ask "what was true then?"</li>
+<li><b>Dynamic Joiner: join two moving streams.</b> Both sides arrive continuously, so each side is buffered until its match shows up. The buffer must be bounded by a time condition and cleared by the watermark. A wider bound finds more matches and holds more state. A late record whose partner was already cleared is lost.</li>
+<li><b>Wrapper and Metadata Decorator: add without overwriting.</b> The Wrapper keeps the original record intact and puts computed values beside it, so raw and derived data stay distinguishable. The Metadata Decorator puts technical details such as job version into a metadata channel, for example message headers, instead of the payload that business users read.</li>
+<li><b>Distributed Aggregator: group across the cluster.</b> Rows with the same key must meet on one machine, which requires a shuffle, meaning moving data over the network. Shuffles are expensive. Skew, where a few keys hold most rows, overloads single workers.</li>
+<li><b>Local Aggregator: group without a shuffle.</b> If the input is already partitioned by the grouping key, each partition can be aggregated where it is. This is much cheaper. It ties you to the source's partitioning: change the partition count or the key and the assumption breaks.</li>
+<li><b>Incremental Sessionizer: build sessions in batch, run by run.</b> A session is a group of one user's events separated by a gap of inactivity. Each run combines new events with sessions still open from the previous run, emits those now closed, and saves the rest as pending. Runs depend on each other, so they must execute in order, one at a time.</li>
+<li><b>Stateful Sessionizer: build sessions in a stream.</b> The job keeps each open session in its state store and closes it when the watermark passes the inactivity gap. Results are fresher. State grows with active users, and restarts repeat work, so the output must be idempotent.</li>
+<li><b>Bin Pack Orderer and FIFO Orderer: keep order on delivery.</b> FIFO sends one record at a time and waits for each acknowledgement. It is correct and slow. Bin Pack sends batches built so that no batch holds two records of the same key. A partly failed batch can then be retried without reordering any key.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Enrichment</dt><dd>Adding attributes to a record from another dataset.</dd>
+<dt>Slowly changing dimension</dt><dd>A reference table that keeps how its rows changed over time.</dd>
+<dt>Shuffle</dt><dd>Moving rows between machines so equal keys land together.</dd>
+<dt>Skew</dt><dd>An uneven spread where a few keys hold most of the data.</dd>
+<dt>Session</dt><dd>A sequence of one entity's events bounded by a period of inactivity.</dd>
+<dt>Partial failure</dt><dd>A bulk request where some records succeed and others fail.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Five events must reach an ordered sink that accepts bulk requests and may fail individual records: <code>A1 A2 B1 A3 B2</code> (letter is the key, number the order). Send them as one batch and suppose only <code>A1</code> fails. Retrying <code>A1</code> puts it after <code>A2</code> and <code>A3</code>: order broken. Bin Pack Orderer sorts per key, then fills bins with at most one record per key:
+<pre>bin 1: A1 B1
+bin 2: A2 B2
+bin 3: A3</pre>
+Bins are sent one after another, and a bin is retried until it fully succeeds before the next goes out. If <code>A1</code> fails, only bin 1 is retried, and nothing from key A has gone ahead of it. You get batching across keys and strict order within each key. The slowest key sets the pace.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Enriching against a reference table that keeps no history, so backfills give different answers.</li>
+<li>Running a stream-to-stream join with no time bound, so state grows until the job fails.</li>
+<li>Assuming input is partitioned by key without verifying it, then aggregating locally.</li>
+<li>Running sessionization batches in parallel or out of order.</li>
+<li>Expecting order from a bulk API that reports partial failures.</li>
+</ul>
+<p class="links">Builds on: watermarks and state (Ch. 3), keyed and merged output (Ch. 4). Leads to: single-run concurrency (Ch. 6), bucketing that enables local work (Ch. 8), skew detection (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can a Static Joiner break idempotency?</summary><p>The reference data changes over time. A rerun joins old events to current values unless the reference table keeps history.</p></details>
+<details class="q keep"><summary>What must be true for a Local Aggregator to be correct?</summary><p>All rows for a grouping key must already sit in the same partition, and that partitioning must not change underneath the job.</p></details>
+<details class="q keep"><summary>What three pieces of data does an Incremental Sessionizer work with in each run?</summary><p>New input events, pending sessions carried over from the last run, and the completed sessions it emits.</p></details>
+<details class="q keep"><summary>What rule defines a bin in the Bin Pack Orderer?</summary><p>A bin holds at most one record per key, and bins are delivered strictly one after another.</p></details>
+<p class="take">Takeaway: each value step has a cheap form with a precondition and a general form with a cost. Check the precondition.</p>
+<p class="dated"><b>Since publication:</b> streaming engines have added richer state APIs with timers and expiry, which simplifies stateful sessions and joins. The trade between state size and completeness has not changed.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Data Flow Design Patterns</span><span class="ed">8 patterns</span></summary>
+<div class="cb">
+<p class="why">Datasets depend on each other, so you need clear rules for what runs after what, what merges, what splits and what may overlap.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Local Sequencer: order steps inside one pipeline.</b> Break the work into tasks that run one after another. Where you cut matters. A task is the unit of retry, so a failed step should not force expensive earlier work to repeat. Too many tiny tasks add overhead, and too few hide where a failure happened.</li>
+<li><b>Isolated Sequencer: order separate pipelines.</b> When pipelines belong to different teams, link them loosely. Either the downstream pipeline waits for the upstream dataset to be marked ready, or the upstream one triggers the downstream. Waiting on data couples you to the dataset. Triggering couples you to the other team's pipeline.</li>
+<li><b>Aligned Fan-In: continue only when every parent finished.</b> Several branches merge and the child needs them all. The result is complete. The slowest parent sets the delivery time, and one failed parent blocks everything.</li>
+<li><b>Unaligned Fan-In: continue with what you have.</b> The child runs even if some parents failed or are late. Consumers get data sooner. The output may be partial, so it must say which inputs it contains, and a later run has to fill the gap.</li>
+<li><b>Parallel Split: one input, several outputs.</b> The same data feeds multiple branches, for example writing to an old and a new store during a migration. Compute the shared part once and reuse it. Branches often need different resources, and a slow branch can hold back the whole run.</li>
+<li><b>Exclusive Choice: follow one path only.</b> A condition selects a single branch, such as a different logic before and after a schema change date. It keeps one pipeline instead of two. Each condition added makes the pipeline harder to read and test.</li>
+<li><b>Single Runner: one run at a time.</b> Some pipelines depend on the previous run's output, as the Incremental Sessionizer does. The orchestrator must forbid overlapping runs and keep order. Backfills become slow, because nothing can run in parallel.</li>
+<li><b>Concurrent Runner: many runs at once.</b> If each run reads and writes only its own slice, runs can overlap. Backfills finish quickly. Runs then compete for cluster resources, and any hidden shared state causes races.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Orchestrator</dt><dd>A tool, such as Airflow, that schedules tasks and tracks their dependencies.</dd>
+<dt>DAG</dt><dd>Directed acyclic graph: tasks joined by one-way dependencies with no loops.</dd>
+<dt>Fan-in / fan-out</dt><dd>Several branches merging into one / one branch splitting into several.</dd>
+<dt>Trigger rule</dt><dd>The condition on parent tasks that lets a child task start.</dd>
+<dt>Sensor</dt><dd>A task that waits until an external condition becomes true.</dd>
+<dt>Concurrency limit</dt><dd>The maximum number of runs of one pipeline allowed at the same time.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A daily revenue report merges sales from three regions. One morning the Asia load is two hours late. With <b>Aligned Fan-In</b>, the report waits. It is complete and two hours late for everyone, including people who only read Europe. With <b>Unaligned Fan-In</b>, the report is published on time with Europe and America and a completeness field listing the regions present. When Asia lands, the report is regenerated, which only works cleanly if the write is idempotent (Ch. 4). The choice depends on the reader: a finance close needs the aligned version, an operations dashboard prefers the unaligned one. Whichever you pick, state it in the dataset's contract.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Publishing partial output with no signal that it is partial.</li>
+<li>Letting a pipeline that depends on its previous run execute concurrently.</li>
+<li>Putting a cheap, flaky step and an expensive step in the same task, so every retry repeats the expensive one.</li>
+<li>Hiding branching logic inside a job where the orchestrator and reviewers cannot see it.</li>
+</ul>
+<p class="links">Builds on: readiness markers and triggers (Ch. 2), idempotent reruns (Ch. 4), sessionization (Ch. 5). Leads to: quality gates as flow steps (Ch. 9), deadline and lineage tracking (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What should guide where you split a pipeline into tasks?</summary><p>Retry boundaries and separation of concerns. A failure should repeat as little completed work as possible and be easy to locate.</p></details>
+<details class="q keep"><summary>What are the two ways to sequence pipelines owned by different teams?</summary><p>Data-based, where the downstream waits for the dataset to be ready, and task-based, where one pipeline triggers or waits on the other.</p></details>
+<details class="q keep"><summary>What must an Unaligned Fan-In output include?</summary><p>An explicit indication of which inputs it contains, so consumers know it may be partial.</p></details>
+<details class="q keep"><summary>When is a Concurrent Runner safe?</summary><p>When each run is independent: it reads and writes its own slice, shares no state with other runs and does not need the previous run's output.</p></details>
+<p class="take">Takeaway: make dependencies and concurrency rules explicit in the orchestrator, not implied by timing.</p>
+<p class="dated"><b>Since publication:</b> dataset-aware scheduling is now a core orchestrator feature, so the data-based Isolated Sequencer needs less custom sensor code. The aligned-versus-unaligned decision is still yours to make.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Data Security Design Patterns</span><span class="ed">9 patterns</span></summary>
+<div class="cb">
+<p class="why">Data about people comes with legal duties and breach risk, so removal, access, protection and connection must be designed in.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Vertical Partitioner: keep personal data in one place.</b> Split personal attributes into their own table, stored once and joined by an identifier. A deletion request then touches one small table instead of every dataset. The price is a join for anyone who needs the attributes, and discipline to stop copies spreading.</li>
+<li><b>In-Place Overwriter: delete where the data already lies.</b> When restructuring is not possible, find and rewrite every file or row holding the person's data. It is expensive on large datasets. With versioned tables, a delete only hides the rows: old versions still contain them until they are purged.</li>
+<li><b>Fine-Grained Accessor for Tables: limit rows and columns.</b> Column-level access hides or masks sensitive fields. Row-level access filters which rows a user sees. Both let one table serve audiences with different rights, at some query cost and with more rules to maintain.</li>
+<li><b>Fine-Grained Accessor for Resources: least privilege in the cloud.</b> Grant each identity only the actions it needs on only the resources it needs, such as one bucket prefix. Policies can attach to the identity or to the resource. Precise policies multiply quickly and run into provider limits.</li>
+<li><b>Encryptor: make data unreadable without a key.</b> Encrypt at rest (stored data) and in transit (data on the network). A leaked disk or intercepted connection then reveals nothing. You pay some compute, and you take on key management: lose the key and you lose the data.</li>
+<li><b>Anonymizer: remove the link to a person for good.</b> Drop identifying fields, add noise, or replace values with synthetic ones. Truly anonymous data falls outside most privacy rules. The dataset loses analytical value, and you cannot reverse it.</li>
+<li><b>Pseudo-Anonymizer: replace identifiers and keep usefulness.</b> Masking, hashing, tokenization or encryption swap real values for stand-ins, so joins and counts still work. The link to the person still exists somewhere, and a combination of harmless-looking fields can re-identify someone. It reduces risk and does not remove it.</li>
+<li><b>Secrets Pointer and Secretless Connector: keep credentials out of code.</b> The pointer stores a reference to a secret held in a secrets manager and fetches it at run time. The secretless connector goes further and authenticates by identity, such as a cloud role, so no password exists to leak.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>PII</dt><dd>Personally identifiable information: data that identifies a person.</dd>
+<dt>Right to be forgotten</dt><dd>A person's legal right to have their data erased.</dd>
+<dt>Data masking</dt><dd>Showing an altered or partial value in place of the real one.</dd>
+<dt>Tokenization</dt><dd>Replacing a value with a random token, with the mapping kept in a protected store.</dd>
+<dt>Least privilege</dt><dd>Giving an identity only the permissions its task requires.</dd>
+<dt>Re-identification</dt><dd>Working out who a record belongs to from the remaining fields.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A user asks for erasure. Their email and address sit in a raw events table, a cleaned table, three aggregates and a search index. Each is a rewrite job, and one missed copy is a compliance failure. Redesign with the <b>Vertical Partitioner</b>: events carry only <code>user_id</code>, and a single <code>users_pii</code> table holds email and address. Erasure is now one delete in one table, and the events become unlinkable. Two checks remain. First, the delete in a versioned table is not final until old versions are purged, so shorten retention on that table. Second, confirm that <code>user_id</code> is not itself identifying, and that raw landing files are covered by an expiry rule.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Calling hashed or tokenized data "anonymous". It is pseudo-anonymous and still personal data.</li>
+<li>Deleting a row in a versioned table and forgetting that time travel still shows it.</li>
+<li>Granting wildcard permissions because precise ones are tedious.</li>
+<li>Putting credentials in code, configuration files or logs.</li>
+<li>Encrypting data with no tested plan for key loss or rotation.</li>
+</ul>
+<p class="links">Builds on: replication with personal data (Ch. 2), versioned tables (Ch. 4). Related: the storage-focused Vertical Partitioner (Ch. 8), lineage for finding copies (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does the Vertical Partitioner make erasure cheap?</summary><p>Personal attributes live once, in a dedicated table. Deleting the row there removes the link everywhere, with no rewrite of the large datasets.</p></details>
+<details class="q keep"><summary>Why is a delete in a table format not enough for erasure?</summary><p>Earlier versions of the table still hold the data. It is gone only when those versions and their files are purged.</p></details>
+<details class="q keep"><summary>Anonymization versus pseudo-anonymization?</summary><p>Anonymization is irreversible and loses information. Pseudo-anonymization replaces identifiers but keeps a way back or enough detail to re-identify, so the data stays personal.</p></details>
+<details class="q keep"><summary>What does a Secretless Connector remove that a Secrets Pointer keeps?</summary><p>The secret itself. Access is granted to an identity, so there is no password or key to store, rotate or leak.</p></details>
+<p class="take">Takeaway: store personal data once, grant the minimum, and prefer identities to passwords.</p>
+<p class="dated"><b>Since publication:</b> table formats have added cheaper row-level deletes, such as deletion vectors, which lower the cost of the In-Place Overwriter. The purge step for old versions is still required. Privacy rules differ by country and keep changing, so confirm requirements with your legal team.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Data Storage Design Patterns</span><span class="ed">9 patterns</span></summary>
+<div class="cb">
+<p class="why">How data is laid out decides how much a query must read, which decides speed and cost.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Horizontal Partitioner: split rows by a column value.</b> Rows sharing a value, usually a date, are stored together. A query filtering on that column skips every other partition. Choose a low-cardinality column, meaning one with few distinct values. Too many partitions produce tiny files and heavy metadata. The scheme is hard to change later.</li>
+<li><b>Vertical Partitioner: split columns into separate tables.</b> Group columns by how they are used or how often they change, for example stable context apart from frequently updated counters. Each table is smaller and cheaper to rewrite. Readers who need everything pay a join.</li>
+<li><b>Bucket: hash a high-cardinality key into a fixed number of groups.</b> A user ID has too many values to partition on. Hashing it into, say, 64 buckets keeps all rows for one user together. Lookups skip other buckets, and two tables bucketed the same way can be joined without a shuffle. The bucket count is fixed at creation.</li>
+<li><b>Sorter: order rows so files can be skipped.</b> When rows are sorted on a column, each file covers a narrow value range, and a reader can skip files using their minimum and maximum. Sorting on several columns favours the first. Space-filling curves such as Z-order spread the benefit across columns. New data arrives unsorted, so sorting must be repeated.</li>
+<li><b>Metadata Enhancer: store statistics next to the data.</b> Columnar formats and table formats record counts and minimum and maximum values per file or block. The engine uses them to skip data and to plan queries. Collecting them slows writes a little, and stale statistics mislead the planner.</li>
+<li><b>Dataset Materializer: precompute a costly query.</b> Store the result as a table or materialized view so readers do not recompute it. Reads become fast and cheap. You pay storage and a refresh, and readers may see slightly old results.</li>
+<li><b>Manifest: list the files explicitly.</b> Listing a large object-store directory is slow. A manifest is a file that names exactly which data files make up the dataset, so readers skip the listing. It also makes a load precise: only the files named are loaded, once.</li>
+<li><b>Normalizer and Denormalizer: store each fact once, or store it ready to read.</b> Normalizing removes repetition and keeps updates simple, at the cost of joins. Denormalizing copies values into one wide table for fast reads, at the cost of storage and painful updates when a copied value changes.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Cardinality</dt><dd>The number of distinct values in a column.</dd>
+<dt>Partition pruning</dt><dd>Skipping partitions that cannot match a query's filter.</dd>
+<dt>Data skipping</dt><dd>Skipping files or blocks using stored minimum and maximum values.</dd>
+<dt>Z-order</dt><dd>A way to interleave several columns into one sort order so each benefits.</dd>
+<dt>Materialized view</dt><dd>A stored query result that the system keeps refreshed.</dd>
+<dt>Star schema</dt><dd>A central table of events linked to descriptive tables around it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A visits table holds two years of data. Three queries matter: daily reports filter on date, support looks up one user's history, and analysts join visits to orders on <code>user_id</code>. Layout:
+<pre>PARTITIONED BY (visit_date)          -- ~730 values: prunes by day
+CLUSTERED BY (user_id) INTO 64 BUCKETS  -- millions of values: hash them
+SORTED BY (visit_time)               -- narrow ranges inside each file</pre>
+Partitioning on <code>user_id</code> would create millions of directories with tiny files. Partitioning on date alone would make every user lookup scan a whole day. Bucketing orders the same way lets the join run bucket to bucket with no shuffle. The cost: 730 × 64 can mean many small files on low-volume days, so check file sizes and compact (Ch. 2).</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Partitioning on a high-cardinality column.</li>
+<li>Choosing partition and bucket keys before knowing the main queries.</li>
+<li>Sorting once and assuming later appends stay sorted.</li>
+<li>Building one enormous wide table that every update has to rewrite.</li>
+<li>Forgetting that a materialized result is stale between refreshes.</li>
+</ul>
+<p class="links">Builds on: compaction (Ch. 2), period tables for fast cleanup (Ch. 4), local aggregation (Ch. 5), the security-focused Vertical Partitioner (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When do you partition and when do you bucket?</summary><p>Partition on a low-cardinality column used in filters, such as date. Bucket on a high-cardinality column used in lookups and joins, such as user ID.</p></details>
+<details class="q keep"><summary>How does sorting speed up reads?</summary><p>Sorted files each cover a narrow range of values. Stored minimum and maximum values let the reader skip files outside the filter.</p></details>
+<details class="q keep"><summary>What two jobs can a manifest do?</summary><p>It saves readers a slow directory listing, and it pins exactly which files belong to a load so each is loaded once.</p></details>
+<details class="q keep"><summary>What do you pay for denormalizing?</summary><p>More storage and expensive updates, since a changed value must be rewritten in every row that copied it.</p></details>
+<p class="take">Takeaway: lay the table out for its most important query, and write that query down first.</p>
+<p class="dated"><b>Since publication:</b> table formats increasingly offer adaptive clustering that can be changed without rewriting the table, such as liquid clustering in Delta Lake. This softens the "hard to change" cost of partitioning and bucketing. Whether it suits you depends on your engine and format version.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Data Quality Design Patterns</span><span class="ed">6 patterns</span></summary>
+<div class="cb">
+<p class="why">Consumers stop using data they cannot trust, so quality must be enforced before publishing and watched afterwards.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Audit-Write-Audit-Publish: gate both ends.</b> Check the input, transform it into a staging location, check the output, and only then expose it. The first audit stops wasted work on broken input. The second catches bugs in your own logic. Consumers never see a dataset that failed. It adds run time, and it is only as good as its rules.</li>
+<li><b>Constraints Enforcer: let the storage layer refuse bad rows.</b> Declare types, not-null rules, value checks and key relationships on the table or in the schema. The check runs on every write from every producer. A violation usually fails the whole write, so one bad row can block a load unless you pair it with a dead-letter path.</li>
+<li><b>Schema Compatibility Enforcer: stop breaking changes at the door.</b> A schema registry or table schema validates each proposed change against a compatibility rule. Backward compatible means new readers can read old data. Forward compatible means old readers can read new data. A producer cannot remove a field consumers still need without the change being rejected.</li>
+<li><b>Schema Migrator: change a schema in steps.</b> A rename or type change is done as add, transition, remove. Add the new field, fill both for a grace period, move consumers over, then drop the old field. Nobody breaks on a single day. During the transition you store both versions and must track who still reads the old one.</li>
+<li><b>Offline Observer: measure quality after the fact.</b> A separate job profiles the published data: null rates, distinct counts, distributions. It does not block or slow the pipeline. Problems are found later, after consumers may have read the data.</li>
+<li><b>Online Observer: measure quality inside the pipeline.</b> The same measurements are taken as the data flows, so issues surface with the run itself. Detection is immediate. The pipeline carries extra work, and a failure in the observation step can affect delivery.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Audit</dt><dd>A set of checks that a dataset must pass before the next step.</dd>
+<dt>Staging area</dt><dd>A location for output that consumers cannot yet see.</dd>
+<dt>Constraint</dt><dd>A rule the store enforces on every write.</dd>
+<dt>Schema registry</dt><dd>A service that stores schema versions and validates changes.</dd>
+<dt>Backward / forward compatibility</dt><dd>New code reads old data / old code reads new data.</dd>
+<dt>Data profiling</dt><dd>Computing summary statistics that describe a dataset.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A nightly job builds a sessions table from raw visits.
+<pre>1. AUDIT input   row count within 30% of last week? required fields present?
+2. WRITE         build sessions into sessions_staging
+3. AUDIT output  session_id unique? duration &gt;= 0? sessions &lt;= visits?
+4. PUBLISH       swap sessions_staging into sessions; write readiness marker</pre>
+One night a source release renames a field. Step 1 fails on the missing field, nothing is written, and yesterday's table stays in place. Another night a code change joins incorrectly and doubles the rows. The input passes, but step 3 fails on uniqueness, so the bad table is never published. Without step 1 you would compute for an hour before failing. Without step 3 the doubled sessions would reach dashboards. The schema change itself should have been caught earlier still, by a compatibility check on the producer's side.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Auditing only the output, so broken input wastes a full run.</li>
+<li>Treating passed checks as proof of quality. They prove only what the rules test.</li>
+<li>Setting volume thresholds so loose they never fire or so tight they always do.</li>
+<li>Renaming or removing a field in one step.</li>
+<li>Observing quality and never acting on what is observed.</li>
+</ul>
+<p class="links">Builds on: dead-letter and filter counts (Ch. 3), publish by swap (Ch. 4), flow gating (Ch. 6). Leads to: observability of the same datasets (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does each of the two audits in Audit-Write-Audit-Publish catch?</summary><p>The first catches bad input before work is spent on it. The second catches errors introduced by the transformation before consumers see them.</p></details>
+<details class="q keep"><summary>What is the usual downside of storage-level constraints?</summary><p>They are all-or-nothing. One violating row can fail the entire write.</p></details>
+<details class="q keep"><summary>Define backward and forward compatibility.</summary><p>Backward: consumers on the new schema can read data written with the old one. Forward: consumers on the old schema can read data written with the new one.</p></details>
+<details class="q keep"><summary>Offline versus Online Observer?</summary><p>Offline runs as a separate job after publishing, with no effect on the pipeline but delayed findings. Online runs inside the pipeline, with immediate findings and added load and coupling.</p></details>
+<p class="take">Takeaway: block bad data before it is published, and agree schema changes before they ship.</p>
+<p class="dated"><b>Since publication:</b> "data contracts", meaning agreed and machine-checked schemas and quality rules between producer and consumer, have become a common way to package the patterns in this chapter. Tooling has moved quickly, so compare current options before adopting one.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Data Observability Design Patterns</span><span class="ed">6 patterns</span></summary>
+<div class="cb">
+<p class="why">A pipeline can succeed and still deliver nothing useful, so you need signals about the data itself and a map of what depends on it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Flow Interruption Detector: notice when data stops.</b> A job that finds no input often exits cleanly. Alert on the absence of new data. In streaming, that is no records within an expected interval. In batch, it is no new rows, files or table updates. The threshold has to match the source's rhythm, or quiet nights raise false alarms.</li>
+<li><b>Skew Detector: notice when volume is uneven or unusual.</b> Compare sizes across partitions, and compare today with earlier periods. A partition ten times larger than the rest means slow tasks. A day half its normal size often means partial upstream delivery. Legitimate seasonality needs a tolerance.</li>
+<li><b>Lag Detector: measure how far behind a consumer is.</b> Lag is the distance between the newest available record and the last one processed, counted in records or in time. Rising lag means the job cannot keep up. Report the worst partition, since an average hides one that is stuck.</li>
+<li><b>SLA Misses Detector: check the promised delivery time.</b> An SLA, or service level agreement, is a commitment such as "ready by 06:00". Compare actual completion with the deadline and alert on a miss, ideally before it happens. For streaming, measure the delay between an event occurring and its result being available.</li>
+<li><b>Dataset Tracker: record which dataset feeds which.</b> Lineage is the map of where data comes from and where it goes. At table level it answers two questions fast: what is upstream of this broken table, and who is downstream of this change? It must be captured automatically, since hand-drawn maps go stale.</li>
+<li><b>Fine-Grained Tracker: lineage for columns and rows.</b> Column-level lineage shows which source columns produce each output column. That matters for tracing personal data and assessing a field change. Row-level lineage tags each record with the job and version that produced it. Both cost more to capture, and custom code can hide the mapping.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Observability</dt><dd>Being able to tell what a system is doing from the signals it emits.</dd>
+<dt>Consumer lag</dt><dd>How far a reader is behind the newest data in a stream.</dd>
+<dt>SLA</dt><dd>Service level agreement: a promised level of service, such as a delivery time.</dd>
+<dt>Lineage</dt><dd>The record of a dataset's sources, transformations and consumers.</dd>
+<dt>False positive</dt><dd>An alert raised when nothing is actually wrong.</dd>
+<dt>Seasonality</dt><dd>A regular, expected pattern in volume, such as weekends being quieter.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A streaming job reads a topic with four partitions. Lag in records per partition is <code>120, 90, 150, 480,000</code>. The average is about 120,000, which looks like the job is somewhat behind everywhere. The maximum shows the truth: three partitions are healthy and one is stuck, probably on a poison record or a skewed key. Alert on the maximum, or on a high percentile when there are many partitions, and chart lag as time as well as count, because 480,000 records could be one minute or six hours of data. Then combine detectors: lag near zero together with no new records at all is a Flow Interruption, not a healthy consumer.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Monitoring job status only, and missing a successful run that wrote nothing.</li>
+<li>Using a table's last-modified time as a freshness signal when maintenance jobs also modify it.</li>
+<li>Averaging lag across partitions.</li>
+<li>Alerting on fixed volume thresholds that ignore weekly patterns, so people learn to ignore the alerts.</li>
+<li>Maintaining lineage by hand.</li>
+</ul>
+<p class="links">Builds on: late data and filter counts (Ch. 3), skew in aggregation (Ch. 5), dependencies between pipelines (Ch. 6), finding copies of personal data (Ch. 7), quality observers (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is job success not enough as a health signal?</summary><p>A job can finish cleanly with no input or with everything filtered out. Only a signal about the data shows that.</p></details>
+<details class="q keep"><summary>Which aggregate should a lag alert use, and why?</summary><p>The maximum or a high percentile across partitions. An average hides a single partition that has stopped.</p></details>
+<details class="q keep"><summary>What two kinds of skew does the Skew Detector look for?</summary><p>Uneven size between partitions of the same run, and unusual total volume compared with earlier periods.</p></details>
+<details class="q keep"><summary>When do you need fine-grained lineage instead of dataset-level?</summary><p>When you must know which columns feed a specific field, for example to trace personal data or judge the impact of changing one column, or which job version produced a given row.</p></details>
+<p class="take">Takeaway: alert on the data's arrival, volume, delay and deadline, and keep lineage so an alert tells you who is affected.</p>
+<p class="dated"><b>Since publication:</b> open lineage standards are supported by more engines and orchestrators, and some table formats now record row lineage themselves. Automatic capture is more realistic than it was. Coverage still varies by tool, so test it on your own pipelines.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Small source, no change marker</td><td>Full Loader</td><td>Cost grows with the dataset; protect readers mid-load</td></tr>
+    <tr><td>Large source with an update timestamp</td><td>Incremental Loader</td><td>Blind to hard deletes</td></tr>
+    <tr><td>Need deletes and low latency</td><td>Change Data Capture</td><td>Setup and operations on the source database</td></tr>
+    <tr><td>Thousands of tiny files</td><td>Compactor</td><td>Compute, plus cleanup of old files</td></tr>
+    <tr><td>One bad record blocks the job</td><td>Dead-Letter</td><td>Incomplete output and out-of-order replays</td></tr>
+    <tr><td>Duplicates in a stream</td><td>Windowed Deduplicator</td><td>State size; misses beyond the window</td></tr>
+    <tr><td>Late data in batch partitions</td><td>Dynamic Late Data Integrator</td><td>A state table to maintain</td></tr>
+    <tr><td>Rerun of a period in a warehouse</td><td>Fast Metadata Cleaner</td><td>Rerun unit is the whole period table</td></tr>
+    <tr><td>Rerun of changing rows</td><td>Merger</td><td>Needs a unique key; weak for backfills</td></tr>
+    <tr><td>Backfill of merged data</td><td>Stateful Merger</td><td>Needs versioned storage and retained versions</td></tr>
+    <tr><td>Readers must never see partial output</td><td>Transactional Writer or Proxy</td><td>Commit overhead, or cleanup of old tables</td></tr>
+    <tr><td>Aggregate on the partition key</td><td>Local Aggregator</td><td>Tied to the source's partitioning</td></tr>
+    <tr><td>Sessions from daily batches</td><td>Incremental Sessionizer + Single Runner</td><td>Ordered runs and slow backfills</td></tr>
+    <tr><td>Ordered delivery to a bulk API</td><td>Bin Pack Orderer</td><td>More complex batching logic</td></tr>
+    <tr><td>Publish on time with a parent missing</td><td>Unaligned Fan-In</td><td>Partial data that must be labelled</td></tr>
+    <tr><td>Erasure requests</td><td>Vertical Partitioner</td><td>Joins to read personal attributes</td></tr>
+    <tr><td>Analytics without real identities</td><td>Pseudo-Anonymizer</td><td>Re-identification risk remains</td></tr>
+    <tr><td>Lookups and joins on a huge key</td><td>Bucket</td><td>Bucket count fixed at creation</td></tr>
+    <tr><td>Stop bad data reaching consumers</td><td>Audit-Write-Audit-Publish</td><td>Longer runs; only as good as the rules</td></tr>
+    <tr><td>Rename a field safely</td><td>Schema Migrator</td><td>Two versions stored during the grace period</td></tr>
+    <tr><td>Find who a change will break</td><td>Dataset Tracker</td><td>Lineage tooling to deploy</td></tr>
+  </table></div>
+  <h3>The nine families at a glance</h3>
+  <div class="tbl"><table>
+    <tr><th>Ch.</th><th>Family</th><th>Question it answers</th><th>Patterns</th></tr>
+    <tr><td>2</td><td>Ingestion</td><td>How does data get in?</td><td>Full Loader, Incremental Loader, Change Data Capture, Passthrough Replicator, Transformation Replicator, Compactor, Readiness Marker, External Trigger</td></tr>
+    <tr><td>3</td><td>Error management</td><td>What if input is bad, repeated or late?</td><td>Dead-Letter, Windowed Deduplicator, Late Data Detector, Static and Dynamic Late Data Integrator, Filter Interceptor, Checkpointer</td></tr>
+    <tr><td>4</td><td>Idempotency</td><td>What if it runs twice?</td><td>Fast Metadata Cleaner, Data Overwrite, Merger, Stateful Merger, Keyed Idempotency, Transactional Writer, Proxy</td></tr>
+    <tr><td>5</td><td>Data value</td><td>How does data become useful?</td><td>Static and Dynamic Joiner, Wrapper, Metadata Decorator, Distributed and Local Aggregator, Incremental and Stateful Sessionizer, Bin Pack and FIFO Orderer</td></tr>
+    <tr><td>6</td><td>Data flow</td><td>What runs after what?</td><td>Local and Isolated Sequencer, Aligned and Unaligned Fan-In, Parallel Split, Exclusive Choice, Single and Concurrent Runner</td></tr>
+    <tr><td>7</td><td>Security</td><td>Who may see or keep it?</td><td>Vertical Partitioner, In-Place Overwriter, Fine-Grained Accessor for Tables and for Resources, Encryptor, Anonymizer, Pseudo-Anonymizer, Secrets Pointer, Secretless Connector</td></tr>
+    <tr><td>8</td><td>Storage</td><td>How is it laid out?</td><td>Horizontal and Vertical Partitioner, Bucket, Sorter, Metadata Enhancer, Dataset Materializer, Manifest, Normalizer, Denormalizer</td></tr>
+    <tr><td>9</td><td>Quality</td><td>Can it be trusted?</td><td>Audit-Write-Audit-Publish, Constraints Enforcer, Schema Compatibility Enforcer, Schema Migrator, Offline and Online Observer</td></tr>
+    <tr><td>10</td><td>Observability</td><td>Is it arriving, on time, and for whom?</td><td>Flow Interruption Detector, Skew Detector, Lag Detector, SLA Misses Detector, Dataset Tracker, Fine-Grained Tracker</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Assume every job will run twice. Never append in a job that can be retried.</li>
+    <li>If the source hard-deletes, a timestamp-based incremental load is wrong.</li>
+    <li>Filter incremental loads on write time, not on business event time.</li>
+    <li>A dead-letter store without an alert and a replay plan is a place where data disappears.</li>
+    <li>Streaming deduplication and joins are bounded by a window. Size it from measured lateness.</li>
+    <li>A checkpoint gives at-least-once. Exactly-once output needs an idempotent or transactional sink.</li>
+    <li>Reference data used in joins needs history, or backfills change their answers.</li>
+    <li>Partition on few distinct values, bucket on many.</li>
+    <li>A delete in a versioned table is not erasure until old versions are purged.</li>
+    <li>Hashed is not anonymous.</li>
+    <li>Publish only after the output passes its checks, and say when output is partial.</li>
+    <li>Alert on the worst partition's lag, never the average.</li>
+    <li>A successful job is not evidence that data arrived.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one production pipeline and rerun yesterday's run in a test environment. Compare row counts before and after. If they differ, name the idempotency pattern from Chapter 4 that would fix it.</li>
+    <li>For one incremental load, find out how the source deletes rows and which column you filter on. Write down what you would miss today: hard deletes, late-stamped rows, or in-flight transactions.</li>
+    <li>Take your most queried large table. List its three most important queries, then check whether its partitioning, bucketing and sort order match them. Count the files in one partition and note their average size.</li>
+    <li>Trace one personal field, such as an email, through every dataset that holds a copy. Estimate the work for one erasure request, including old table versions, and sketch how a Vertical Partitioner would change it.</li>
+    <li>For one streaming or scheduled pipeline, check what would alert you if it ran successfully with no input. If the answer is "nothing", define a Flow Interruption Detector and its threshold.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure and pattern names from the first edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='dedp-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

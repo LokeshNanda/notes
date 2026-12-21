@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common-Sense DSA revision notes</title>
+<meta name="keywords" content="data structures, algorithms, big o, jay wengrow, sorting, hash tables, recursion, trees, graphs">
+<meta name="notes:progress" content="csg-dsa2e-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the second edition of A Common-Sense Guide to Data Structures and Algorithms by Jay Wengrow. Each of the 20 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a Big O cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">A Common-Sense Guide to Data Structures and Algorithms, 2nd edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Measuring efficiency</div>
+    <a href="#ch-1"><span class="n">01</span>Why data structures matter</a>
+    <a href="#ch-2"><span class="n">02</span>Why algorithms matter</a>
+    <a href="#ch-3"><span class="n">03</span>Big O notation</a>
+    <a href="#ch-4"><span class="n">04</span>Speeding up with Big O</a>
+    <a href="#ch-5"><span class="n">05</span>With and without Big O</a>
+    <a href="#ch-6"><span class="n">06</span>Optimistic scenarios</a>
+    <a href="#ch-7"><span class="n">07</span>Big O in everyday code</a>
+    <div class="part">Core structures and recursion</div>
+    <a href="#ch-8"><span class="n">08</span>Hash tables</a>
+    <a href="#ch-9"><span class="n">09</span>Stacks and queues</a>
+    <a href="#ch-10"><span class="n">10</span>Recursion</a>
+    <a href="#ch-11"><span class="n">11</span>Writing in recursive</a>
+    <a href="#ch-12"><span class="n">12</span>Dynamic programming</a>
+    <a href="#ch-13"><span class="n">13</span>Recursive algorithms for speed</a>
+    <div class="part">Node-based structures</div>
+    <a href="#ch-14"><span class="n">14</span>Node-based data structures</a>
+    <a href="#ch-15"><span class="n">15</span>Binary search trees</a>
+    <a href="#ch-16"><span class="n">16</span>Heaps</a>
+    <a href="#ch-17"><span class="n">17</span>Tries</a>
+    <a href="#ch-18"><span class="n">18</span>Graphs</a>
+    <div class="part">Optimising</div>
+    <a href="#ch-19"><span class="n">19</span>Space constraints</a>
+    <a href="#ch-20"><span class="n">20</span>Code optimisation techniques</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Jay Wengrow · Pragmatic Bookshelf · second edition, 2020</div>
+  <h1>A Common-Sense Guide to Data Structures and Algorithms</h1>
+  <p>The book teaches data structures and algorithms through plain language, pictures and step counting instead of mathematical proofs. Its argument is that the way you organise data and the procedure you run over it decide how fast your code is, often by orders of magnitude, and that Big O notation gives you a shared vocabulary for comparing options. It starts from arrays and builds up to hash tables, recursion, trees, heaps, tries and graphs, ending with a toolkit for optimising code. It is written for self-taught developers, bootcamp graduates and students who want the ideas without the formal maths.</p>
+  <p class="note">The chapter order and titles follow the second edition's table of contents. The explanations are written fresh from general knowledge of the subject and were not checked line by line against the book, so use the book for detail and exact wording. The book has no named parts; the four sidebar groups are my own, added for orientation. The tag on each chapter shows where the material sat in the first edition, judged by comparing the two tables of contents. Code examples here are in Python; the book mixes JavaScript, Python and Ruby.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Measure speed in steps, not seconds.</b> Hardware changes; the number of steps an operation takes as data grows does not.</li>
+    <li><b>Every structure is judged on four operations:</b> read, search, insert and delete. A structure that is fast at one is usually slow at another.</li>
+    <li><b>Big O answers one question:</b> if there are N items, how does the step count grow? Constants are dropped, so it sorts algorithms into broad categories.</li>
+    <li><b>Within a category, look closer.</b> Two O(N²) sorts can differ by a factor of two, and best, average and worst cases can differ far more.</li>
+    <li><b>Nested loops over the same data are the usual O(N²) culprit.</b> A hash table lookup often removes the inner loop.</li>
+    <li><b>Hash tables buy speed with memory.</b> O(1) lookup by key is the single most useful optimisation tool in the book.</li>
+    <li><b>Recursion suits problems that contain smaller copies of themselves.</b> Find the base case, trust the subproblem, and watch the call stack.</li>
+    <li><b>Never solve the same subproblem twice.</b> Memoisation or a bottom-up loop turns exponential recursion into linear work.</li>
+    <li><b>Node-based structures trade instant reads for flexible shape.</b> Linked lists, trees, heaps, tries and graphs each make one kind of question cheap.</li>
+    <li><b>Optimise deliberately.</b> Work out your current Big O, imagine the best possible one, and close the gap with lookups, patterns, greedy choices or a different data structure.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Why Data Structures Matter</span><span class="ed">1st ed. Ch. 1</span></summary>
+<div class="cb">
+<p class="why">Shows that the way data is organised, not only the code, decides how fast a program runs.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Judge a structure by four operations.</b> Reading looks up the value at a known position. Searching looks for a value whose position is unknown. Inserting and deleting add or remove a value. Almost every use of a structure is some mix of these.</li>
+<li><b>Count steps, not time.</b> The same operation takes different milliseconds on different machines. The number of steps it needs is a property of the algorithm, so it is the fair way to compare.</li>
+<li><b>Arrays read in one step.</b> The computer knows where the array starts in memory and each slot is the same size, so it can jump straight to any index. This is the array's great strength.</li>
+<li><b>Array search is linear.</b> A computer cannot see all the cells at once. It must inspect them one by one, so finding a value among N items can take N steps.</li>
+<li><b>Insert and delete cost shifting.</b> Adding at the end takes one step. Adding at the front means moving every other item one place right first, about N+1 steps. Deleting from the front is one removal plus N−1 shifts left.</li>
+<li><b>One rule can change the cost.</b> A set is an array that forbids duplicates. Every insert must search first to check the value is absent, so the worst case rises to about 2N+1 steps. Pick the structure whose rules match what you need.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Data structure</dt><dd>A way of organising data in memory.</dd>
+<dt>Index</dt><dd>The number identifying a position in an array, starting at 0.</dd>
+<dt>Read / search</dt><dd>Fetch the value at a known index / find the index of a known value.</dd>
+<dt>Linear search</dt><dd>Checking each cell in turn until the value is found.</dd>
+<dt>Set</dt><dd>A collection that never holds the same value twice.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An array holds 5 shopping items and you insert "figs". At the end: 1 step. At index 0: shift 5 items right, then write, 6 steps. Now make it a set. At the end: search all 5 to confirm "figs" is absent, then write, 6 steps. At index 0: 5 searches, 5 shifts, 1 write, 11 steps (2N+1). Same data, same goal, nearly double the work, purely because of the no-duplicates rule.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating reading and searching as the same thing. Reading starts from an index; searching starts from a value.</li>
+<li>Timing code on your own laptop and assuming the result generalises.</li>
+<li>Using a set-like check on an array inside a loop without noticing each check is a full search.</li>
+</ul>
+<p class="links">Leads to: ordered arrays and binary search (Ch. 2), Big O (Ch. 3), hash tables for fast search (Ch. 8), linked lists as the contrast case (Ch. 14).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can an array read any index in one step?</summary><p>The computer knows the memory address where the array begins and the cells are contiguous, so it adds the index to the start address and goes straight there.</p></details>
+<details class="q keep"><summary>What is the worst case for inserting into an array of N items?</summary><p>Inserting at the front: N shifts plus one write, N+1 steps.</p></details>
+<details class="q keep"><summary>Why is inserting into an array-based set slower than into a plain array?</summary><p>The set must first search every item to confirm the value is not already present, before doing the normal insertion.</p></details>
+<details class="q keep"><summary>Why does the book measure steps instead of seconds?</summary><p>Seconds depend on hardware and load. Step counts depend only on the algorithm and the amount of data.</p></details>
+<p class="take">Takeaway: before choosing a structure, list which of read, search, insert and delete you will do most.</p>
+<p class="dated"><b>In practice today:</b> appending to a dynamic array such as a Python list occasionally triggers a resize and copy, but the cost averages out to constant time per append. The book's step counts describe the logical model, which is what matters for comparison.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Why Algorithms Matter</span><span class="ed">1st ed. Ch. 2</span></summary>
+<div class="cb">
+<p class="why">Shows that for the same structure, a different procedure can turn a slow search into a very fast one.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An algorithm is a set of steps for a task.</b> Two algorithms can produce the same answer with wildly different amounts of work. Choosing between them is where most performance is won.</li>
+<li><b>An ordered array keeps values sorted.</b> Insertion is slower, because you must first find the right place and then shift. The payoff is that order makes a far better search possible.</li>
+<li><b>Binary search halves the remaining data each step.</b> Look at the middle value. If your target is smaller, discard the right half; if larger, discard the left. Repeat on what remains.</li>
+<li><b>Doubling the data adds one step.</b> Linear search on 100 items can take 100 steps; binary search takes at most 7. On a million items it is about 20. That growth pattern is what makes it so powerful.</li>
+<li><b>Binary search only works on sorted data.</b> Without order, the middle value tells you nothing about where the target is. So the faster search is paid for by slower inserts.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Algorithm</dt><dd>A defined sequence of steps that solves a problem.</dd>
+<dt>Ordered array</dt><dd>An array whose values are always kept in sorted order.</dd>
+<dt>Binary search</dt><dd>Repeatedly checking the middle of the remaining range and discarding half.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Find 22 in <code>[3, 8, 15, 22, 31, 40, 57]</code>. Middle is index 3, value 22: found in 1 step. Now find 40. Middle is 22, too small, so keep indexes 4 to 6. Middle of those is 40: found in 2 steps. Linear search would have taken 6.
+<pre>def binary_search(arr, target):
+    low, high = 0, len(arr) - 1
+    while low &lt;= high:
+        mid = (low + high) // 2
+        if arr[mid] == target:
+            return mid
+        if arr[mid] &lt; target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return None</pre></div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Running binary search on unsorted data. It returns wrong answers without an error.</li>
+<li>Keeping an array sorted when you insert often and search rarely. You pay the cost without the benefit.</li>
+<li>Off-by-one errors on the bounds: forgetting <code>mid + 1</code> and <code>mid - 1</code> causes an infinite loop.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: O(log N) in Ch. 3, binary search trees in Ch. 15.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What must be true of the data before binary search works?</summary><p>It must be sorted, so that comparing with the middle value tells you which half can be discarded.</p></details>
+<details class="q keep"><summary>How many steps does binary search need for 100 items, at most? For 200?</summary><p>7 for 100, and 8 for 200. Each doubling adds one step.</p></details>
+<details class="q keep"><summary>Why is inserting into an ordered array slower than into a plain array?</summary><p>You must first search for the correct position, then shift later items right to make room.</p></details>
+<details class="q keep"><summary>When is an ordered array a bad choice?</summary><p>When inserts are frequent and searches are rare, since every insert pays for an ordering you seldom use.</p></details>
+<p class="take">Takeaway: sorted data lets you throw away half the problem at every step.</p>
+<p class="dated"><b>In practice today:</b> you rarely write binary search by hand. Use the standard library (Python's <code>bisect</code>, Java's <code>Arrays.binarySearch</code>), and remember that a database index gives you the same halving behaviour on disk.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">O Yes! Big O Notation</span><span class="ed">1st ed. Ch. 3</span></summary>
+<div class="cb">
+<p class="why">Gives you one compact way to say how an algorithm's work grows with its input.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Big O asks: with N items, how many steps?</b> Linear search is O(N) because N items can need N steps. Reading an array is O(1) because it is one step whatever N is.</li>
+<li><b>It describes growth, not a count.</b> An algorithm that always takes 3 steps is still O(1), because the count does not change as data grows. Big O is about the shape of the curve as N increases.</li>
+<li><b>O(log N) sits between constant and linear.</b> It means the steps go up by one each time the data doubles. Binary search is the standard example.</li>
+<li><b>A logarithm is repeated halving.</b> Log base 2 of N is how many times you can halve N until you reach 1. For 8 that is 3; for about a million it is 20.</li>
+<li><b>Big O usually means the worst case.</b> Linear search might find its target first try, but we call it O(N) because planning for the worst case is the safe default.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>N</dt><dd>The number of data items the algorithm works on.</dd>
+<dt>O(1)</dt><dd>Constant time: steps do not grow with N.</dd>
+<dt>O(N)</dt><dd>Linear time: steps grow in proportion to N.</dd>
+<dt>O(log N)</dt><dd>Logarithmic time: one more step each time N doubles.</dd>
+<dt>Worst case</dt><dd>The input that makes the algorithm do the most work.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Classify this function.
+<pre>def print_items(items):
+    for item in items:
+        print(item)</pre>
+The loop body runs once per item: N items, N steps, so O(N). Now this one:
+<pre>def is_leap_year(year):
+    return year % 100 != 0 and year % 4 == 0 or year % 400 == 0</pre>
+There is no collection at all. The work is the same for any year, so O(1). The question to ask each time is "what happens to the step count if N gets ten times bigger?"</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Thinking O(1) means "one step". It means a number of steps that does not depend on N.</li>
+<li>Reading O(N) as an exact count. It names a growth category.</li>
+<li>Forgetting which variable N refers to. Always say what N is counting.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 and 2. Used in: every later chapter. Refined in: Ch. 5 (constants), Ch. 6 (cases), Ch. 7 (real code).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the key question Big O answers?</summary><p>If there are N data elements, how many steps will the algorithm take, and how does that change as N grows?</p></details>
+<details class="q keep"><summary>An algorithm always takes exactly 100 steps. What is its Big O?</summary><p>O(1). The count is constant regardless of the data size.</p></details>
+<details class="q keep"><summary>What does O(log N) mean in plain words?</summary><p>Each time the data doubles, the algorithm needs just one more step.</p></details>
+<details class="q keep"><summary>Why is linear search called O(N) when it sometimes finishes in one step?</summary><p>By default Big O describes the worst case, and in the worst case the target is last or missing.</p></details>
+<p class="take">Takeaway: Big O is the story of how steps change as data grows.</p>
+<p class="dated"><b>In practice today:</b> Big O remains the standard vocabulary in code review and interviews. The formal definition is an upper bound in the mathematical sense; the book uses the everyday engineering meaning, which is what colleagues mean too.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Speeding Up Your Code with Big O</span><span class="ed">1st ed. Ch. 4</span></summary>
+<div class="cb">
+<p class="why">Uses Big O to spot a slow algorithm and replace it with a faster one.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Bubble sort compares neighbours and swaps them.</b> It walks the array, swapping any adjacent pair that is out of order. After each pass the largest unsorted value has "bubbled" to its final place at the end.</li>
+<li><b>It needs repeated passes.</b> Each pass fixes one more value, so up to N−1 passes are needed, each with comparisons and possible swaps. The total is roughly N² steps.</li>
+<li><b>O(N²) is quadratic time.</b> Double the data and the work quadruples. It is fine for 100 items and painful for 100,000.</li>
+<li><b>A loop inside a loop over the same data is the tell-tale sign.</b> If the outer loop runs N times and the inner loop runs N times for each, you have N×N steps.</li>
+<li><b>Knowing the category prompts the question "can I do better?"</b> A duplicate check with nested loops is O(N²). Remembering which values you have already seen, in a structure with instant lookup, makes it one pass: O(N).</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Sorting algorithm</dt><dd>A procedure that puts values into order.</dd>
+<dt>Pass-through</dt><dd>One walk over the array from start to end.</dd>
+<dt>Quadratic time</dt><dd>O(N²): steps grow with the square of N.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Does a list contain a duplicate? Version one compares every pair.
+<pre>def has_duplicate(items):          # O(N^2)
+    for i in range(len(items)):
+        for j in range(len(items)):
+            if i != j and items[i] == items[j]:
+                return True
+    return False</pre>
+Version two remembers what it has seen.
+<pre>def has_duplicate(items):          # O(N)
+    seen = set()
+    for item in items:
+        if item in seen:
+            return True
+        seen.add(item)
+    return False</pre>
+For 10,000 items that is up to 100,000,000 comparisons against 10,000 lookups.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Not noticing a hidden inner loop. <code>if x in some_list</code> inside a loop is a nested loop.</li>
+<li>Assuming every nested loop is O(N²). It depends on what each loop iterates over (see Ch. 7).</li>
+<li>Using bubble sort in real code. It is a teaching tool.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Leads to: selection sort (Ch. 5), hash tables that make the linear fix possible (Ch. 8), faster sorting (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>After one pass of bubble sort, what is guaranteed?</summary><p>The largest unsorted value is in its correct final position at the end of the unsorted section.</p></details>
+<details class="q keep"><summary>If N grows from 1,000 to 2,000, how does an O(N²) algorithm's work change?</summary><p>It roughly quadruples, from about 1,000,000 to about 4,000,000 steps.</p></details>
+<details class="q keep"><summary>What code pattern usually signals O(N²)?</summary><p>A loop nested inside another loop where both iterate over the same N items.</p></details>
+<details class="q keep"><summary>How do you turn the nested-loop duplicate check into O(N)?</summary><p>Walk the list once and record each value in a structure with constant-time lookup. If a value is already recorded, it is a duplicate.</p></details>
+<p class="take">Takeaway: when you see a quadratic algorithm, ask whether remembering something would remove the inner loop.</p>
+<p class="dated"><b>In practice today:</b> the linear fix in the worked example uses extra memory, a trade-off the book returns to in Ch. 19. Most languages now make this pattern a one-liner with a built-in set type.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Optimizing Code with and Without Big O</span><span class="ed">1st ed. Ch. 5</span></summary>
+<div class="cb">
+<p class="why">Shows what Big O hides: two algorithms in the same category can still differ in real speed.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Selection sort finds the minimum and puts it in place.</b> Each pass scans the unsorted part for its smallest value, then swaps it to the front of that part. One swap per pass at most.</li>
+<li><b>It does about half the work of bubble sort.</b> Both make a similar number of comparisons, but selection sort makes at most one swap per pass. Roughly N²/2 steps against roughly N².</li>
+<li><b>Big O ignores constants.</b> N²/2 is written O(N²). 2N and 100N are both O(N). Big O only keeps the part that determines long-run growth.</li>
+<li><b>That is by design.</b> Big O is for sorting algorithms into categories. An O(N) algorithm will eventually beat an O(N²) one however large the constant, so across categories the constant does not matter.</li>
+<li><b>Inside one category, the constants do matter.</b> When two candidates share a Big O, compare actual step counts. Selection sort is O(N²) like bubble sort and still about twice as fast.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Selection sort</dt><dd>Repeatedly select the smallest remaining value and swap it into position.</dd>
+<dt>Constant factor</dt><dd>A fixed multiplier on the step count, such as the 2 in 2N.</dd>
+<dt>Big O category</dt><dd>A family of algorithms with the same growth shape, such as O(N) or O(N²).</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Compare two ways to pick out the items at even positions in a list. One loops over all N items and tests each. The other loops in steps of two and visits N/2 items. Both are O(N), because both grow in a straight line. But the second does half the work, and if this runs in a hot path that halving is real. Now compare either with a nested-loop approach at O(N²): for N = 10,000 the linear ones take thousands of steps and the quadratic one takes a hundred million. The category decides the big picture; the constant decides between close relatives.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing O(2N) or O(N²/2). Drop the constants: O(N), O(N²).</li>
+<li>Concluding two algorithms are equally fast because their Big O matches.</li>
+<li>Obsessing over constant factors while a category improvement is available.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 and 4. Leads to: best, average and worst cases (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does selection sort work, in one sentence?</summary><p>On each pass it finds the smallest value in the unsorted section and swaps it to the start of that section.</p></details>
+<details class="q keep"><summary>Why is selection sort faster than bubble sort if both are O(N²)?</summary><p>It makes at most one swap per pass, so it takes about half as many steps. Big O drops that factor of one half.</p></details>
+<details class="q keep"><summary>Why does Big O ignore constants?</summary><p>Its job is to classify long-term growth. For large enough N a lower category always wins whatever the constants are.</p></details>
+<details class="q keep"><summary>When should you look beyond Big O?</summary><p>When the algorithms you are comparing fall in the same category.</p></details>
+<p class="take">Takeaway: Big O picks the category; step counting picks the winner inside it.</p>
+<p class="dated"><b>In practice today:</b> inside one category, measured performance also depends on memory layout and caching, which step counts do not capture. Profile before choosing between same-category options.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Optimizing for Optimistic Scenarios</span><span class="ed">1st ed. Ch. 6</span></summary>
+<div class="cb">
+<p class="why">The worst case is not the only case; the data you actually expect should influence your choice.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Insertion sort lifts a value out and slides larger ones right.</b> Starting from the second item, it removes the value, shifts each larger value to its left one place right, and drops the value into the gap.</li>
+<li><b>Its cost depends heavily on the input.</b> On reversed data every value shifts all the way: about N² steps. On already-sorted data nothing shifts: about N steps. On random data it lands around N²/2.</li>
+<li><b>Selection sort costs the same whatever the input.</b> It always scans the whole unsorted part, about N²/2 steps in best, average and worst cases.</li>
+<li><b>So the right choice depends on what you expect.</b> Mostly sorted data favours insertion sort. Mostly reversed data favours selection sort. On random data they are about equal.</li>
+<li><b>Stop as soon as you know the answer.</b> An early return or break does not change the worst case, but it improves the average case for free.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Insertion sort</dt><dd>Build a sorted section by inserting each new value into its place.</dd>
+<dt>Best / average / worst case</dt><dd>The cheapest input, the typical input and the most expensive input.</dd>
+<dt>Early exit</dt><dd>Ending a loop as soon as the result is certain.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Find the values two lists share. The plain version compares every pair even after finding a match. Adding a <code>break</code> stops the inner loop at the first hit.
+<pre>def intersection(a, b):
+    result = []
+    for x in a:
+        for y in b:
+            if x == y:
+                result.append(x)
+                break          # no need to keep scanning b
+    return result</pre>
+If the lists share nothing, this still does N×M comparisons: the worst case is unchanged. If they are identical, the inner loop stops early most of the time and the work drops sharply.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Choosing only by worst case when your real data is nearly sorted.</li>
+<li>Quoting the best case as if it were typical.</li>
+<li>Leaving a loop running after the answer is known.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 and 5. Leads to: quicksort, whose average and worst cases differ (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are insertion sort's best, average and worst cases?</summary><p>Best about N steps (already sorted), average about N²/2, worst about N² (reverse sorted).</p></details>
+<details class="q keep"><summary>When does insertion sort beat selection sort?</summary><p>When the data is already mostly sorted, because few shifts are needed.</p></details>
+<details class="q keep"><summary>Why does selection sort not benefit from sorted input?</summary><p>It has no way to stop early. It must scan the whole unsorted section on every pass to be sure it has the minimum.</p></details>
+<details class="q keep"><summary>Does adding an early break change an algorithm's worst-case Big O?</summary><p>No. It improves the best and average cases only.</p></details>
+<p class="take">Takeaway: know your typical input, and exit loops the moment the answer is known.</p>
+<p class="dated"><b>In practice today:</b> the standard sorts in Python and Java use hybrid algorithms that fall back to insertion sort on small or nearly sorted runs, for exactly the reason this chapter gives.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Big O in Everyday Code</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Practises reading ordinary functions and naming their Big O, which is the skill you use daily.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>First decide what N is.</b> N is the size of the input that varies. If there are two independent inputs, give them two letters. Comparing every item of one list with every item of another is O(N×M), not O(N²).</li>
+<li><b>Count how often the innermost work runs.</b> Two separate passes are 2N, which is O(N). A fixed amount of work per item, such as five lines for each of N items, is 5N, still O(N).</li>
+<li><b>Nested loops are not automatically quadratic.</b> Looping over a list of lists and then over each inner list touches every number once. If N is the total count of numbers, that is O(N).</li>
+<li><b>Half of N² is still N².</b> A loop that pairs each item only with later items runs about N²/2 times. The category remains O(N²).</li>
+<li><b>Each extra nested level over the same data multiplies by N.</b> Building all two-item combinations is O(N²); all three-item combinations is O(N³).</li>
+<li><b>Exponential growth is the danger zone.</b> Trying every possible string of length N over 26 letters is O(26<sup>N</sup>). Each extra character multiplies the work by 26, so it becomes infeasible almost immediately.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>O(N×M)</dt><dd>Work proportional to the product of two different input sizes.</dd>
+<dt>O(N³)</dt><dd>Cubic time: three nested loops over the same data.</dd>
+<dt>Exponential time</dt><dd>O(c<sup>N</sup>): each extra item multiplies the work by a constant.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">What is the Big O of this palindrome check?
+<pre>def is_palindrome(s):
+    left, right = 0, len(s) - 1
+    while left &lt; right:
+        if s[left] != s[right]:
+            return False
+        left += 1
+        right -= 1
+    return True</pre>
+N is the length of the string. The loop moves two pointers towards the middle, so it runs N/2 times. Drop the constant: O(N). There is one loop, no nesting, and each iteration does constant work. An early return helps on non-palindromes but the worst case is a full walk.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Counting loops instead of counting work. Ask how many times the inner statement runs in total.</li>
+<li>Calling two different inputs both "N" and getting O(N²) when the truth is O(N×M).</li>
+<li>Missing hidden costs in library calls: slicing, <code>in</code> on a list, string concatenation in a loop and sorting all have their own Big O.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 to 6. Leads to: optimisation techniques (Ch. 20), space analysis of the same kinds of code (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>A function loops over a list twice, one loop after the other. Big O?</summary><p>O(N). Two passes are 2N steps and the constant is dropped.</p></details>
+<details class="q keep"><summary>When is a nested loop O(N) instead of O(N²)?</summary><p>When the loops together visit each data element once, for example iterating an array of arrays where N is the total number of inner elements.</p></details>
+<details class="q keep"><summary>You compare every item of list A with every item of list B. Big O?</summary><p>O(N×M), where N and M are the two list sizes. It is only O(N²) if the two are the same size by definition.</p></details>
+<details class="q keep"><summary>Why is a brute-force password search exponential?</summary><p>Each additional character multiplies the number of candidates by the alphabet size, so the count is alphabet-size to the power N.</p></details>
+<p class="take">Takeaway: define N, count how often the inner work runs, then drop constants.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter. By comparison of the two tables of contents, the first edition had no chapter dedicated to analysing everyday functions.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Blazing Fast Lookup with Hash Tables</span><span class="ed">1st ed. Ch. 7</span></summary>
+<div class="cb">
+<p class="why">Introduces the structure that finds a value by key in one step, which unlocks most later optimisations.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A hash table stores key-value pairs.</b> Given a key, it returns the value in O(1) on average. Languages call it a dictionary, map, hash or object.</li>
+<li><b>A hash function turns a key into a cell number.</b> The same key must always produce the same number. The table stores the value in that cell, so a lookup recomputes the number and jumps straight there.</li>
+<li><b>Lookup is one-directional.</b> Finding a value by its key is instant. Finding a key by its value means scanning everything, which is O(N).</li>
+<li><b>Collisions are unavoidable.</b> Two keys can hash to the same cell. With separate chaining, the cell holds a small list of pairs, and the lookup searches that short list.</li>
+<li><b>Efficiency depends on spreading keys out.</b> A good hash function distributes keys evenly, and the table needs enough empty space. A common target is around 7 items per 10 cells; when it fills beyond that, the table grows and rehashes. Your language does this for you.</li>
+<li><b>Use hash tables to organise and to speed up.</b> Any paired data fits naturally. More importantly, loading values into a hash table as keys gives you an instant "have I seen this?" test, which removes inner loops.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Hash function</dt><dd>A function mapping a key to a number in a consistent way.</dd>
+<dt>Collision</dt><dd>Two different keys mapping to the same cell.</dd>
+<dt>Separate chaining</dt><dd>Storing all colliding pairs in a list inside the cell.</dd>
+<dt>Load factor</dt><dd>Number of stored items divided by number of cells.</dd>
+<dt>Index (as a technique)</dt><dd>A hash table built from a collection purely to make membership checks fast.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Is every item of list B also in list A? With nested loops that is O(N×M). Build an index of A first.
+<pre>def is_subset(a, b):
+    index = {x: True for x in a}     # O(N) to build
+    for y in b:                      # O(M)
+        if y not in index:           # O(1) each
+            return False
+    return True</pre>
+Total O(N+M). The values stored (<code>True</code>) are irrelevant. Only the keys matter, because the point is the instant lookup.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Searching a hash table by value and expecting O(1).</li>
+<li>Assuming O(1) is guaranteed. Many collisions degrade lookups towards O(N).</li>
+<li>Relying on key order. Some languages preserve insertion order, others do not, and none sort by key.</li>
+<li>Using mutable objects as keys, so the hash changes after insertion.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (arrays underneath), Ch. 4 (the linear fix). Used in: memoisation (Ch. 12), tries (Ch. 17), graphs (Ch. 18), "magical lookups" (Ch. 20).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two properties must a hash function have to be useful?</summary><p>It must return the same output for the same key every time, and it should spread keys evenly across the cells.</p></details>
+<details class="q keep"><summary>How does separate chaining handle a collision?</summary><p>The cell holds a list of key-value pairs. A lookup hashes to the cell, then searches that short list for the exact key.</p></details>
+<details class="q keep"><summary>What is the trade-off in choosing how many cells a hash table has?</summary><p>Few cells save memory but cause many collisions and slow lookups. Many cells avoid collisions but waste memory.</p></details>
+<details class="q keep"><summary>How does a hash table make a subset check linear?</summary><p>Store one list's items as keys, then check each item of the other list with a constant-time lookup instead of an inner loop.</p></details>
+<p class="take">Takeaway: when you need to ask "is it there?" many times, put it in a hash table first.</p>
+<p class="dated"><b>In practice today:</b> Python dictionaries and JavaScript <code>Map</code> preserve insertion order, and many runtimes use open addressing instead of chaining. The O(1) average behaviour and the advice are unchanged.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Crafting Elegant Code with Stacks and Queues</span><span class="ed">1st ed. Ch. 8</span></summary>
+<div class="cb">
+<p class="why">Shows that restricting how data may be accessed can make code simpler and safer.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A stack is last in, first out.</b> You add to the top, remove from the top and can only look at the top. Think of a pile of plates.</li>
+<li><b>A queue is first in, first out.</b> You add at the back and remove from the front. Think of a line at a counter.</li>
+<li><b>Both are abstract data types.</b> They are defined by their rules, not by how they are built. Either can sit on top of an array or a linked list.</li>
+<li><b>Constraints are a feature.</b> Because only a few operations exist, bugs from touching the middle are impossible. The name also tells the reader how the data flows, which makes the code easier to follow.</li>
+<li><b>Stacks fit "most recent first" problems.</b> Matching brackets, undo, backtracking and function calls all need the latest unfinished item first.</li>
+<li><b>Queues fit "in order of arrival" problems.</b> Print jobs, background tasks and requests waiting for a worker should be handled in the order received.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Push / pop</dt><dd>Add to the top of a stack / remove from the top.</dd>
+<dt>Enqueue / dequeue</dt><dd>Add to the back of a queue / remove from the front.</dd>
+<dt>LIFO / FIFO</dt><dd>Last in first out / first in first out.</dd>
+<dt>Abstract data type</dt><dd>A structure defined by its behaviour, independent of implementation.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Check that brackets in code are balanced. Push every opener. On a closer, pop and confirm it matches.
+<pre>def balanced(text):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in text:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False      # wrong closer, or nothing open
+    return not stack              # leftovers were never closed</pre>
+A stack fits because the most recently opened bracket must be the first one closed. Three error cases fall out naturally: a closer with nothing open, a mismatched closer, and an opener never closed.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Removing from the front of an array-backed queue, which shifts every item and costs O(N) per dequeue.</li>
+<li>Popping from an empty stack without checking.</li>
+<li>Using a general list and reaching into the middle, which defeats the point of the constraint.</li>
+</ul>
+<p class="links">Leads to: the call stack (Ch. 10), efficient queues with doubly linked lists (Ch. 14), priority queues (Ch. 16), breadth-first search (Ch. 18).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three constraints define a stack?</summary><p>Insert only at the top, delete only from the top, and read only the top element.</p></details>
+<details class="q keep"><summary>What is an abstract data type?</summary><p>A set of rules for how data is accessed, which can be implemented on top of different concrete structures.</p></details>
+<details class="q keep"><summary>Why would you choose a constrained structure over a plain array?</summary><p>It prevents invalid operations, and it communicates intent to other developers.</p></details>
+<details class="q keep"><summary>Why is a stack right for bracket matching?</summary><p>Brackets close in reverse order of opening, so the one you need to compare against is always the most recently pushed.</p></details>
+<p class="take">Takeaway: pick the structure whose restrictions match the order your problem needs.</p>
+<p class="dated"><b>In practice today:</b> use your language's double-ended queue (Python's <code>collections.deque</code>, Java's <code>ArrayDeque</code>) for queues, since removing from the front of a plain list is linear.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Recursively Recurse with Recursion</span><span class="ed">1st ed. Ch. 9</span></summary>
+<div class="cb">
+<p class="why">Introduces functions that call themselves, the foundation for trees, graphs and fast sorting.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A recursive function calls itself.</b> It can replace a loop: do one piece of work, then call the same function on what remains.</li>
+<li><b>Every recursion needs a base case.</b> The base case is the input for which the function answers directly without calling itself. Without it the calls never stop.</li>
+<li><b>Read recursive code from the base case upwards.</b> Find the base case first. Then work out what the function returns for the input one step above it, and so on. This is easier than following the calls downward.</li>
+<li><b>The computer tracks calls on a call stack.</b> Each call that is waiting on another is pushed onto a stack. When a call returns, it is popped and the caller resumes where it left off.</li>
+<li><b>Too many nested calls overflow the stack.</b> The call stack has limited memory. Infinite or very deep recursion exhausts it and the program crashes.</li>
+<li><b>Recursion shines when depth is unknown.</b> Listing all files under a directory needs a loop per level if written with loops, and you do not know how many levels exist. A recursive function handles any depth.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Recursion</dt><dd>A function calling itself.</dd>
+<dt>Base case</dt><dd>The input where the function stops recursing.</dd>
+<dt>Call stack</dt><dd>The stack on which the computer records unfinished function calls.</dd>
+<dt>Stack overflow</dt><dd>The crash when the call stack runs out of memory.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Print every file under a directory, however deeply nested.
+<pre>import os
+
+def walk(path):
+    for name in os.listdir(path):
+        full = os.path.join(path, name)
+        if os.path.isdir(full):
+            walk(full)            # same job, one level down
+        else:
+            print(full)</pre>
+There is no explicit base case line: the recursion stops naturally at a directory with no subdirectories, because the recursive call is never made. The function does not need to know the depth of the tree.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Forgetting the base case, or writing one the input never reaches.</li>
+<li>Making the recursive call on the same input instead of a smaller one.</li>
+<li>Using recursion for a simple loop over a large list and hitting the recursion limit.</li>
+</ul>
+<p class="links">Builds on: stacks (Ch. 9). Leads to: writing recursion (Ch. 11), its cost (Ch. 12, 19), quicksort (Ch. 13), tree and graph traversal (Ch. 15, 17, 18).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is a base case and why is it required?</summary><p>The input for which the function returns without calling itself. Without it the recursion never terminates.</p></details>
+<details class="q keep"><summary>What is the recommended way to read recursive code?</summary><p>Identify the base case, see what it returns, then work out the result for the next case up, and repeat until you reach the original input.</p></details>
+<details class="q keep"><summary>What does the call stack store?</summary><p>Each function call that has started but not yet finished, with enough information to resume it.</p></details>
+<details class="q keep"><summary>Why is recursion a natural fit for filesystem traversal?</summary><p>The depth is arbitrary, and each subdirectory is a smaller instance of the same problem.</p></details>
+<p class="take">Takeaway: recursion is a loop that can go to any depth, as long as it has a reachable base case.</p>
+<p class="dated"><b>In practice today:</b> Python's default recursion limit is about 1,000 frames and most mainstream languages do not optimise tail calls, so deep recursion over large inputs is usually rewritten with an explicit stack or loop.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Learning to Write in Recursive</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Reading recursion is one skill; this chapter teaches the separate skill of writing it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Recursive problems fall into recognisable categories.</b> Knowing the category tells you how to start. The chapter works through two main ones.</li>
+<li><b>Category one: repeatedly do a task.</b> The function performs an action on one item and calls itself for the next. Pass extra arguments, such as the current index, to carry state between calls. Default parameter values keep the public call clean.</li>
+<li><b>Category two: calculate from a subproblem.</b> The answer for the input is built from the answer for a slightly smaller input. Sum of a list is the first item plus the sum of the rest.</li>
+<li><b>Think top-down.</b> Pretend the function already works for the smaller input. Ask only: given that answer, how do I produce mine? You never have to trace the whole chain in your head.</li>
+<li><b>The three-step recipe.</b> Imagine the function is already written. Identify the subproblem. See what happens when you call the function on the subproblem and build from there. Then add the base case.</li>
+<li><b>Some problems are hard without it.</b> Counting ways to climb stairs with several step sizes, or generating every anagram of a string, are awkward with loops and short with top-down recursion.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Subproblem</dt><dd>A smaller version of the same problem.</dd>
+<dt>Top-down thinking</dt><dd>Assuming the subproblem is solved and writing only the step that uses it.</dd>
+<dt>Bottom-up thinking</dt><dd>Building the answer from the smallest case upward, as a loop does.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A staircase has N steps. You may climb 1, 2 or 3 at a time. How many distinct routes are there? Top-down: your first move is 1, 2 or 3 steps. After it, you face a staircase of N−1, N−2 or N−3 steps, which is the same problem. So the routes for N are the sum of those three.
+<pre>def routes(n):
+    if n &lt; 0:
+        return 0      # overshot: not a route
+    if n == 0:
+        return 1      # exactly at the top: one route
+    return routes(n - 1) + routes(n - 2) + routes(n - 3)</pre>
+For 1 to 5 steps this gives 1, 2, 4, 7, 13. The code is three lines of logic. It is also slow for large N, which is the subject of the next chapter.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Trying to trace every call mentally instead of trusting the subproblem.</li>
+<li>Choosing base cases that miss an input, such as a negative number or an empty list.</li>
+<li>Generating all permutations of a long input. There are N! of them, so the output alone is infeasible beyond small N.</li>
+</ul>
+<p class="links">Builds on: Ch. 10. Leads to: fixing the repeated work (Ch. 12), partitioning (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the two recursion categories the chapter starts with?</summary><p>Repeatedly executing a task, and performing a calculation based on a subproblem.</p></details>
+<details class="q keep"><summary>What does "top-down" mean when writing recursion?</summary><p>Assume the function already returns the right answer for the smaller input, and write only how to combine that with the current step.</p></details>
+<details class="q keep"><summary>In the staircase problem with steps of 1, 2 or 3, what is the recurrence?</summary><p>routes(N) = routes(N−1) + routes(N−2) + routes(N−3), with routes(0) = 1 and routes of a negative number = 0.</p></details>
+<details class="q keep"><summary>What is the time complexity of generating all anagrams of an N-character string?</summary><p>O(N!), since there are N factorial orderings to produce.</p></details>
+<p class="take">Takeaway: assume the smaller problem is solved, then write only the step that uses it.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter. It is one of the additions on recursion that the publisher lists for the second edition.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Dynamic Programming</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Recursion can silently do the same work many times; this chapter shows how to stop that.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One extra recursive call can make code exponential.</b> If a function calls itself twice on nearly the same input, the calls double at each level. Ten levels deep is about a thousand calls; thirty levels is about a billion. That is O(2<sup>N</sup>).</li>
+<li><b>Sometimes the fix is a single variable.</b> If the two calls have identical arguments, call once, store the result and reuse it. The function drops from O(2<sup>N</sup>) to O(N).</li>
+<li><b>Overlapping subproblems are the deeper cause.</b> In Fibonacci, fib(N) needs fib(N−1) and fib(N−2), and fib(N−1) needs fib(N−2) again. The same values are recomputed across different branches.</li>
+<li><b>Memoisation remembers answers.</b> Keep a hash table of results keyed by input. Before computing, check the table; after computing, store the result. Each distinct subproblem is solved once, giving O(N) for Fibonacci.</li>
+<li><b>Bottom-up drops recursion altogether.</b> Start from the smallest cases and loop upward, keeping only the values you still need. Same speed, no call stack, and often constant memory.</li>
+<li><b>Dynamic programming is the name for both fixes.</b> It means optimising a recursive problem that has overlapping subproblems, by memoisation or by going bottom-up.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Overlapping subproblems</dt><dd>The same smaller problem appearing in more than one branch of the recursion.</dd>
+<dt>Memoisation</dt><dd>Caching each computed result so it is never computed again.</dd>
+<dt>Bottom-up</dt><dd>Solving from the smallest case upward with iteration.</dd>
+<dt>O(2<sup>N</sup>)</dt><dd>Exponential time: work doubles with each extra unit of input.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three versions of Fibonacci.
+<pre>def fib(n):                       # O(2^N)
+    if n &lt; 2: return n
+    return fib(n - 1) + fib(n - 2)
+
+def fib_memo(n, memo={}):         # O(N) time, O(N) space
+    if n &lt; 2: return n
+    if n not in memo:
+        memo[n] = fib_memo(n - 1, memo) + fib_memo(n - 2, memo)
+    return memo[n]
+
+def fib_up(n):                    # O(N) time, O(1) space
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a</pre>
+The first recomputes fib(3) many times inside fib(10). The second computes each value once and looks it up afterwards. The third never recurses and keeps only two numbers.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing the same recursive call twice in one function body.</li>
+<li>Memoising a function whose subproblems do not overlap. You pay memory and gain nothing.</li>
+<li>Forgetting that memoised recursion still uses call-stack depth proportional to N.</li>
+</ul>
+<p class="links">Builds on: Ch. 10, 11, and hash tables (Ch. 8). Leads to: hidden memory cost of recursion (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is naive recursive Fibonacci exponential?</summary><p>Each call makes two more calls and the same subproblems are recomputed in many branches, so the number of calls roughly doubles with each increase in N.</p></details>
+<details class="q keep"><summary>How does memoisation work?</summary><p>Store each result in a hash table keyed by the input. On every call, return the stored result if present; otherwise compute it and store it.</p></details>
+<details class="q keep"><summary>What does the bottom-up approach give you that memoisation does not?</summary><p>No recursion, so no call-stack growth and no risk of stack overflow, and usually less memory.</p></details>
+<details class="q keep"><summary>When is dynamic programming applicable?</summary><p>When a problem is solved recursively and its subproblems overlap, so the same inputs recur.</p></details>
+<p class="take">Takeaway: if recursion revisits the same inputs, store the answers or build them from the bottom.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter, listed by the publisher among the second edition's additions. In Python, <code>functools.lru_cache</code> or <code>functools.cache</code> gives you memoisation with one decorator line.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">Recursive Algorithms for Speed</span><span class="ed">1st ed. Ch. 10</span></summary>
+<div class="cb">
+<p class="why">Uses recursion to sort far faster than the quadratic sorts of the early chapters.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Partitioning is the building block.</b> Pick a value as the pivot. Rearrange the array so everything smaller is to its left and everything larger is to its right. The pivot is now in its final sorted position. One partition takes about N steps.</li>
+<li><b>Quicksort is partitioning applied recursively.</b> Partition the array, then quicksort the left part and the right part. The base case is a part with zero or one element.</li>
+<li><b>Average cost is O(N log N).</b> If each pivot lands near the middle, the array is halved about log N times, and each level of halving does about N work in total. For a million items that is around 20 million steps instead of a trillion.</li>
+<li><b>Worst case is O(N²).</b> If the pivot is always the smallest or largest value, each partition only removes one element. With a last-element pivot, that happens on already-sorted data.</li>
+<li><b>Quickselect finds the k-th smallest without sorting.</b> Partition once, then recurse only into the side that contains position k. The work is N + N/2 + N/4 and so on, about 2N, so O(N) on average.</li>
+<li><b>Sorting first can unlock a simpler algorithm.</b> Once data is sorted, duplicates sit next to each other and extremes sit at the ends. A problem that looked quadratic often becomes O(N log N): sort, then one pass.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Pivot</dt><dd>The value an array is partitioned around.</dd>
+<dt>Partition</dt><dd>Rearranging so smaller values precede the pivot and larger ones follow.</dd>
+<dt>O(N log N)</dt><dd>N work repeated across about log N levels.</dd>
+<dt>Quickselect</dt><dd>Finding the k-th smallest value by partitioning only the relevant side.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Partition <code>[0, 5, 2, 1, 6, 3]</code> with the last value, 3, as pivot. A left pointer starts at 0 and a right pointer at 6. Move left rightward until it hits a value ≥ 3: stops on 5. Move right leftward until it hits a value ≤ 3: stops on 1. Swap them: <code>[0, 1, 2, 5, 6, 3]</code>. Continue: left stops on 5, right stops on 2, and the pointers have crossed. Swap the pivot with the left pointer's value: <code>[0, 1, 2, 3, 6, 5]</code>. Now 3 is in its final place, with smaller values on its left and larger on its right. Quicksort then repeats on <code>[0, 1, 2]</code> and <code>[6, 5]</code>.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Always choosing the first or last element as pivot on data that may already be sorted.</li>
+<li>Sorting the whole array when you only need the median or the k-th value.</li>
+<li>Forgetting that quicksort's recursion uses call-stack space.</li>
+</ul>
+<p class="links">Builds on: Ch. 6 (cases), Ch. 10 and 11. Leads to: space cost (Ch. 19), "sort first" as an optimisation tactic (Ch. 20).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is true of the pivot after one partition?</summary><p>It is in its final sorted position, with all smaller values to its left and all larger values to its right.</p></details>
+<details class="q keep"><summary>Why is quicksort O(N log N) on average?</summary><p>Good pivots halve the array about log N times, and the partitions at each level together touch about N elements.</p></details>
+<details class="q keep"><summary>What input triggers quicksort's worst case with a last-element pivot?</summary><p>Already sorted or reverse-sorted data, because the pivot is always an extreme and each partition shrinks the problem by only one.</p></details>
+<details class="q keep"><summary>Why is quickselect O(N) while quicksort is O(N log N)?</summary><p>After each partition quickselect recurses into only one side, so the work shrinks geometrically: N + N/2 + N/4 … which sums to about 2N.</p></details>
+<p class="take">Takeaway: partition around a pivot, recurse on the halves, and consider sorting first when a problem looks quadratic.</p>
+<p class="dated"><b>In practice today:</b> call the built-in sort. Library sorts choose pivots defensively or use merge-based hybrids, so they avoid the sorted-input worst case, and many are stable, which hand-written quicksort is not.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Node-Based Data Structures</span><span class="ed">1st ed. Ch. 11</span></summary>
+<div class="cb">
+<p class="why">Introduces nodes and links, the building blocks of every structure in the rest of the book.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A node holds data and a link to another node.</b> Nodes can live anywhere in memory. A linked list is a chain of them, and the program holds only the first node, called the head.</li>
+<li><b>Linked lists cannot jump to an index.</b> To read the fifth item you follow four links from the head. Reading and searching are both O(N).</li>
+<li><b>Inserting and deleting at the front is O(1).</b> No shifting is needed: you change one or two links. This is the opposite of an array, where the front is the expensive end.</li>
+<li><b>The actual insert or delete is always one step.</b> What costs time is walking to the right place first. Inserting at the end of a linked list is O(N) only because of the walk.</li>
+<li><b>Linked lists win when you edit while traversing.</b> If you are already walking the list and removing items as you go, each removal is O(1). In an array each removal shifts everything after it.</li>
+<li><b>A doubly linked list links both ways.</b> Each node also points to its predecessor, and the list tracks both head and tail. Insert and delete are O(1) at both ends, which makes it a perfect queue.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Node</dt><dd>A unit holding a value and one or more links to other nodes.</dd>
+<dt>Head / tail</dt><dd>The first / last node of a list.</dd>
+<dt>Linked list</dt><dd>Nodes chained by "next" links.</dd>
+<dt>Doubly linked list</dt><dd>A linked list whose nodes also link to the previous node.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Remove every invalid email from a list of 1,000 addresses, of which 100 are invalid. With an array, each deletion shifts the items after it: up to roughly 1,000 shifts per deletion, about 100,000 extra steps on top of the 1,000 reads. With a linked list you walk once, and each deletion re-points one link: about 1,000 reads plus 100 link changes. Both are a single pass in code. The structure decides whether the pass is cheap.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Accessing a linked list by index inside a loop, which makes the loop quadratic.</li>
+<li>Losing the rest of the list by overwriting a link before saving the node it pointed to.</li>
+<li>Forgetting the edge cases: empty list, single node, deleting the head or tail.</li>
+</ul>
+<p class="links">Contrast with: arrays (Ch. 1). Builds on: queues (Ch. 9). Leads to: trees (Ch. 15, 16, 17) and graphs (Ch. 18), which are also nodes and links.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Compare array and linked list for reading and for inserting at the front.</summary><p>Reading: array O(1), linked list O(N). Inserting at the front: array O(N), linked list O(1).</p></details>
+<details class="q keep"><summary>Why is inserting at the end of a singly linked list O(N)?</summary><p>You must walk from the head to the last node before you can attach the new one. The attachment itself is one step.</p></details>
+<details class="q keep"><summary>When does a linked list clearly beat an array?</summary><p>When you traverse a list and insert or delete many items along the way, since each change is O(1) with no shifting.</p></details>
+<details class="q keep"><summary>Why does a doubly linked list make a good queue?</summary><p>It can insert at the tail and delete from the head in O(1) each, because it tracks both ends and links in both directions.</p></details>
+<p class="take">Takeaway: arrays are fast to read and slow to edit at the front; linked lists are the reverse.</p>
+<p class="dated"><b>In practice today:</b> arrays are usually faster than the step counts suggest because contiguous memory is cache-friendly, while linked nodes are scattered. Reach for a linked list when you have measured a real need for cheap mid-traversal edits.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-15" open>
+<summary><span class="n">15</span><span class="t">Speeding Up All the Things with Binary Search Trees</span><span class="ed">1st ed. Ch. 12</span></summary>
+<div class="cb">
+<p class="why">Gives you ordered data with fast search and fast insertion and deletion, which ordered arrays cannot.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A tree is nodes with children.</b> It has one root at the top. Each node may link to several nodes below it. A tree is balanced when its subtrees hold similar numbers of nodes.</li>
+<li><b>A binary search tree adds an ordering rule.</b> Each node has at most a left and a right child. Everything in the left subtree is smaller than the node; everything in the right subtree is larger.</li>
+<li><b>Search discards half the tree per step.</b> Compare with the current node and go left or right. In a balanced tree that is O(log N), the same as binary search.</li>
+<li><b>Insertion is a search plus one link.</b> Search for where the value would be, and attach it at the empty spot you reach. That is O(log N), far better than the O(N) shifting an ordered array needs.</li>
+<li><b>Deletion has three cases.</b> No children: remove the node. One child: put the child in its place. Two children: replace it with its successor, the smallest value in its right subtree, then remove the successor from where it was.</li>
+<li><b>Insertion order decides the shape.</b> Inserting already-sorted values produces a chain leaning one way, and search degrades to O(N). Insert in random order, or use a self-balancing tree.</li>
+<li><b>In-order traversal visits values in sorted order.</b> Recursively visit the left subtree, then the node, then the right subtree. It touches every node, so it is O(N).</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Root / leaf</dt><dd>The top node / a node with no children.</dd>
+<dt>Balanced</dt><dd>Subtrees hold roughly equal numbers of nodes, keeping the tree shallow.</dd>
+<dt>Successor</dt><dd>The next larger value after a node: leftmost node of its right subtree.</dd>
+<dt>Traversal</dt><dd>Visiting every node in a defined order.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A tree has root 50, with children 25 and 75. Under 75 are 56 and 89; under 56 is a right child 61. Delete 50. It has two children, so find its successor: go right once to 75, then left as far as possible, reaching 56. Put 56 in the root. The old 56 node had a right child, 61, which takes the old 56's place as left child of 75. The result still obeys the ordering rule: everything left of 56 is smaller, everything right is larger.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a tree from sorted input and getting a linked list in disguise.</li>
+<li>Forgetting the successor's own right child when deleting a two-child node.</li>
+<li>Using a tree when you only need lookup by key. A hash table is faster; trees earn their place when you also need order.</li>
+</ul>
+<p class="links">Builds on: binary search (Ch. 2), recursion (Ch. 10), nodes (Ch. 14). Compare with: heaps (Ch. 16), tries (Ch. 17).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>State the ordering rule of a binary search tree.</summary><p>For every node, all values in its left subtree are smaller and all values in its right subtree are larger.</p></details>
+<details class="q keep"><summary>Why is a BST better than an ordered array for data that changes often?</summary><p>Both search in O(log N), but the tree also inserts and deletes in O(log N), while the ordered array needs O(N) shifting.</p></details>
+<details class="q keep"><summary>How do you delete a node with two children?</summary><p>Replace it with its successor, the leftmost node in its right subtree. If the successor had a right child, that child takes the successor's former position.</p></details>
+<details class="q keep"><summary>What happens if you insert sorted data into a plain BST?</summary><p>Every node becomes a right child of the previous one. The tree is a chain and operations become O(N).</p></details>
+<p class="take">Takeaway: a balanced binary search tree gives you sorted data with logarithmic search, insert and delete.</p>
+<p class="dated"><b>In practice today:</b> production code uses self-balancing variants (red-black trees behind Java's <code>TreeMap</code> and C++'s <code>std::map</code>) and B-trees in databases. The first edition titled this chapter around binary trees; the second edition's title names binary search trees.</p>
+<button class="rev" type="button" data-ch="ch-15">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-16" open>
+<summary><span class="n">16</span><span class="t">Keeping Your Priorities Straight with Heaps</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Solves one specific job very well: always knowing the highest-priority item while items keep arriving.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A priority queue removes the most important item first.</b> Items can arrive in any order. Removal always takes the one with the highest priority. An emergency room is the usual picture.</li>
+<li><b>An ordered array is a lopsided implementation.</b> Removing from the end is O(1), but each insert must find its place and shift, O(N). Heaps balance the two.</li>
+<li><b>A heap obeys two rules.</b> In a max-heap every node is greater than all its descendants. And the tree is complete: every level is full except possibly the last, which fills from the left. The root is always the greatest value.</li>
+<li><b>Heaps are only weakly ordered.</b> Siblings have no defined order, so a heap is useless for searching. It is built for one thing: fast access to the top.</li>
+<li><b>Insert by trickling up.</b> Place the new value in the next open spot at the bottom. While it is greater than its parent, swap them. At most one swap per level: O(log N).</li>
+<li><b>Delete the root by trickling down.</b> Move the last node into the root. While it is smaller than a child, swap it with the larger child. Again O(log N).</li>
+<li><b>Store the heap in an array.</b> Because the tree is complete, level-by-level order has no gaps. The last node is simply the last array element, and parent and child positions are found by arithmetic.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Priority queue</dt><dd>An abstract data type where deletion returns the highest-priority item.</dd>
+<dt>Max-heap / min-heap</dt><dd>Root holds the greatest / smallest value.</dd>
+<dt>Heap condition</dt><dd>Each node outranks all of its descendants.</dd>
+<dt>Complete tree</dt><dd>All levels full except the last, which is filled left to right.</dd>
+<dt>Trickle up / down</dt><dd>Repeated swapping with a parent / with the larger child to restore the heap condition.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A max-heap stored as an array: <code>[100, 88, 25, 87, 16, 8, 12]</code>. For the node at index <code>i</code>:
+<pre>left child  = 2*i + 1
+right child = 2*i + 2
+parent      = (i - 1) // 2</pre>
+Insert 95. Append it at index 7. Parent is index 3 (87): 95 is larger, swap. Now at index 3, parent is index 1 (88): larger, swap. Now at index 1, parent is index 0 (100): smaller, stop. Result: <code>[100, 95, 25, 88, 16, 8, 12, 87]</code>. Two swaps for eight items, and the last node is always found in one step as the array's final element.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a heap as sorted. Only the root's position is guaranteed.</li>
+<li>Searching a heap for an arbitrary value and expecting better than O(N).</li>
+<li>When trickling down, swapping with the smaller child, which breaks the heap condition.</li>
+</ul>
+<p class="links">Builds on: queues (Ch. 9), trees (Ch. 15). Used with: Dijkstra's algorithm (Ch. 18).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two properties define a binary max-heap?</summary><p>The heap condition (every node is greater than its descendants) and completeness (all levels full except the last, filled from the left).</p></details>
+<details class="q keep"><summary>Why is a heap a better priority queue than an ordered array?</summary><p>The ordered array deletes in O(1) but inserts in O(N). The heap does both in O(log N), which is far better overall when inserts are frequent.</p></details>
+<details class="q keep"><summary>Describe deleting the root of a heap.</summary><p>Move the last node into the root position, then repeatedly swap it with its larger child until it is greater than both children or reaches the bottom.</p></details>
+<details class="q keep"><summary>For an array-backed heap, where are the children of index i?</summary><p>Left child at 2i+1 and right child at 2i+2. The parent of i is at (i−1)//2.</p></details>
+<p class="take">Takeaway: when you repeatedly need "the most important one next", use a heap.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter, judged from the tables of contents; the first edition had no heaps chapter. In practice use the library: Python's <code>heapq</code> (a min-heap), Java's <code>PriorityQueue</code>.</p>
+<button class="rev" type="button" data-ch="ch-16">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-17" open>
+<summary><span class="n">17</span><span class="t">It Doesn't Hurt to Trie</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Introduces the tree built for text, which makes prefix features such as autocomplete fast.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A trie stores words one character per level.</b> It is a tree whose nodes can have many children. Each link is labelled with a character, and a path from the root spells out a prefix.</li>
+<li><b>Each node is a small hash table.</b> Its keys are characters and its values are the child nodes. Following a character is one constant-time lookup.</li>
+<li><b>Words share their common beginnings.</b> "cat", "can" and "cab" share the nodes for "c" and "a". The structure itself therefore knows which words start with any prefix.</li>
+<li><b>A marker shows where a word ends.</b> A special key, such as "*", in a node means the path so far is a complete word. This is needed because "bat" can be a word while also being the start of "batter".</li>
+<li><b>Search time depends on the word, not the dictionary.</b> Looking up a string of K characters takes K steps, however many words are stored. That is O(K).</li>
+<li><b>Autocomplete is search plus collect.</b> Walk to the node for the prefix typed so far. Then recursively gather every complete word beneath it.</li>
+<li><b>Values make suggestions smarter.</b> Store a score, such as popularity, at each word's end marker instead of a bare flag. Autocomplete can then rank its suggestions.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Trie</dt><dd>A tree for strings where each level corresponds to one character position.</dd>
+<dt>Prefix</dt><dd>The opening characters of a string.</dd>
+<dt>End marker</dt><dd>A special key signalling that a complete word finishes at this node.</dd>
+<dt>O(K)</dt><dd>Time proportional to the length K of the search string.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A minimal trie with insert and autocomplete.
+<pre>class Trie:
+    def __init__(self):
+        self.root = {}
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["*"] = True
+
+    def complete(self, prefix):
+        node = self.root
+        for ch in prefix:                 # walk to the prefix: O(K)
+            if ch not in node:
+                return []
+            node = node[ch]
+        return self._collect(node, prefix)
+
+    def _collect(self, node, so_far):
+        words = []
+        for key, child in node.items():
+            if key == "*":
+                words.append(so_far)
+            else:
+                words += self._collect(child, so_far + key)
+        return words</pre>
+After inserting "cat", "can" and "cow", <code>complete("ca")</code> walks two nodes and returns "cat" and "can". The walk costs 2 steps whatever the dictionary size; the collection costs as much as there are matches.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Omitting the end marker, so prefixes cannot be told apart from stored words.</li>
+<li>Calling trie search O(1). It is O(K), which is excellent but grows with the search string.</li>
+<li>Returning every completion for a one-letter prefix. Cap or rank the results.</li>
+<li>Using a trie for exact-match lookup only, where a hash table is simpler and smaller.</li>
+</ul>
+<p class="links">Builds on: hash tables (Ch. 8), recursion (Ch. 10), trees (Ch. 15).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does each trie node contain?</summary><p>A hash table whose keys are characters and whose values are child nodes, plus possibly an end-of-word marker.</p></details>
+<details class="q keep"><summary>Why is an end-of-word marker needed?</summary><p>A stored word can also be a prefix of longer words, so reaching a node does not by itself tell you a word ends there.</p></details>
+<details class="q keep"><summary>What is the efficiency of trie search and what is K?</summary><p>O(K), where K is the number of characters in the string being searched. It does not depend on how many words the trie holds.</p></details>
+<details class="q keep"><summary>How does autocomplete use a trie?</summary><p>Search down to the node for the typed prefix, then recursively collect all words in the subtree below that node.</p></details>
+<p class="take">Takeaway: for prefix questions about text, store the words in a trie.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter, judged from the tables of contents. In practice, large-scale autocomplete usually sits in a search engine or uses compressed tries; the idea is the same.</p>
+<button class="rev" type="button" data-ch="ch-17">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-18" open>
+<summary><span class="n">18</span><span class="t">Connecting Everything with Graphs</span><span class="ed">1st ed. Ch. 13</span></summary>
+<div class="cb">
+<p class="why">Models data where the relationships are the point: networks, maps and dependencies.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A graph is vertices connected by edges.</b> Unlike a tree it has no root, may contain cycles, and need not be fully connected. Every tree is a graph; not every graph is a tree.</li>
+<li><b>Edges can have direction.</b> In a directed graph a link from A to B does not imply one from B to A, like following someone on a social network.</li>
+<li><b>Store each vertex's neighbours with the vertex.</b> A hash table from vertex to its list of neighbours, or vertex objects each holding their adjacent vertices, lets you find a vertex's neighbours in one step.</li>
+<li><b>Depth-first search goes deep before wide.</b> Visit a vertex, then recurse into an unvisited neighbour, and only come back when that path is exhausted. You must record visited vertices or a cycle will loop forever.</li>
+<li><b>Breadth-first search goes level by level.</b> It uses a queue: take a vertex off the front, and add its unvisited neighbours to the back. It reaches vertices in order of distance from the start, so it finds paths with the fewest edges.</li>
+<li><b>Graph search is O(V + E).</b> You visit each vertex once and examine each edge a bounded number of times. Both counts matter, so Big O uses two variables.</li>
+<li><b>Weighted graphs put a cost on each edge.</b> Dijkstra's algorithm finds the cheapest path from one vertex to all others. It repeatedly takes the cheapest-known unvisited vertex and checks whether going through it improves the cost to each neighbour.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Vertex / edge</dt><dd>A node in a graph / a connection between two vertices.</dd>
+<dt>Adjacent</dt><dd>Two vertices joined directly by an edge; also called neighbours.</dd>
+<dt>Directed graph</dt><dd>A graph whose edges point one way.</dd>
+<dt>Weighted graph</dt><dd>A graph whose edges carry a number such as distance or price.</dd>
+<dt>DFS / BFS</dt><dd>Depth-first search / breadth-first search.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Cheapest route from A to D. Edges: A→B 100, A→C 30, C→B 20, B→D 50, C→D 160. Keep a table of cheapest known cost and the previous stop.
+<br>Start at A: B = 100 (via A), C = 30 (via A).
+<br>Cheapest unvisited is C (30). Through C: B = 30+20 = 50, better than 100, so B = 50 (via C). D = 30+160 = 190 (via C).
+<br>Cheapest unvisited is B (50). Through B: D = 50+50 = 100, better than 190, so D = 100 (via B).
+<br>D is last; nothing improves. Answer: 100. Follow the "via" column backward from D: D ← B ← C ← A, so the route is A → C → B → D. The direct-looking options were both more expensive.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Not tracking visited vertices, causing infinite loops on cyclic graphs.</li>
+<li>Using depth-first search to find the shortest path. It finds a path, not the shortest.</li>
+<li>Using breadth-first search for cheapest path on a weighted graph. Fewest edges is not lowest cost.</li>
+<li>Running Dijkstra on graphs with negative edge weights, where it can give wrong answers.</li>
+</ul>
+<p class="links">Builds on: hash tables (Ch. 8), queues (Ch. 9), recursion (Ch. 10), nodes (Ch. 14), priority queues (Ch. 16).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does a graph differ from a tree?</summary><p>A graph may have cycles, has no required root, and may have vertices not connected to the rest. A tree is a connected graph with no cycles.</p></details>
+<details class="q keep"><summary>Which data structure drives breadth-first search, and what does BFS guarantee?</summary><p>A queue. It visits vertices in order of their distance from the start, so the first time it reaches a vertex is by a path with the fewest edges.</p></details>
+<details class="q keep"><summary>Why is graph search O(V + E) and not O(V)?</summary><p>Besides visiting each vertex, the search must look along every edge to check each neighbour, and the number of edges can vary independently of the number of vertices.</p></details>
+<details class="q keep"><summary>What two things does Dijkstra's algorithm record for each vertex?</summary><p>The cheapest known cost to reach it from the start, and the previous vertex on that cheapest path, so the route can be rebuilt.</p></details>
+<p class="take">Takeaway: model relationships as a graph; use BFS for fewest hops and Dijkstra for lowest cost.</p>
+<p class="dated"><b>In practice today:</b> efficient Dijkstra implementations pick the next vertex with a priority queue from Ch. 16. I am not certain whether the book's own implementation does so or uses a simpler scan, so check the text. For real work use a graph library or a graph database.</p>
+<button class="rev" type="button" data-ch="ch-18">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-19" open>
+<summary><span class="n">19</span><span class="t">Dealing with Space Constraints</span><span class="ed">1st ed. Ch. 14</span></summary>
+<div class="cb">
+<p class="why">Speed is only one resource; this chapter applies the same analysis to memory.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Space complexity uses the same notation.</b> Ask: with N items of input, how much additional memory does the algorithm consume? Building a new N-item array is O(N) space. Changing the input in place is O(1).</li>
+<li><b>Count the extra memory, not the input.</b> The book measures auxiliary space, the memory an algorithm allocates beyond what it was given. Be aware that some references include the input in the total.</li>
+<li><b>Time and space trade against each other.</b> A duplicate check with a hash table is O(N) time and O(N) space. With nested loops it is O(N²) time and O(1) space. Sorting first sits in between.</li>
+<li><b>Choose by which resource is scarce.</b> On a memory-limited device or with huge data, a slower in-place algorithm may be the right one. On a server with plenty of memory, spend it to save time.</li>
+<li><b>Recursion has a hidden memory cost.</b> Each pending call occupies a frame on the call stack. A function that recurses N levels deep uses O(N) space even if it creates no data structures. The loop version uses O(1).</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Space complexity</dt><dd>How memory use grows as the input grows.</dd>
+<dt>Auxiliary space</dt><dd>Memory used in addition to the input itself.</dd>
+<dt>In place</dt><dd>Modifying the input directly without allocating a copy.</dd>
+<dt>Time-space trade-off</dt><dd>Spending more of one resource to use less of the other.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three ways to detect a duplicate in N numbers.
+<div class="tbl"><table>
+<tr><th>Approach</th><th>Time</th><th>Extra space</th></tr>
+<tr><td>Compare every pair</td><td>O(N²)</td><td>O(1)</td></tr>
+<tr><td>Sort in place, then compare neighbours</td><td>O(N log N)</td><td>O(log N) for the recursion stack</td></tr>
+<tr><td>Record seen values in a hash table</td><td>O(N)</td><td>O(N)</td></tr>
+</table></div>
+None is best in all situations. With a million items and normal memory, take the hash table. With memory nearly full, take the sort. The first is only acceptable for tiny inputs.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Analysing time only, then running out of memory in production.</li>
+<li>Forgetting that a recursive function with no data structures still consumes stack space.</li>
+<li>Modifying input in place to save memory when the caller still needs the original.</li>
+</ul>
+<p class="links">Builds on: Big O (Ch. 3), hash tables (Ch. 8), recursion (Ch. 10), dynamic programming (Ch. 12), quicksort (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What question does space complexity answer?</summary><p>If there are N data elements, how much extra memory will the algorithm consume?</p></details>
+<details class="q keep"><summary>A function returns a new list containing each input string in upper case. What is its space complexity? How would you make it O(1)?</summary><p>O(N), because it allocates a new N-item list. Overwrite each element of the original list in place to make it O(1).</p></details>
+<details class="q keep"><summary>Why does a recursive countdown from N use O(N) space?</summary><p>Each call waits for the next, so N frames are on the call stack at the deepest point.</p></details>
+<details class="q keep"><summary>You must check for duplicates on a device with almost no free memory. Which approach?</summary><p>Sort in place and compare neighbours, or the nested-loop comparison for very small inputs. Avoid the hash table, which needs O(N) extra memory.</p></details>
+<p class="take">Takeaway: state both time and space cost for any algorithm, then spend whichever resource you have more of.</p>
+<p class="dated"><b>In practice today:</b> on cloud platforms memory is billed and container limits kill processes that exceed them, so space analysis has direct cost and reliability consequences. Streaming and generators are the common way to keep space at O(1) over large inputs.</p>
+<button class="rev" type="button" data-ch="ch-19">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-20" open>
+<summary><span class="n">20</span><span class="t">Techniques for Code Optimization</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Turns everything before it into a repeatable method for making a slow function fast.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Step zero: know your current Big O.</b> You cannot improve what you have not measured. Analyse the existing code before changing anything.</li>
+<li><b>Imagine the best possible Big O.</b> Ask what the fastest conceivable complexity for the task is. If you must look at every item, it cannot beat O(N). If your code is slower than that target, there is room to optimise, and the target tells you what to aim for.</li>
+<li><b>Magical lookups.</b> Ask: if I could find a needed piece of information in O(1), would the algorithm get faster? If so, build a hash table that provides it. This replaces inner loops with lookups.</li>
+<li><b>Recognise patterns.</b> When stuck, work several small examples by hand and write down the answers. A regularity in the results often reveals a formula or shortcut that skips most of the work.</li>
+<li><b>Greedy algorithms.</b> At each step take the option that looks best right now and never revisit it. For some problems, such as finding the largest sum of a contiguous run, one greedy pass gives the right answer in O(N).</li>
+<li><b>Change the data structure.</b> Recast the input in a different form: a string into a hash table of character counts, a list into a sorted list or a set. The right representation can make the problem trivial.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Best-imaginable Big O</dt><dd>The fastest complexity you can conceive of for a problem, used as a target.</dd>
+<dt>Magical lookup</dt><dd>An O(1) hash table lookup that supplies information an inner loop was searching for.</dd>
+<dt>Greedy algorithm</dt><dd>One that makes the locally best choice at each step.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Does any pair in a list sum to a target? The obvious version checks all pairs: O(N²). Best imaginable is O(N), since every number must be seen at least once. Magical lookup question: for the current number <code>x</code>, could I learn in O(1) whether <code>target - x</code> has appeared? Yes, with a set.
+<pre>def has_pair_sum(nums, target):
+    seen = set()
+    for x in nums:
+        if target - x in seen:
+            return True
+        seen.add(x)
+    return False</pre>
+One pass, O(N) time, O(N) space. The method was: measure, set the target, ask the lookup question, pay with memory.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Optimising before analysing, and speeding up a part that was not the bottleneck.</li>
+<li>Assuming a greedy choice is correct without checking. Many problems need the full search or dynamic programming.</li>
+<li>Stopping at the first improvement when the best-imaginable Big O shows more is possible.</li>
+<li>Ignoring the memory you spend on lookups (Ch. 19).</li>
+</ul>
+<p class="links">Builds on: everything, especially Ch. 7 (analysis), Ch. 8 (hash tables), Ch. 13 (sorting first), Ch. 19 (space).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What should you do before attempting any optimisation?</summary><p>Determine the Big O of the current code.</p></details>
+<details class="q keep"><summary>What is the "best-imaginable Big O" for and how do you use it?</summary><p>It is the fastest complexity you can conceive for the task. If the current code is slower, you know optimisation is possible and what to aim for.</p></details>
+<details class="q keep"><summary>What is the magical lookup question?</summary><p>"If I could magically find a desired piece of information in O(1) time, could I make my algorithm faster?" If yes, build a hash table to provide that lookup.</p></details>
+<details class="q keep"><summary>What defines a greedy algorithm, and what is its risk?</summary><p>It takes the best-looking choice at each step without reconsidering. The risk is that locally best choices do not always give the globally best result.</p></details>
+<p class="take">Takeaway: measure, set a target, then try lookups, patterns, greed or a different data structure.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter, judged from the tables of contents. It also carries the book's closing thoughts. I have not confirmed which specific example problems the book uses for each technique, so the examples here are standard ones.</p>
+<button class="rev" type="button" data-ch="ch-20">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Read by position, append at the end</td><td>Array</td><td>O(N) search; O(N) insert or delete at the front</td></tr>
+    <tr><td>Fast search in data that rarely changes</td><td>Ordered array with binary search</td><td>O(N) insertion</td></tr>
+    <tr><td>Lookup by key, membership tests</td><td>Hash table</td><td>Extra memory; no ordering</td></tr>
+    <tr><td>Most recent item first (undo, matching brackets)</td><td>Stack</td><td>Only the top is reachable</td></tr>
+    <tr><td>Process in arrival order</td><td>Queue on a doubly linked list or deque</td><td>No access to the middle</td></tr>
+    <tr><td>Many inserts or deletes while traversing</td><td>Linked list</td><td>O(N) read by position</td></tr>
+    <tr><td>Sorted data that changes often</td><td>Balanced binary search tree</td><td>Must stay balanced; slower than a hash for plain lookup</td></tr>
+    <tr><td>Always take the highest priority next</td><td>Heap</td><td>Cannot search; only the root is ordered</td></tr>
+    <tr><td>Prefix search, autocomplete</td><td>Trie</td><td>Memory per character node</td></tr>
+    <tr><td>Relationships between things</td><td>Graph</td><td>Must track visited vertices; O(V+E) search</td></tr>
+    <tr><td>Fewest hops between two vertices</td><td>Breadth-first search</td><td>Ignores edge weights</td></tr>
+    <tr><td>Cheapest path with edge costs</td><td>Dijkstra's algorithm</td><td>No negative weights</td></tr>
+    <tr><td>Recursive problem with repeated subproblems</td><td>Memoisation or bottom-up</td><td>Memory for stored answers</td></tr>
+    <tr><td>k-th smallest or median</td><td>Quickselect</td><td>O(N²) worst case; reorders the input</td></tr>
+    <tr><td>Very little free memory</td><td>In-place algorithm, loop over recursion</td><td>Usually more time</td></tr>
+  </table></div>
+  <h3>Cost of each operation (typical case)</h3>
+  <div class="tbl"><table>
+    <tr><th>Structure</th><th>Read</th><th>Search</th><th>Insert</th><th>Delete</th></tr>
+    <tr><td>Array</td><td>O(1)</td><td>O(N)</td><td>O(N); O(1) at end</td><td>O(N); O(1) at end</td></tr>
+    <tr><td>Ordered array</td><td>O(1)</td><td>O(log N)</td><td>O(N)</td><td>O(N)</td></tr>
+    <tr><td>Hash table</td><td>n/a</td><td>O(1) by key</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Linked list</td><td>O(N)</td><td>O(N)</td><td>O(1) at head</td><td>O(1) at head</td></tr>
+    <tr><td>Doubly linked list</td><td>O(N)</td><td>O(N)</td><td>O(1) at either end</td><td>O(1) at either end</td></tr>
+    <tr><td>Balanced BST</td><td>n/a</td><td>O(log N)</td><td>O(log N)</td><td>O(log N)</td></tr>
+    <tr><td>Heap</td><td>O(1) root only</td><td>O(N)</td><td>O(log N)</td><td>O(log N) root</td></tr>
+    <tr><td>Trie</td><td>n/a</td><td>O(K)</td><td>O(K)</td><td>O(K)</td></tr>
+  </table></div>
+  <h3>Sorting algorithms</h3>
+  <div class="tbl"><table>
+    <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Remember it as</th></tr>
+    <tr><td>Bubble sort</td><td>O(N²)</td><td>O(N²)</td><td>O(N²)</td><td>Swap neighbours; teaching only</td></tr>
+    <tr><td>Selection sort</td><td>O(N²)</td><td>O(N²)</td><td>O(N²)</td><td>About N²/2 steps whatever the input</td></tr>
+    <tr><td>Insertion sort</td><td>O(N)</td><td>O(N²)</td><td>O(N²)</td><td>Excellent on nearly sorted data</td></tr>
+    <tr><td>Quicksort</td><td>O(N log N)</td><td>O(N log N)</td><td>O(N²)</td><td>Partition and recurse; watch the pivot</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:10px">Bubble sort's best case is listed as O(N²) for the basic version. A version that stops when a pass makes no swaps is O(N) on sorted input; check which the book presents.</p>
+  <h3>Big O categories, fastest to slowest</h3>
+  <div class="tbl"><table>
+    <tr><th>Category</th><th>Name</th><th>Steps for N = 1,000</th><th>Typical source</th></tr>
+    <tr><td>O(1)</td><td>Constant</td><td>1</td><td>Array read, hash lookup</td></tr>
+    <tr><td>O(log N)</td><td>Logarithmic</td><td>about 10</td><td>Binary search, balanced tree</td></tr>
+    <tr><td>O(N)</td><td>Linear</td><td>1,000</td><td>One loop</td></tr>
+    <tr><td>O(N log N)</td><td>Log-linear</td><td>about 10,000</td><td>Quicksort, sort then scan</td></tr>
+    <tr><td>O(N²)</td><td>Quadratic</td><td>1,000,000</td><td>Nested loops over the same data</td></tr>
+    <tr><td>O(2<sup>N</sup>)</td><td>Exponential</td><td>a 302-digit number</td><td>Recursion with overlapping calls</td></tr>
+    <tr><td>O(N!)</td><td>Factorial</td><td>beyond reach</td><td>All permutations</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Say what N is before you say the Big O.</li>
+    <li>Drop constants to name the category; bring them back to choose inside a category.</li>
+    <li>A membership test on a list inside a loop is a nested loop. Use a set or dictionary.</li>
+    <li>Binary search needs sorted data. No exceptions.</li>
+    <li>Exit a loop as soon as the answer is known.</li>
+    <li>Every recursive function needs a base case its input will reach.</li>
+    <li>If a recursive function calls itself twice, check for repeated subproblems.</li>
+    <li>Recursion depth is memory. N levels deep is O(N) space.</li>
+    <li>Sorted input is the worst case for naive quicksort and for a plain binary search tree.</li>
+    <li>A heap is ordered at the root only. Do not search it.</li>
+    <li>Track visited vertices in every graph traversal.</li>
+    <li>Before optimising, write down the current Big O and the best one you can imagine.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick three functions you wrote recently. For each, state what N is and write down the time and space Big O. Look for library calls that hide a loop.</li>
+    <li>Search your codebase for a loop that contains a list membership test, a <code>find</code>, or a filter on another collection. Replace the inner search with a dictionary or set built once outside the loop, and time both versions on realistic data.</li>
+    <li>Find a recursive function at work, or write one for a real task such as walking a nested configuration or menu structure. Identify its base case and its maximum depth on real input. Would it survive input ten times deeper?</li>
+    <li>Find a place where your code repeatedly sorts a collection to take the smallest or largest item. Replace it with a heap from the standard library and compare the cost.</li>
+    <li>Take one slow endpoint or job. Write its current Big O and the best-imaginable Big O. Try the four techniques in order: magical lookup, pattern, greedy, different data structure. Record which one closed the gap and what memory it cost.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the second edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='csg-dsa2e-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
