@@ -49,7 +49,9 @@ Not done yet in these four: the quiz does not use highlights (item 7), and the i
 - **Old links:** every moved note leaves a page at its old address that sends the reader on.
 - **Favicon:** notes now carry the site's icon, so the browser stops asking for `favicon.ico`.
 
-Open after this: the home page is long on a phone (the list starts well below the first screen), highlights in the quiz, and a setting for the revision intervals.
+On a phone the cards above the list take one line each: Revise today opens when its title is tapped, the highlight shows its first line, and "Also open" and the numbers scroll sideways.
+
+Open after this: highlights in the quiz, and a setting for the revision intervals.
 
 ## Order
 
