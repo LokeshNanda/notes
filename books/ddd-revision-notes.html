@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDD revision notes</title>
+<meta name="keywords" content="ddd, domain-driven design, eric evans, bounded context, ubiquitous language, aggregates, strategic design, domain modeling">
+<meta name="notes:progress" content="ddd-evans-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for Domain-Driven Design: Tackling Complexity in the Heart of Software by Eric Evans (first edition, 2003). Each of the 17 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">Domain-Driven Design, 1st edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">I · Putting the model to work</div>
+    <a href="#ch-1"><span class="n">01</span>Crunching knowledge</a>
+    <a href="#ch-2"><span class="n">02</span>Communication and language</a>
+    <a href="#ch-3"><span class="n">03</span>Binding model and implementation</a>
+    <div class="part">II · Building blocks</div>
+    <a href="#ch-4"><span class="n">04</span>Isolating the domain</a>
+    <a href="#ch-5"><span class="n">05</span>A model expressed in software</a>
+    <a href="#ch-6"><span class="n">06</span>Life cycle of a domain object</a>
+    <a href="#ch-7"><span class="n">07</span>Extended example</a>
+    <div class="part">III · Refactoring toward deeper insight</div>
+    <a href="#ch-8"><span class="n">08</span>Breakthrough</a>
+    <a href="#ch-9"><span class="n">09</span>Implicit concepts made explicit</a>
+    <a href="#ch-10"><span class="n">10</span>Supple design</a>
+    <a href="#ch-11"><span class="n">11</span>Analysis patterns</a>
+    <a href="#ch-12"><span class="n">12</span>Design patterns and the model</a>
+    <a href="#ch-13"><span class="n">13</span>Refactoring toward deeper insight</a>
+    <div class="part">IV · Strategic design</div>
+    <a href="#ch-14"><span class="n">14</span>Maintaining model integrity</a>
+    <a href="#ch-15"><span class="n">15</span>Distillation</a>
+    <a href="#ch-16"><span class="n">16</span>Large-scale structure</a>
+    <a href="#ch-17"><span class="n">17</span>Bringing the strategy together</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Eric Evans · Addison-Wesley · first edition, 2003</div>
+  <h1>Domain-Driven Design: Tackling Complexity in the Heart of Software</h1>
+  <p>The book argues that the hardest part of most business software is the business itself, not the technology. Its answer is to build a shared model of the domain (the subject area the software serves) together with the people who know it, and to make the code a direct expression of that model. The first half gives a vocabulary of design patterns for doing this in one codebase. The second half shows how to deepen a model over time and how to keep several models and teams from corrupting each other in a large system. It is written for developers, technical leads and architects working on software with complicated business rules.</p>
+  <p class="note">The book has one edition, published in 2003 (copyright 2004), and this page follows its table of contents as listed by the publisher. The explanations are written fresh from general knowledge of the subject and were not checked line by line against the book, so use the book for detail and exact wording. The tag on each chapter names its main pattern or role. Pattern names are capitalised here the way they are used as terms. The short Conclusion and the appendix after Chapter 17 are not covered.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>The domain is where the difficulty lives.</b> Spend your best design effort on the business problem, and treat technology as a supporting concern.</li>
+    <li><b>Model, language and code are one thing.</b> A model is a selective simplification of the domain. It only earns its keep when the team speaks it and the code implements it directly.</li>
+    <li><b>Build a Ubiquitous Language.</b> Developers and domain experts use the same terms, in speech, documents and class names. A term that is awkward to say points at a flaw in the model.</li>
+    <li><b>Isolate the domain layer.</b> Keep business rules out of the user interface, database and plumbing code, so the model can be seen and changed.</li>
+    <li><b>Sort objects by what matters about them.</b> Entities have identity that persists. Value Objects are defined only by their attributes. Services hold operations that belong to no object.</li>
+    <li><b>Manage object life cycles with three patterns.</b> Aggregates draw consistency boundaries, Factories hide complicated creation, and Repositories make stored objects look like an in-memory collection.</li>
+    <li><b>Good models are grown.</b> The first model is shallow. Continuous refactoring, driven by new understanding, sometimes produces a breakthrough to a much simpler and more powerful model.</li>
+    <li><b>Make the design supple.</b> Names that reveal intent, functions without side effects and explicit rules make code safe to combine and cheap to change.</li>
+    <li><b>One model cannot cover a large system.</b> Give each model a Bounded Context where its terms have one meaning, and draw a Context Map of how the contexts relate.</li>
+    <li><b>Know your Core Domain.</b> Find the part that makes the system worth building, put your strongest people on it, and buy or simplify the rest.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Crunching Knowledge</span><span class="ed">knowledge crunching</span></summary>
+<div class="cb">
+<p class="why">Shows how a useful model is produced: by developers and domain experts working through the domain together, not by collecting requirements.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A model is distilled knowledge.</b> It is a deliberate simplification that keeps what matters for the problem and drops the rest. It is not a diagram; a diagram is one way of showing it.</li>
+<li><b>Knowledge crunching is a team activity.</b> Developers and domain experts talk, sketch, try a model, find where it fails and try again. Raw information goes in and a small set of sharp concepts comes out.</li>
+<li><b>Feedback from code keeps the model honest.</b> An early prototype shows whether the concepts actually work when implemented. A model that only exists on a whiteboard never gets tested this way.</li>
+<li><b>Experts hand over more than facts.</b> Handing developers a list of requirements loses the reasoning behind them. Working on the model together lets developers learn the principles, so they can handle cases nobody listed.</li>
+<li><b>Learning never stops.</b> Teams lose knowledge when people leave or work is handed over. A model that is spoken and coded every day is how the knowledge stays in the team.</li>
+<li><b>Put business rules into the model as named things.</b> A rule buried in an <code>if</code> statement is invisible to the expert and easy to break. A rule with a name can be discussed, checked and changed.</li>
+<li><b>Deep models come later.</b> The first model usually mirrors surface nouns. With time the team finds concepts that are less obvious and explain much more, and discards the superficial ones.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Domain</dt><dd>The subject area the software is about, such as shipping or lending.</dd>
+<dt>Domain expert</dt><dd>Someone who knows the domain deeply, usually not a developer.</dd>
+<dt>Model</dt><dd>A selected, organised set of concepts used to solve problems in the domain.</dd>
+<dt>Knowledge crunching</dt><dd>Turning large amounts of domain information into a compact, usable model.</dd>
+<dt>Deep model</dt><dd>A model that captures the experts' underlying concerns, not just surface features.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A shipping company accepts more bookings than a ship can carry, because some cargo is always cancelled. The first code hides this in the booking method as a comparison against capacity times 1.1. A domain expert reading it could not find the rule, and a developer could change it without knowing a business policy was involved. The fix is to name the idea: an <b>Overbooking Policy</b> object that answers "may this cargo be booked on this voyage?". Now the rule is visible, the expert can confirm it, and a different policy per cargo type is an obvious extension.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating modelling as an up-front phase that ends when coding starts.</li>
+<li>Having analysts talk to experts and pass documents to developers who never meet them.</li>
+<li>Modelling every noun the experts mention instead of choosing what the problem needs.</li>
+<li>Leaving important rules as unnamed conditionals.</li>
+</ul>
+<p class="links">Leads to: the shared language (Ch. 2), tying model to code (Ch. 3), finding hidden concepts (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is a domain model, and what is it not?</summary><p>A chosen, simplified set of concepts for solving problems in the domain. It is not a particular diagram and not a copy of reality.</p></details>
+<details class="q keep"><summary>Why should developers, not only analysts, talk to domain experts?</summary><p>They learn the reasoning behind the rules, and they can test ideas in code and bring back what did not work. A handed-over document loses both.</p></details>
+<details class="q keep"><summary>Why pull a rule like overbooking into its own object?</summary><p>It becomes visible and named, so experts can verify it, developers know it is a business policy, and it can vary without touching booking code.</p></details>
+<details class="q keep"><summary>What distinguishes a deep model from a first-draft one?</summary><p>It expresses the experts' real underlying concerns in a few powerful concepts, where the draft mostly copies surface nouns.</p></details>
+<p class="take">Takeaway: a model is learned, jointly and continuously, by people who also write the code.</p>
+<p class="dated"><b>Since publication:</b> the idea is unchanged. Collaborative workshop formats such as EventStorming (Alberto Brandolini) and example mapping are now the usual way teams do knowledge crunching.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Communication and the Use of Language</span><span class="ed">Ubiquitous Language</span></summary>
+<div class="cb">
+<p class="why">A model is only shared if everyone uses the same words for it, so the language is treated as part of the design.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Translation is where projects leak.</b> When experts use business jargon and developers use technical terms, someone translates in every conversation. Translation is slow and loses meaning, and each group ends up with a different picture.</li>
+<li><b>The Ubiquitous Language is built on the model.</b> Its vocabulary is the names of the model's classes, operations and rules. The team uses it in speech, in documents and in code, with no second vocabulary for "the technical side".</li>
+<li><b>Changing the language changes the model.</b> If the team agrees a better term, the code is renamed to match. If the code cannot be renamed that way, the term or the model is wrong.</li>
+<li><b>Model out loud.</b> Describe scenarios in full sentences using model terms. If a sentence is clumsy or an expert winces, you have found a gap. Speaking is a fast, cheap test of a design.</li>
+<li><b>Experts must be able to follow the model.</b> If domain experts cannot understand the model, it is probably wrong. They should object when terms are inadequate, and developers should watch for ambiguity.</li>
+<li><b>Diagrams and documents are aids.</b> A diagram shows a few key relationships; it is not the model and should not try to show everything. Documents should say what code and conversation cannot, and die when they stop being used.</li>
+<li><b>Code is the most accurate statement of the design.</b> It can still mislead if names do not match behaviour. That is why the language has to reach all the way into method and variable names.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Ubiquitous Language</dt><dd>One vocabulary, based on the model, used by everyone on the team in every medium.</dd>
+<dt>Modelling out loud</dt><dd>Testing a model by talking through scenarios in its terms.</dd>
+<dt>Explanatory model</dt><dd>A simplified picture used to teach the domain. It need not match the design model.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two ways to describe the same routing feature. <b>Without the language:</b> "When the origin or destination changes, we delete the rows in the shipment table for that cargo ID, pass the new values to the routing module, and it repopulates the table." <b>With the language:</b> "When a Cargo's Route Specification changes, the old Itinerary is discarded and the Routing Service produces a new Itinerary that satisfies the specification." The second version can be checked by a shipping expert, and it tells the developer which objects must exist. It also raises a real question the first one hid: what does it mean for an itinerary to satisfy a specification?</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping a business glossary and a separate set of names in the code.</li>
+<li>Using one word for two things, or two words for one thing, and tolerating it.</li>
+<li>Producing a complete UML model that nobody can read and that drifts from the code.</li>
+<li>Letting technical terms such as "table" or "DTO" stand in for domain concepts in conversations with experts.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: Ch. 3 (code must match), Ch. 14 (a language is only valid inside one Bounded Context).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What makes a language "ubiquitous"?</summary><p>The same model-based terms are used by developers and experts alike, in conversation, documents, diagrams and code.</p></details>
+<details class="q keep"><summary>The team agrees a better term for a concept. What must happen next?</summary><p>The code is refactored to use the new term, because a change to the language is a change to the model.</p></details>
+<details class="q keep"><summary>Why talk through scenarios aloud?</summary><p>Awkward or ambiguous sentences expose missing or wrong concepts quickly, long before code would.</p></details>
+<details class="q keep"><summary>What is the right role for a UML diagram?</summary><p>To show a small, important part of the model as an anchor for discussion. It is a view of the model, never the whole of it.</p></details>
+<p class="take">Takeaway: if you cannot say it simply in the team's language, the model is not right yet.</p>
+<p class="dated"><b>Since publication:</b> this is the most widely adopted idea in the book. Behaviour-driven development took the same principle into executable specifications written in domain terms.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Binding Model and Implementation</span><span class="ed">Model-Driven Design</span></summary>
+<div class="cb">
+<p class="why">A model that the code does not follow is decoration, so this chapter demands a single model that serves both analysis and design.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Separate analysis and design models both fail.</b> An analysis model made without thinking about implementation is abandoned once coding starts. The insights found during coding never flow back, and the code loses its link to the domain.</li>
+<li><b>Model-Driven Design uses one model.</b> Each part of the code maps plainly to a part of the model. The model must therefore be both true to the domain and practical to implement, and you revise it until it is both.</li>
+<li><b>The mapping makes the code meaningful.</b> When a class corresponds to a domain concept, reading the code tells you about the business, and changing the model tells you what to change in the code.</li>
+<li><b>The programming paradigm must be able to carry the model.</b> Object-oriented languages work well because objects and relationships map onto model concepts. A purely procedural script can compute the right answer and still contain no model.</li>
+<li><b>Hidden models leak to users.</b> When the user is shown one set of concepts and the system works on another, confusing behaviour appears at the seams. Exposing the real model, where sensible, makes the system easier to predict.</li>
+<li><b>Modellers must code.</b> If the people who shape the model do not touch the code, they do not feel implementation constraints, and the coders do not feel responsible for the model. Everyone who changes code is changing the model.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Model-Driven Design</dt><dd>Designing software so that code and model correspond directly and change together.</dd>
+<dt>Analysis model</dt><dd>A model made only to understand the domain, with no regard to implementation.</dd>
+<dt>Hands-on modeller</dt><dd>Someone who both contributes to the model and writes code.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A tool for circuit-board engineers must apply layout rules to thousands of nets (a net is a set of connected pins). Engineers think in terms of a <b>bus</b>: a named group of nets that share rules. One implementation is a script: read the net list file, sort it, match names by prefix, write rules to each line. It works, but "bus" exists nowhere in it, so every new requirement means new file-juggling. The model-driven version has <code>Net</code> and <code>Bus</code> classes, where assigning a rule to a bus applies it to its nets. It is a little more work at first. After that, features asked for in the engineers' language have an obvious home, and each class can be unit tested.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping a "conceptual model" document that the code stopped following long ago.</li>
+<li>An architect who models and hands diagrams to a separate coding team.</li>
+<li>Bending the model to fit a framework or database until experts no longer recognise it.</li>
+<li>Assuming that using an object-oriented language means you have a domain model.</li>
+</ul>
+<p class="links">Builds on: Ch. 1, 2. Leads to: the building blocks that make the mapping practical (Ch. 4 to 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does a pure analysis model get abandoned?</summary><p>It was built without implementation in mind, so it cannot be coded as is. Developers invent a new design, and the two diverge.</p></details>
+<details class="q keep"><summary>What two tests must a model pass in Model-Driven Design?</summary><p>It must faithfully capture the domain concepts, and it must be practical to implement directly in the code.</p></details>
+<details class="q keep"><summary>Why must modellers write code?</summary><p>So they feel the constraints of implementation, and so that code changes are understood as model changes by the people making them.</p></details>
+<details class="q keep"><summary>What happens when the user-facing concepts differ from the implementation model?</summary><p>Users form wrong expectations, and the mismatch shows up as surprising restrictions and behaviour.</p></details>
+<p class="take">Takeaway: one model, expressed in code, revised until it is both true and buildable.</p>
+<p class="dated"><b>Since publication:</b> the book assumes objects. The same principle is now applied in functional languages, where types and pure functions carry the model, for example in Scott Wlaschin's work.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Isolating the Domain</span><span class="ed">Layered Architecture</span></summary>
+<div class="cb">
+<p class="why">Domain logic can only be modelled well if it is not mixed up with screens, storage and plumbing.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Mixed code hides the model.</b> When a business rule sits inside a UI handler or a SQL script, you cannot read it, test it or change it without wading through unrelated code. Model-Driven Design becomes impossible.</li>
+<li><b>Use four layers.</b> User interface shows information and takes commands. Application coordinates tasks. Domain holds business concepts and rules. Infrastructure provides technical services such as persistence and messaging.</li>
+<li><b>Dependencies point downward.</b> A layer uses only layers below it. When a lower layer must notify an upper one, it does so indirectly, through callbacks or events, so it stays ignorant of who is listening.</li>
+<li><b>The application layer is thin.</b> It decides what to do in which order, opens transactions and delegates. It holds no business rules. If it starts making business decisions, the domain layer is being hollowed out.</li>
+<li><b>The domain layer is where the model lives.</b> It knows nothing about how it is displayed or stored. This is the precondition for everything else in the book.</li>
+<li><b>Frameworks must not dictate the domain.</b> Use them selectively. A framework that forces domain classes into its own shapes makes the model hard to express.</li>
+<li><b>Smart UI is a legitimate alternative, and an exclusive one.</b> Putting logic straight into the UI is fast for simple, short-lived applications. It cannot grow into a domain model later, so choose it knowingly.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Layered Architecture</dt><dd>Partitioning code into layers where each depends only on those beneath it.</dd>
+<dt>Application layer</dt><dd>Thin code that coordinates a use case and delegates the work to domain objects.</dd>
+<dt>Domain layer</dt><dd>The code that expresses business concepts, state and rules.</dd>
+<dt>Infrastructure layer</dt><dd>Technical capabilities that support the other layers.</dd>
+<dt>Smart UI</dt><dd>An anti-pattern, in a DDD context, where business logic lives in the user interface.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A bank customer transfers money between accounts. <b>UI:</b> collects the two account numbers and the amount and calls the application layer. <b>Application:</b> a funds-transfer use case starts a transaction, loads both accounts, asks the domain to do the transfer, commits, and requests a notification. <b>Domain:</b> the accounts and a transfer operation enforce the rules: sufficient balance, limits, debit and credit together. <b>Infrastructure:</b> the database mapping and the message sender. The check "is the balance sufficient?" belongs in the domain. If it appears in the application layer or the UI, a second entry point such as a batch job will skip it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Fat application services that contain the rules, with domain objects reduced to data holders (later named the anemic domain model).</li>
+<li>Domain classes that import UI or database libraries.</li>
+<li>Choosing Smart UI by accident and then trying to add a domain model on top.</li>
+<li>Adding layers mechanically without checking that the domain layer actually holds the logic.</li>
+</ul>
+<p class="links">Builds on: Ch. 3. Leads to: what goes inside the domain layer (Ch. 5, 6), Anticorruption Layer (Ch. 14).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the four layers and what each is for.</summary><p>User interface: display and input. Application: coordinate tasks. Domain: business concepts and rules. Infrastructure: technical support such as persistence.</p></details>
+<details class="q keep"><summary>What should the application layer not contain?</summary><p>Business rules or business state. It only orchestrates and delegates.</p></details>
+<details class="q keep"><summary>How can a lower layer inform an upper one without depending on it?</summary><p>Through an indirect mechanism such as a callback, observer or event that the upper layer registers for.</p></details>
+<details class="q keep"><summary>When is Smart UI a reasonable choice?</summary><p>For simple, mostly data-entry applications with a small team and a short life, where a domain model would be overhead.</p></details>
+<p class="take">Takeaway: keep the domain layer free of everything except the domain, or you will have no model to work on.</p>
+<p class="dated"><b>Since publication:</b> strict top-to-bottom layering has largely given way to hexagonal (ports and adapters), onion and clean architectures. They invert the dependency so infrastructure depends on the domain, which serves the same goal more thoroughly.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">A Model Expressed in Software</span><span class="ed">Entities, Value Objects, Services</span></summary>
+<div class="cb">
+<p class="why">Gives the basic vocabulary for turning model concepts into code elements without losing their meaning.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Constrain associations.</b> Real-world relationships run in every direction, and coding them all creates a tangle. Pick one traversal direction, add a qualifier to reduce many-to-many, and drop associations the model does not need. Each constraint also says something about the domain.</li>
+<li><b>An Entity is defined by identity.</b> It is the same thing through its whole life even as its attributes change, and two with equal attributes are still different. A customer or an order is an Entity. Keep its class focused on identity and life cycle.</li>
+<li><b>A Value Object is defined by its attributes.</b> It describes something, and any instance with the same values is interchangeable. Money, a date range and an address are typical. Make it immutable so it can be shared and passed around safely.</li>
+<li><b>Prefer Value Objects where you can.</b> They have no identity to track and no life cycle to manage, so they are simpler and safer. Moving behaviour into them also slims down Entities.</li>
+<li><b>A Service is an operation that belongs to no object.</b> Some domain actions involve several objects and would distort any one of them. Give the action its own stateless interface, named in the Ubiquitous Language.</li>
+<li><b>Services exist at several layers.</b> A domain Service embodies a business rule, such as transferring funds. An application Service coordinates a use case. An infrastructure Service sends email. Do not confuse them.</li>
+<li><b>Modules are part of the model.</b> A Module (package) should group concepts that belong together in the domain and carry a name from the language. Packaging by technical type scatters one concept across many places.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Entity</dt><dd>An object distinguished by a continuous identity, not by its attributes.</dd>
+<dt>Value Object</dt><dd>An immutable object that describes a characteristic and has no identity.</dd>
+<dt>Service</dt><dd>A stateless operation offered as a standalone interface in the model.</dd>
+<dt>Module</dt><dd>A named grouping of model elements with high cohesion inside and low coupling outside.</dd>
+<dt>Association</dt><dd>A relationship between objects that the model chooses to make traversable.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Is an address an Entity or a Value Object? It depends on the model. In a mail-order system, two customers at the same address simply have equal addresses: a Value Object. In a utility company's system, the address is the thing service is delivered to and must be tracked even when occupants change: an Entity. For the Value Object case:
+<pre>final class Money {
+  final BigDecimal amount; final Currency currency;
+  Money add(Money other) {          // returns a new value
+    requireSameCurrency(other);
+    return new Money(amount.add(other.amount), currency);
+  }
+  // equals() and hashCode() compare amount and currency
+}</pre>
+No setter exists. "Changing" an amount means replacing the whole value, so no other holder of the old object is affected.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Giving everything a database ID and treating it all as Entities.</li>
+<li>Mutable Value Objects shared between owners, so a change in one place appears in another.</li>
+<li>Turning every behaviour into a Service and leaving Entities and Value Objects as bare data.</li>
+<li>Bidirectional associations everywhere "in case we need them".</li>
+<li>Packages named <code>entities</code>, <code>services</code>, <code>dtos</code> instead of domain concepts.</li>
+</ul>
+<p class="links">Builds on: Ch. 4. Leads to: Aggregates, Factories and Repositories (Ch. 6), side-effect-free functions on Value Objects (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do you decide between Entity and Value Object?</summary><p>Ask whether the model needs to track this particular thing over time. If yes, it is an Entity. If only its attributes matter and equal ones are interchangeable, it is a Value Object.</p></details>
+<details class="q keep"><summary>Why should Value Objects be immutable?</summary><p>So they can be shared, copied and passed freely without one holder's change affecting another, and so operations on them have no side effects.</p></details>
+<details class="q keep"><summary>What are the marks of a good domain Service?</summary><p>The operation is a real domain concept that fits no Entity or Value Object, its interface uses model terms, and it holds no state.</p></details>
+<details class="q keep"><summary>Name three ways to simplify an association.</summary><p>Impose one traversal direction, add a qualifier that reduces multiplicity, and remove associations that are not essential.</p></details>
+<p class="take">Takeaway: classify each concept by what matters about it (identity, description or action) and code it accordingly.</p>
+<p class="dated"><b>Since publication:</b> Evans's 2015 DDD Reference adds Domain Events (a record of something that happened in the domain) as a fourth building block. Record types in current Java, C# and Kotlin make immutable Value Objects nearly free.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">The Life Cycle of a Domain Object</span><span class="ed">Aggregates, Factories, Repositories</span></summary>
+<div class="cb">
+<p class="why">Objects must be created, stored, retrieved and deleted without breaking their rules or burying the model in persistence code.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An invariant needs a boundary.</b> An invariant is a rule that must hold whenever data changes. In a web of connected objects it is unclear what must be checked or locked together. Without a boundary, either rules get broken or everything locks everything.</li>
+<li><b>An Aggregate is a cluster treated as one unit for changes.</b> One Entity is the root. Outside objects may hold references only to the root. Objects inside have identity that matters only within the Aggregate.</li>
+<li><b>The root enforces the invariants.</b> Every change goes through the root, so it can check the rules for the whole cluster. A transaction that commits must leave the Aggregate's invariants satisfied. Deleting the root deletes everything inside.</li>
+<li><b>Rules that span Aggregates are not guaranteed instantly.</b> They may be brought into line later by some other process. This is what keeps transactions small and contention low.</li>
+<li><b>A Factory hides complicated creation.</b> When building an object or a whole Aggregate takes knowledge of its internal structure, put that in a Factory. It creates the product in one step with its invariants satisfied, and the client stays ignorant of concrete classes.</li>
+<li><b>A Repository gives the illusion of an in-memory collection.</b> Clients ask it for Aggregate roots using domain-level criteria, and add or remove them. All the query and mapping technology is hidden behind it.</li>
+<li><b>Only Aggregate roots get Repositories.</b> Internal objects are reached by traversal from the root. Free database queries for inner objects bypass the root and its rules.</li>
+<li><b>Factory makes new, Repository finds old.</b> A Factory starts an object's life. A Repository handles the middle and end. A Repository may use a Factory to rebuild a stored object, which is reconstitution, not creation.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Aggregate</dt><dd>A cluster of associated objects treated as a unit for data changes.</dd>
+<dt>Aggregate root</dt><dd>The single Entity through which the outside world reaches the Aggregate.</dd>
+<dt>Invariant</dt><dd>A consistency rule that must hold whenever data changes.</dd>
+<dt>Factory</dt><dd>An element whose job is to create complex objects or Aggregates.</dd>
+<dt>Repository</dt><dd>An object that represents all stored objects of a type as a conceptual collection.</dd>
+<dt>Reconstitution</dt><dd>Rebuilding an existing object from storage. Its identity is not new.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A purchase order has an approved limit, and the total of its line items must not exceed it. Two users edit different lines at once. Each check passes against the data it read, both commit, and the total is over the limit. Make the purchase order the Aggregate root with its line items inside:
+<pre>class PurchaseOrder {                 // root
+  void changeQuantity(LineId id, int qty) {
+    Money newTotal = totalWith(id, qty);
+    if (newTotal.exceeds(approvedLimit))
+      throw new LimitExceeded();
+    line(id).setQuantity(qty);        // only reachable here
+  }
+}</pre>
+The order is loaded, changed and saved as a whole, with a version check or lock on the root, so the second user's save fails and must retry. The product's price is in a different Aggregate. The line item copies the price when it is added, so a later price change does not lock or silently alter existing orders.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Huge Aggregates that follow every association, so unrelated users block each other.</li>
+<li>Holding a reference to an inner object and changing it without going through the root.</li>
+<li>One Repository per table, including tables for inner objects.</li>
+<li>Repositories that expose generic query methods, so persistence concerns leak into the domain.</li>
+<li>Constructors that leave an object in an invalid, half-built state.</li>
+</ul>
+<p class="links">Builds on: Ch. 5. Applied in: Ch. 7. Related: Specification as a query criterion (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>State the main rules of an Aggregate.</summary><p>One root Entity with global identity. Outsiders reference only the root. Changes go through the root, which enforces invariants. Only roots are loaded from Repositories. Deleting the root removes the contents.</p></details>
+<details class="q keep"><summary>How are rules between two Aggregates kept?</summary><p>Not in the same transaction. They are allowed to be temporarily out of step and are resolved afterwards by another process or event.</p></details>
+<details class="q keep"><summary>What is the difference between a Factory and a Repository?</summary><p>A Factory creates new objects. A Repository finds and manages existing ones, giving the appearance of a collection in memory.</p></details>
+<details class="q keep"><summary>Why should inner objects not have their own Repository?</summary><p>Direct access would bypass the root, which is the only place the Aggregate's invariants are enforced.</p></details>
+<p class="take">Takeaway: draw small consistency boundaries, enter each by its root, and hide creation and storage behind Factories and Repositories.</p>
+<p class="dated"><b>Since publication:</b> Aggregate design guidance has tightened, mostly through Vaughn Vernon: keep Aggregates small, reference other Aggregates by ID instead of object reference, change one Aggregate per transaction, and use Domain Events for consistency between them. Mature object-relational mappers now do most of the work behind a Repository.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Using the Language: An Extended Example</span><span class="ed">cargo shipping example</span></summary>
+<div class="cb">
+<p class="why">Applies all the building blocks to one model, a cargo shipping system, to show the decisions and trade-offs in sequence.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Start from a model in the language.</b> The model has a Cargo, the Customers involved in it, a Delivery Specification stating its goal, Handling Events recording what happened to it, Carrier Movements, and Locations. Every later decision refines this, not a database schema.</li>
+<li><b>Application services stay thin.</b> Booking, tracking and incident logging are application-layer classes. They coordinate and ask the domain questions. They do not work out the answers.</li>
+<li><b>Classify each object deliberately.</b> Cargo, Customer, Location and Handling Event need tracking, so they are Entities. The Delivery Specification is interchangeable when equal, so it is a Value Object.</li>
+<li><b>Aggregate boundaries follow invariants and usage.</b> Cargo is a root that owns its Delivery Specification and its delivery record. Customer, Location and Carrier Movement are their own roots because many cargoes share them.</li>
+<li><b>Repositories follow the questions the application asks.</b> Only roots that must be looked up directly get one. The need to find a cargo by tracking ID or a customer by name decides which exist.</li>
+<li><b>Refactor when a design decision hurts.</b> Recording a Handling Event should be fast and never blocked. If the event had to be added to a collection inside the Cargo Aggregate, it would contend with other Cargo changes. Making the history a query over events removes the contention.</li>
+<li><b>New features meet other systems.</b> An allocation check needs data from a sales system with a different model. A translating layer protects the shipping model, and a small new concept, the Enterprise Segment, makes the shared idea explicit.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Cargo</dt><dd>The thing being shipped, identified by a tracking ID.</dd>
+<dt>Delivery Specification</dt><dd>The destination and arrival deadline a cargo's route must meet.</dd>
+<dt>Handling Event</dt><dd>A discrete action on a cargo, such as loading or unloading, at a place and time.</dd>
+<dt>Carrier Movement</dt><dd>One trip by a vessel or vehicle from one Location to another.</dd>
+<dt>Enterprise Segment</dt><dd>A category of business used to divide up how much may be booked.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The delivery history design, step by step. <b>First design:</b> Cargo holds a Delivery History, which holds a collection of Handling Events. Reading the history is a simple traversal. <b>Problem:</b> Handling Events arrive from ports all day. Adding one means modifying the Cargo Aggregate, so it must be locked, and an operator editing the same cargo is blocked or fails. <b>Change:</b> Handling Event keeps a reference to its Cargo and is stored through its own Repository. Delivery History no longer holds a collection. It asks the Handling Event Repository for the events of its cargo. <b>Trade-off:</b> the model is slightly less direct, and a query replaces a traversal. In return, recording an event touches nothing else. The model changed because of how the system is used, which is normal.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading the example as the correct shipping model, when its point is the reasoning.</li>
+<li>Drawing Aggregates around what is convenient to navigate, ignoring who updates what concurrently.</li>
+<li>Letting the other system's concepts into your model because integration is easier that way.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 to 6. Reused in: Ch. 12 (routing policies), Ch. 14 (Anticorruption Layer), Ch. 16 (Responsibility Layers).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is Delivery Specification a Value Object while Cargo is an Entity?</summary><p>A cargo must be tracked individually over time. Two specifications with the same destination and deadline are interchangeable.</p></details>
+<details class="q keep"><summary>Why was the Handling Event collection removed from the Cargo Aggregate?</summary><p>Adding an event would modify and lock the Cargo, causing contention. Storing events separately and querying for them keeps event entry fast and independent.</p></details>
+<details class="q keep"><summary>What decides which objects get a Repository?</summary><p>They must be Aggregate roots, and the application must need to find them directly, not by traversal.</p></details>
+<details class="q keep"><summary>How was the sales system's data kept from distorting the shipping model?</summary><p>A translating layer converts between the two models, and the shipping side sees only its own concept, the Enterprise Segment.</p></details>
+<p class="take">Takeaway: the building blocks are decisions, and each one is revisited when usage shows a cost.</p>
+<p class="dated"><b>Since publication:</b> this example became the DDD Sample Application, an open-source Java project built with Evans's company, and it is still the standard reference domain. Its later versions use Domain Events to update a cargo's delivery status.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Breakthrough</span><span class="ed">story chapter</span></summary>
+<div class="cb">
+<p class="why">Tells the story of one project to show that the value of refactoring is not steady: sometimes a new insight changes the whole model at once.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Refactoring has levels.</b> Most refactoring tidies code mechanics. Refactoring toward deeper insight changes the model itself because the team has understood the domain better.</li>
+<li><b>Returns are not linear.</b> Many small refinements each help a little. Then one of them reveals a concept that makes a whole class of problems disappear. You cannot schedule this, only make it possible.</li>
+<li><b>A workable model can still be wrong.</b> The warning sign is a steady stream of special cases and bugs in one area, each fixed with more complexity. That usually means a concept is missing.</li>
+<li><b>The breakthrough often comes from the experts' own words.</b> Developers notice a distinction the experts always made, and the code never did.</li>
+<li><b>Acting on it is a hard decision.</b> A deep change is risky and usually arrives at a bad time. Small, well-tested steps and the trust of the business make it possible. Declining leaves the awkward model in place for good.</li>
+<li><b>Breakthroughs cascade.</b> A deeper model makes the language sharper, which lets experts and developers see the next improvement.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Breakthrough</dt><dd>A sudden shift to a much deeper model after a period of incremental refinement.</dd>
+<dt>Refactoring toward deeper insight</dt><dd>Changing the design because understanding of the domain has improved.</dd>
+<dt>Syndicated loan</dt><dd>A large loan funded by a group of lenders who each take a share.</dd>
+<dt>Facility</dt><dd>A lender group's commitment to make money available up to a limit.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A system manages syndicated loans. A facility is shared among lenders in fixed percentages. When the borrower draws money, a loan is created, and the first model split it using the facility's percentages. Rounding errors and unexplained discrepancies kept appearing, and each fix added complexity. The team then noticed what the bankers actually did: a lender's share of a particular loan can differ from its share of the facility, because lenders may choose how far to take part in each draw. Facility shares and loan shares are separate things that change independently. The new model introduced a general concept, a <b>Share Pie</b>, used for both and adjusted independently. The discrepancies vanished and previously awkward features became easy.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Waiting for a breakthrough instead of doing the steady small refactorings that lead to one.</li>
+<li>Patching symptoms repeatedly in an area that keeps producing surprises.</li>
+<li>Refusing a deep model change because the current one "works".</li>
+<li>Attempting the change as one big rewrite without tests.</li>
+</ul>
+<p class="links">Leads to: techniques for finding such concepts (Ch. 9), making change cheap (Ch. 10), the summary in Ch. 13.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does refactoring toward deeper insight differ from ordinary refactoring?</summary><p>Ordinary refactoring improves code structure without changing meaning. This kind changes the model to reflect better understanding of the domain.</p></details>
+<details class="q keep"><summary>What signalled that the loan model was missing something?</summary><p>Persistent rounding problems and special cases in share calculations that every fix made more complicated.</p></details>
+<details class="q keep"><summary>What was the missing insight in the loan example?</summary><p>That lenders' shares of a loan are distinct from their shares of the facility and can vary independently.</p></details>
+<details class="q keep"><summary>What makes a breakthrough possible?</summary><p>Continuous small refactoring, close contact with domain experts, a supple design and tests that make a deep change survivable.</p></details>
+<p class="take">Takeaway: keep refining; the big gains arrive unannounced, and only teams already refactoring can take them.</p>
+<p class="dated"><b>Since publication:</b> nothing in practice contradicts this chapter. It remains hard to justify to a deadline-driven business, which is why it reads as a story and not a method.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Making Implicit Concepts Explicit</span><span class="ed">Specification</span></summary>
+<div class="cb">
+<p class="why">Deep models come from spotting concepts that are present only as hints in conversation or as tangles in code, and giving them a name and a class.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Listen to the experts' language.</b> A term they use that has no counterpart in the model is a candidate concept. So is a phrase that sums up something the code does in ten scattered lines.</li>
+<li><b>Scrutinise awkwardness.</b> A method that is hard to explain, or an object with unrelated responsibilities, often hides a missing concept. Ask what the awkward part is really about.</li>
+<li><b>Use contradictions.</b> When two experts or two requirements disagree, do not just pick one. The conflict often shows that one word covers two concepts, or that a deeper rule reconciles both.</li>
+<li><b>Read the domain's own literature.</b> Established fields have already worked out their core concepts. A textbook on the subject can supply a model the team would take months to find.</li>
+<li><b>Constraints deserve their own place.</b> A rule about valid states starts as an inline check. Give it a named method, and if it grows or needs other objects, its own class.</li>
+<li><b>Processes can be objects.</b> If experts talk about a procedure, and there are several ways to do it, model it explicitly, for instance as a Service or a strategy. If nobody in the domain talks about it, keep it hidden.</li>
+<li><b>A Specification is a rule as an object.</b> It is a Value Object that answers one yes-or-no question about another object. It has three uses: validating an object, selecting objects from a collection, and describing what a newly built object must satisfy.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Implicit concept</dt><dd>A domain idea present in talk or behaviour that has no explicit element in the model.</dd>
+<dt>Explicit constraint</dt><dd>A rule about valid states expressed as a named method or object.</dd>
+<dt>Specification</dt><dd>An object that states a condition and tests whether a candidate meets it.</dd>
+<dt>Predicate</dt><dd>A function that returns true or false.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An invoicing system needs to know which invoices are delinquent. The rule (overdue by more than a grace period that depends on the customer) is written inline in a report, again in a reminder job, and as a SQL condition. Make it one object:
+<pre>class DelinquentInvoiceSpec {
+  DelinquentInvoiceSpec(LocalDate asOf) { ... }
+  boolean isSatisfiedBy(Invoice inv) {
+    int grace = inv.customer().gracePeriodDays();
+    return inv.dueDate().plusDays(grace).isBefore(asOf);
+  }
+}
+// validation:  spec.isSatisfiedBy(invoice)
+// selection:   invoiceRepository.selectSatisfying(spec)</pre>
+The rule now has a name the experts use and one definition. The Repository may translate the Specification into an efficient query internally, but the meaning stays in the domain layer.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Resolving conflicting expert statements by vote instead of looking for the hidden distinction.</li>
+<li>Inventing abstract concepts no expert would recognise.</li>
+<li>Wrapping every trivial condition in a Specification class.</li>
+<li>Duplicating a rule in code and SQL, so the two drift apart.</li>
+</ul>
+<p class="links">Builds on: Ch. 1, 8. Leads to: combining Specifications declaratively (Ch. 10), Strategy (Ch. 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name four ways to find implicit concepts.</summary><p>Listen to the experts' language, examine awkward parts of the design, dig into contradictions, and read the literature of the domain. Experimenting is the fifth.</p></details>
+<details class="q keep"><summary>What are the three uses of a Specification?</summary><p>Validation of one object, selection of matching objects from a collection, and building-to-order, where it states what a new object must satisfy.</p></details>
+<details class="q keep"><summary>When should a process become an explicit object?</summary><p>When domain experts talk about it as a thing, especially when there are alternative ways to carry it out.</p></details>
+<details class="q keep"><summary>How does an inline constraint usually evolve?</summary><p>From a condition in a method, to a named method on the object, to a separate object when it becomes complex or needs outside information.</p></details>
+<p class="take">Takeaway: when a rule or idea keeps turning up unnamed, name it and give it a home.</p>
+<p class="dated"><b>Since publication:</b> lambdas and query libraries cover many simple Specification cases with far less ceremony. The pattern still pays when a rule has a name in the business and must be reused across validation and querying.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Supple Design</span><span class="ed">six supple-design patterns</span></summary>
+<div class="cb">
+<p class="why">Continuous refactoring is only affordable if the code is easy to understand, safe to combine and pleasant to change.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Intention-Revealing Interfaces.</b> Name classes and operations for what they achieve, in the Ubiquitous Language, never for how. If a developer must read an implementation to use it, encapsulation has failed.</li>
+<li><b>Side-Effect-Free Functions.</b> Split operations into commands, which change state, and queries, which return a result and change nothing. Put as much logic as possible into queries, ideally on immutable Value Objects. Calls with no side effects can be combined and tested without fear.</li>
+<li><b>Assertions.</b> Where state must change, say what will be true afterwards: post-conditions of operations and invariants of classes and Aggregates. State them in tests or contracts, so a developer can predict the effect without tracing the code.</li>
+<li><b>Conceptual Contours.</b> Divide classes and operations along the natural seams of the domain. If each change request cuts across many units, or one unit is always changed in pieces, the divisions do not match the domain. Repeated refactoring finds the stable seams.</li>
+<li><b>Standalone Classes.</b> Every dependency is something else to hold in your head. Push to remove all non-essential ones, so that some classes can be understood entirely alone.</li>
+<li><b>Closure of Operations.</b> Where it fits, define operations whose result has the same type as their arguments. Such an operation adds power without adding a new concept or dependency.</li>
+<li><b>Aim for a declarative style.</b> When these patterns combine, client code reads as a statement of what is wanted. Composable Specifications and small domain-specific languages go further. Full code generation tends to disappoint.</li>
+<li><b>Choose where to start.</b> Carve off a subdomain that can be made clean on its own, and borrow established formalisms such as arithmetic when the domain has that shape.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Supple design</dt><dd>A design that is easy to use and easy to change because its meaning is evident.</dd>
+<dt>Command / query</dt><dd>An operation that changes state / one that only returns information.</dd>
+<dt>Post-condition</dt><dd>What is guaranteed true after an operation completes.</dd>
+<dt>Closure of operations</dt><dd>An operation that returns the same type it works on, like addition on numbers.</dd>
+<dt>Declarative design</dt><dd>Writing a description of properties or rules that then controls behaviour.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A paint-mixing program has <code>paint1.mixIn(paint2)</code>, which adds volume and blends colour into <code>paint1</code>. What happens to <code>paint2</code>? The name does not say, and the caller must read the code. Refactor in two steps. First, pull colour out as an immutable Value Object with a function that is closed under its type:
+<pre>PigmentColor mixedWith(PigmentColor other, double ratio)  // returns a new colour</pre>
+All the hard blending logic now sits in a function with no side effects. Second, the remaining command on <code>Paint</code> is tiny, and its effect is stated as an assertion: after <code>mixIn(p2)</code>, the volume of <code>p1</code> has increased by the volume of <code>p2</code>, and <code>p2</code> is unchanged. Combining Specifications works the same way:
+<pre>Specification ok = ventilated.and(armored.not());   // and, or, not return Specifications</pre></div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Method names that describe mechanics, such as <code>processData</code> or <code>update2</code>.</li>
+<li>Queries that quietly change state.</li>
+<li>Splitting classes as small as possible, or by technical habit, instead of along domain seams.</li>
+<li>Applying these patterns evenly everywhere instead of where the model is most used and most changed.</li>
+</ul>
+<p class="links">Builds on: Value Objects (Ch. 5), Specification (Ch. 9). Supports: Ch. 8, 13, and Cohesive Mechanisms (Ch. 15).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does an Intention-Revealing Interface tell the caller, and what does it hide?</summary><p>It states the effect and purpose in domain terms. It hides how the result is achieved.</p></details>
+<details class="q keep"><summary>Why move logic into Side-Effect-Free Functions?</summary><p>They can be called, nested and tested without tracking state changes, so complexity moves to where it is safest.</p></details>
+<details class="q keep"><summary>What do Assertions add when side effects cannot be avoided?</summary><p>They state post-conditions and invariants explicitly, so the effect of a command is predictable without reading its implementation.</p></details>
+<details class="q keep"><summary>Give an example of Closure of Operations.</summary><p>Adding two Money values returns Money. Combining two Specifications with "and" returns a Specification.</p></details>
+<p class="take">Takeaway: make meaning obvious and side effects rare, and the code becomes something you can keep reshaping.</p>
+<p class="dated"><b>Since publication:</b> this chapter aged best technically. Immutability, pure functions and command-query separation are now mainstream, and are built into several popular languages.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Applying Analysis Patterns</span><span class="ed">analysis patterns</span></summary>
+<div class="cb">
+<p class="why">Other people have already modelled many common business domains, and their published models can shortcut your own knowledge crunching.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>An analysis pattern is a reusable piece of domain model.</b> It is a group of concepts that represents a common business construction, such as accounts and entries. The term comes from Martin Fowler's book <i>Analysis Patterns</i>. It is about the domain, unlike a technical design pattern.</li>
+<li><b>It carries other people's experience.</b> A published pattern comes with discussion of consequences and implementation that the authors learned the hard way. That saves you discovering the same dead ends.</li>
+<li><b>It is a starting point.</b> You take the pattern as an idea, try it against your scenarios, and adapt it. The result often looks different from the published form. Copying it in wholesale skips the learning that makes a model fit.</li>
+<li><b>It feeds the language.</b> Pattern names are established terms. Adopting them gives the team precise words that outsiders may already know. Keep the names only if you keep the concept's meaning.</li>
+<li><b>It can trigger a deeper model.</b> Trying a known pattern on a messy area often shows which of your responsibilities were tangled together.</li>
+</ul>
+<p class="note">I am less sure of the book's exact examples in this chapter than elsewhere. The publisher's contents list gives no section titles for it. From memory, both examples apply Fowler's accounting patterns to an interest-calculation system. Check the book before relying on the details below.</p>
+<h3>Key terms</h3>
+<dl>
+<dt>Analysis pattern</dt><dd>A documented group of concepts for a common situation in business modelling.</dd>
+<dt>Account</dt><dd>In accounting models, a holder of value whose balance is the sum of its entries.</dd>
+<dt>Entry</dt><dd>An immutable record of an amount added to or removed from an account.</dd>
+<dt>Posting rule</dt><dd>A rule that creates entries in one account in response to entries in another.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A loan system calculates interest and fees inside a calculator object, which also updates what is owed. Payments arrive and the logic for matching them to interest or fees becomes intricate. Applying the accounting pattern: each kind of amount (interest, fees) gets an <b>account</b>. Calculating interest only produces an <b>entry</b> in the interest account. Payments are entries too. What is owed is the balance. The calculator shrinks to "work out today's accrual", and the accounts handle recording and totals. The pattern was not used whole: the team takes accounts and entries and leaves out parts they have no need for.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Dropping a published model into the code unchanged.</li>
+<li>Using a pattern's name while quietly changing its meaning, which misleads anyone who knows the pattern.</li>
+<li>Ignoring published models and reinventing accounting, inventory or organisation structures from scratch.</li>
+</ul>
+<p class="links">Builds on: Ch. 9 (reading the literature). Related: design patterns (Ch. 12), Generic Subdomains (Ch. 15), Knowledge Level (Ch. 16).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is an analysis pattern?</summary><p>A documented, reusable group of domain concepts for a common business situation, with notes on its consequences.</p></details>
+<details class="q keep"><summary>How should you apply one?</summary><p>As a starting idea. Test it against your own scenarios, adapt it, and keep only the parts that serve your problem.</p></details>
+<details class="q keep"><summary>How does it differ from a design pattern?</summary><p>An analysis pattern is about domain concepts. A design pattern is a technical solution to a recurring software structure problem.</p></details>
+<details class="q keep"><summary>What does using an analysis pattern do for the Ubiquitous Language?</summary><p>It brings in established, well-defined terms, provided the team keeps their accepted meaning.</p></details>
+<p class="take">Takeaway: look for prior art before modelling a common business area, then make it yours.</p>
+<p class="dated"><b>Since publication:</b> the phrase "analysis patterns" is rarely used now. The practice continues through published domain models and standards, and through borrowing from event-based accounting ideas such as ledgers of immutable entries.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Relating Design Patterns to the Model</span><span class="ed">Strategy, Composite</span></summary>
+<div class="cb">
+<p class="why">Some well-known technical design patterns can also serve as domain patterns, if they match a real concept in the domain.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A design pattern can be read two ways.</b> Seen as code, it is a technical arrangement of classes. Seen as a model, it is a way of thinking about a domain concept. It belongs in the domain layer only when the second reading holds.</li>
+<li><b>Strategy, also called Policy, models alternative ways of doing something.</b> When a process has several variants and the domain cares about the choice, pull the varying part into its own object. The rule or policy becomes visible and swappable.</li>
+<li><b>Composite models things made of the same kind of thing.</b> When parts and wholes behave alike, give them a common type so a client can treat a single item and a nested structure the same way. Use it only when the nesting is real in the domain.</li>
+<li><b>Flyweight is the counter-example.</b> It shares objects to save memory. That is an implementation concern with no meaning in the domain, so it is not a domain pattern, even though it is useful for Value Objects.</li>
+<li><b>The test is correspondence.</b> Ask whether the experts would recognise the pattern's concept in their own domain. A pattern forced onto the model because it is elegant makes the model worse.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design pattern</dt><dd>A named, reusable arrangement of classes that solves a recurring design problem.</dd>
+<dt>Strategy / Policy</dt><dd>A family of interchangeable rules or algorithms behind one interface.</dd>
+<dt>Composite</dt><dd>A tree structure in which containers and leaves share one interface.</dd>
+<dt>Flyweight</dt><dd>Sharing one instance among many users to reduce memory use.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two cases from shipping. <b>Strategy:</b> a routing service finds an itinerary for a cargo. Some customers want the fastest route and some the cheapest. Instead of flags and conditionals inside the service, the choice becomes a <b>Leg Magnitude Policy</b>: an object that says how to weigh one leg of a journey, by time or by cost. The service asks the policy and stays unchanged when a third policy appears. Experts already speak of routing "policies", so the pattern matches the domain. <b>Composite:</b> a route is made of legs, but a door-to-door route is also made of smaller routes: road to the port, sea voyage, road to the customer. Modelling a route as something that contains either legs or other routes lets "total time" or "arrival location" work at any level.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Applying a pattern because it is familiar, when no matching domain concept exists.</li>
+<li>Naming domain classes after the pattern (<code>RouteStrategyImpl</code>) instead of the concept (<code>FastestRoutePolicy</code>).</li>
+<li>Treating performance patterns as part of the model.</li>
+</ul>
+<p class="links">Builds on: processes as objects (Ch. 9), Ch. 7. Related: analysis patterns (Ch. 11).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>When does a design pattern count as a domain pattern?</summary><p>When the pattern's concept corresponds to something meaningful in the domain, not only to a convenient code structure.</p></details>
+<details class="q keep"><summary>What does Strategy make explicit in a model?</summary><p>That a process has alternative policies. Each policy becomes a named, replaceable object.</p></details>
+<details class="q keep"><summary>When is Composite appropriate in the domain layer?</summary><p>When the domain really contains parts nested inside wholes of the same kind that should be treated uniformly.</p></details>
+<details class="q keep"><summary>Why is Flyweight not a domain pattern?</summary><p>It is purely an optimisation of memory use. It expresses nothing about the domain.</p></details>
+<p class="take">Takeaway: use a design pattern in the domain layer when it names something the domain already has.</p>
+<p class="dated"><b>Since publication:</b> first-class functions make Strategy a one-liner in most languages. The modelling advice still holds: give the policy a domain name even if it is only a function.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">Refactoring Toward Deeper Insight</span><span class="ed">Part III summary</span></summary>
+<div class="cb">
+<p class="why">Closes Part III by describing how deep refactoring actually starts, who does it and when.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Three habits drive it.</b> Live in the domain. Keep looking at things from a different angle. Keep up an unbroken conversation with domain experts.</li>
+<li><b>It starts in different ways.</b> Sometimes code is painful and the cause turns out to be the model. Sometimes the code is tidy but the language does not match how experts talk. Sometimes a developer simply learns something new. All are valid triggers.</li>
+<li><b>Use a small exploration team.</b> A few developers and an expert step aside for a short, focused session. They brainstorm models, talk through scenarios and sketch code. Keep it self-organised and brief, days at most.</li>
+<li><b>Look for prior art.</b> Check analysis patterns, design patterns that match the domain, and the literature of the field before inventing.</li>
+<li><b>The design is for developers.</b> Developers are the users of a domain model. A supple design shows its intent and its effects, so the next change is easy. Each refactoring should move toward that.</li>
+<li><b>Do not wait for a perfect justification.</b> Demanding proof before every refactoring means it never happens. Refactor when the design does not express the team's current understanding, when important concepts are implicit, or when an important part could be made more supple.</li>
+<li><b>Do not refactor the day before a release.</b> Timing still matters. A crisis, though, is often the moment a deep change becomes acceptable, because the cost of the old model has become obvious.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Exploration team</dt><dd>A small temporary group that works out a model change before it is implemented.</dd>
+<dt>Prior art</dt><dd>Existing published models and patterns relevant to the problem.</dd>
+<dt>Deeper insight</dt><dd>Better understanding of the domain that calls for a change in the model.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A team notices that every change to pricing touches the same six classes and still produces bugs. Two developers and a pricing analyst book a room for an afternoon. They write down sentences the analyst uses and compare them with class names. The analyst keeps saying "price list" and "agreement", and the code has only a <code>PriceCalculator</code> with flags. They sketch a model with a Price List and a Customer Agreement that overrides it, walk three real scenarios through it aloud, and find one that breaks. They adjust, write a small spike, and bring it to the whole team. The refactoring is then scheduled in steps, behind existing tests, starting after the current release.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating refactoring as purely technical clean-up with no expert in the room.</li>
+<li>Long-running "redesign committees" in place of short exploration sessions.</li>
+<li>Requiring a business case for every model improvement.</li>
+<li>Refactoring everything evenly instead of where the insight matters most.</li>
+</ul>
+<p class="links">Builds on: Ch. 8 to 12. Leads to: choosing where to refactor using the Core Domain (Ch. 15).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three habits does deep refactoring depend on?</summary><p>Living in the domain, continually looking at things a different way, and an unbroken dialogue with domain experts.</p></details>
+<details class="q keep"><summary>How should an exploration team work?</summary><p>A few people including a domain expert, self-organised, for a short period, using brainstorming, spoken scenarios and quick sketches.</p></details>
+<details class="q keep"><summary>When is refactoring justified without a detailed cost case?</summary><p>When the design does not express current understanding, important concepts are implicit, or an important part could be made more supple.</p></details>
+<details class="q keep"><summary>Who is the "user" of a supple design?</summary><p>The developers who will work with and change the code.</p></details>
+<p class="take">Takeaway: deep refactoring is a normal, small-team activity triggered by learning, not a special project.</p>
+<p class="dated"><b>Since publication:</b> short modelling workshops are now common, and trunk-based development with strong test suites makes stepwise model changes less risky than they were in 2003.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Maintaining Model Integrity</span><span class="ed">Bounded Context, Context Map</span></summary>
+<div class="cb">
+<p class="why">Large systems always contain several models, and unless their boundaries are explicit, the models bleed into each other and the code becomes unreliable.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>One unified model for a whole enterprise is not feasible.</b> Different groups use the same word for different things and need different details. Forcing agreement costs more than it returns, so decide deliberately what to unify.</li>
+<li><b>A Bounded Context is where one model applies.</b> Inside the boundary, every term has one meaning and the model is kept strictly consistent. The boundary is set in terms of team, codebase and database schema. Outside it, the model makes no promises.</li>
+<li><b>Continuous Integration keeps one context whole.</b> Within a context, merge code often, run automated tests, and keep exercising the shared language. This catches the moment two people start meaning different things by the same class.</li>
+<li><b>A Context Map shows reality.</b> Name each Bounded Context and describe every point of contact: what is translated, what is shared, who depends on whom. Map what exists today before planning changes.</li>
+<li><b>Relationships between contexts have named patterns.</b> Shared Kernel: two teams share a small part of the model and change it only together. Customer/Supplier: the downstream team's needs are planned into the upstream team's work. Conformist: downstream simply adopts the upstream model.</li>
+<li><b>Protection and separation patterns.</b> Anticorruption Layer: a translating layer that lets your model stay clean when talking to another system. Separate Ways: no integration at all, because it is not worth the cost.</li>
+<li><b>Patterns for serving many consumers.</b> Open Host Service: one well-defined protocol offered to all who integrate with you. Published Language: a documented shared format used for the exchange.</li>
+<li><b>Choose by control and cost.</b> Prefer larger contexts when teams can coordinate closely and smaller ones when they cannot. Start from what your own team controls.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Bounded Context</dt><dd>The explicit boundary within which a particular model is defined and applicable.</dd>
+<dt>Context Map</dt><dd>A description of the Bounded Contexts and the relationships between them.</dd>
+<dt>Upstream / downstream</dt><dd>Upstream's decisions affect downstream. The reverse is not true.</dd>
+<dt>Anticorruption Layer</dt><dd>An isolating layer that translates between your model and a foreign one.</dd>
+<dt>Shared Kernel</dt><dd>A subset of the model that two teams agree to share and change jointly.</dd>
+<dt>False cognate</dt><dd>One term used by two people for different concepts without their noticing.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A new booking application must check cargo against data in an old sales management system. In sales, "customer" means a company account with a credit rating. In booking, a customer is a party to one shipment, in a role. The quick route is to call the sales database directly and use its tables in booking code. Within months, booking classes carry sales fields and sales rules. Instead, build an <b>Anticorruption Layer</b>. A facade simplifies access to the sales system. An adapter presents it as a service defined in booking terms. A translator converts sales data into booking objects. Booking code sees only its own model. The cost is extra code and upkeep whenever the sales system changes. If that cost were higher than the feature's value, <b>Separate Ways</b> would be the honest choice.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>One shared <code>Customer</code> or <code>Product</code> class used by every team, growing fields for all of them.</li>
+<li>Equating a Bounded Context with a module, a service or a subdomain by default. It is a boundary of meaning.</li>
+<li>Drawing the Context Map you wish you had instead of the one you have.</li>
+<li>Becoming a Conformist by drift, without deciding to.</li>
+<li>A Shared Kernel that keeps growing until two teams are coupled on everything.</li>
+</ul>
+<p class="links">Builds on: Ubiquitous Language (Ch. 2), Ch. 7. Leads to: Core Domain (Ch. 15), combining the strategies (Ch. 17).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What defines a Bounded Context?</summary><p>An explicit boundary, in team organisation, code and schemas, inside which one model and its language apply consistently.</p></details>
+<details class="q keep"><summary>Conformist versus Anticorruption Layer: what is the trade?</summary><p>Conformist adopts the upstream model: cheap integration, but your design is constrained by theirs. An Anticorruption Layer keeps your model independent at the cost of building and maintaining translation.</p></details>
+<details class="q keep"><summary>What should a Context Map contain?</summary><p>The name of each context, its boundary, and for each contact point the relationship pattern and any translation, as things are now.</p></details>
+<details class="q keep"><summary>What are the two signs that a model is splintering inside a context?</summary><p>Duplicate concepts, where two elements represent the same idea, and false cognates, where one term hides two ideas.</p></details>
+<p class="take">Takeaway: give every model a boundary, write down how the boundaries connect, and pick each relationship on purpose.</p>
+<p class="dated"><b>Since publication:</b> this became the book's most influential chapter. Bounded Contexts are the usual starting point for microservice boundaries and for team design. The 2015 DDD Reference adds Partnership and Big Ball of Mud to the map patterns. Evans has said he would now put this material earlier in the book.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-15" open>
+<summary><span class="n">15</span><span class="t">Distillation</span><span class="ed">Core Domain</span></summary>
+<div class="cb">
+<p class="why">Not all of a model is equally valuable, so you must find the essential part and make it stand out from everything that merely supports it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Identify the Core Domain.</b> It is the part of the model that makes the system worth building and sets the business apart. Keep it small. Put your most skilled people on it, and judge other work by how well it supports it.</li>
+<li><b>Separate Generic Subdomains.</b> Some parts are needed but not special, such as time zones, currency or an organisation chart. Factor them into their own Modules. Buy them, adopt a published model, outsource them, or build them plainly. Do not spend your best designers there.</li>
+<li><b>Write a Domain Vision Statement.</b> About a page describing the Core Domain and the value it will bring. It gives the team a shared direction early, before the model is refined.</li>
+<li><b>Mark a Highlighted Core.</b> Make the core easy to find without restructuring code. Either write a short distillation document describing the core elements and how they interact, or flag them in the existing model repository.</li>
+<li><b>Extract Cohesive Mechanisms.</b> Complicated algorithms can bury the "what" under the "how". Move the mechanism into a small framework with an intention-revealing interface. The core model then says what is computed, and the mechanism does it.</li>
+<li><b>Refactor to a Segregated Core.</b> Physically move core concepts into their own Module and move supporting code out, even if that makes other parts less tidy. This is real work, justified when the core is large and obscured.</li>
+<li><b>Factor out an Abstract Core.</b> When subdomains interact heavily, put the most fundamental concepts, as interfaces or abstract classes, into one Module. Specialised Modules then depend on it and not on each other.</li>
+<li><b>Let the core choose your refactoring.</b> When time is limited, refactor where the Core Domain is involved, not wherever the code hurts most.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Distillation</dt><dd>Separating the components of a mixture to extract the most valuable essence.</dd>
+<dt>Core Domain</dt><dd>The distinctive part of the model, central to the user's goals.</dd>
+<dt>Generic Subdomain</dt><dd>A cohesive part of the model that is necessary but not specific to this business.</dd>
+<dt>Cohesive Mechanism</dt><dd>A self-contained piece of computation separated from the model that uses it.</dd>
+<dt>Distillation document</dt><dd>A few pages that describe the core and the main interactions among its elements.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A shipping company's system includes route planning, booking, invoicing, time-zone handling and a staff directory. The team's strongest developers are drawn to the time-zone component, because it is a neat, well-defined problem. Time zones are a Generic Subdomain: every business has them and a library does the job. Route planning under the company's own cost and service policies is what wins customers. That is the Core Domain. The decision: use a library for time, build the directory and invoicing plainly, and assign the strongest modellers to routing along with a domain expert. A one-page Domain Vision Statement records this, so later prioritisation arguments have a reference.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Declaring most of the system "core". A core that is large is not distilled.</li>
+<li>Staffing the core with whoever is available while senior people build infrastructure and frameworks.</li>
+<li>Over-engineering generic subdomains for reuse that never happens.</li>
+<li>Buying an off-the-shelf package for the Core Domain, which gives up the advantage.</li>
+</ul>
+<p class="links">Builds on: Modules (Ch. 5), supple design (Ch. 10), Ch. 14. Leads to: Ch. 16, 17.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the Core Domain and how should it be staffed?</summary><p>The small, distinctive part of the model that gives the system its value. It should get the most skilled developers and the closest work with experts.</p></details>
+<details class="q keep"><summary>What are the options for a Generic Subdomain?</summary><p>Buy an off-the-shelf solution, adopt a published design or model, outsource the implementation, or build it in-house simply.</p></details>
+<details class="q keep"><summary>What is the difference between a Highlighted Core and a Segregated Core?</summary><p>Highlighting points out the core through a document or flags without changing the code. Segregating refactors the code so the core sits in its own Module.</p></details>
+<details class="q keep"><summary>What is a Cohesive Mechanism for?</summary><p>To move complicated "how" computation out of the model behind a clear interface, so the model expresses "what".</p></details>
+<p class="take">Takeaway: find the small part that matters most, make it visible, and spend your best effort there.</p>
+<p class="dated"><b>Since publication:</b> practitioners now usually speak of three kinds of subdomain: core, supporting and generic. The supporting category is implied in the book. Software as a service has made "buy the generic parts" far easier. Tools such as Core Domain Charts (Nick Tune) and Wardley mapping are used to make the classification.</p>
+<button class="rev" type="button" data-ch="ch-15">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-16" open>
+<summary><span class="n">16</span><span class="t">Large-Scale Structure</span><span class="ed">Evolving Order, Responsibility Layers</span></summary>
+<div class="cb">
+<p class="why">Even with contexts and a distilled core, a big system needs some overall organising idea so people can see how the parts fit without knowing every detail.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A large-scale structure is a set of system-wide rules or roles.</b> It lets a developer understand where any part belongs in the whole. It may span several Bounded Contexts or sit inside one.</li>
+<li><b>Evolving Order: let the structure grow with the system.</b> A structure fixed up front constrains design decisions made with too little knowledge, and teams either work around it or dumb down the design. Introduce structure when one is found that fits, and change it as understanding improves.</li>
+<li><b>Less is often better.</b> An ill-fitting structure is worse than none. Use the least structure that solves the coordination problem you actually have.</li>
+<li><b>System Metaphor.</b> A concrete analogy that the whole team shares, such as a firewall, can guide thinking and enrich the language. Every metaphor is inexact, so watch where it misleads.</li>
+<li><b>Responsibility Layers.</b> Look at the conceptual dependencies in the model and at the different rates of change. Group domain objects into broad layers with distinct responsibilities, such as operations, policy and decision support. Upper layers depend on lower ones.</li>
+<li><b>Knowledge Level.</b> Split the model into two levels. The operational level does the everyday work. The knowledge level holds objects that describe and constrain how the operational objects behave. Users can then change rules by editing data.</li>
+<li><b>Pluggable Component Framework.</b> Distil an abstract core of interfaces and interactions, and let different implementations plug in through a hub. This fits mature domains where several applications must interoperate. It is hard to design early.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Large-scale structure</dt><dd>A pattern of rules, roles and relationships that applies across the whole system.</dd>
+<dt>Evolving Order</dt><dd>Letting the large-scale structure change as the application grows.</dd>
+<dt>Responsibility Layers</dt><dd>Layers within the domain model, each with one broad kind of responsibility.</dd>
+<dt>Knowledge Level</dt><dd>A group of objects that describe how another group should behave.</dd>
+<dt>System Metaphor</dt><dd>A shared analogy that shapes how the team thinks about the system.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A shipping model has grown to hundreds of classes. Looking at dependencies, the team sees natural strata. <b>Capability</b> at the bottom: ships, routes and schedules, which describe what the company can do. <b>Operations</b> above it: cargoes, itineraries and handling events, which describe what is happening now and use the capabilities. <b>Policy</b> above that: rules such as which routes are preferred or restricted, which constrain operations. <b>Decision support</b> on top: route selection and analysis, which reads from everything beneath it. Each class is assigned one layer and may depend only on its own layer or lower ones. A new developer asked to add hazardous-cargo restrictions knows straight away that this is policy, where to put it and what it may reference. If a later feature fits none of the layers, the layers are revised.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>An architecture team imposing a structure before the domain is understood.</li>
+<li>Confusing Responsibility Layers, which are within the domain model, with the technical layers of Chapter 4.</li>
+<li>Keeping a structure that no longer fits because it is "the architecture".</li>
+<li>Building a Knowledge Level for flexibility nobody asked for. It adds a level of indirection to everything.</li>
+</ul>
+<p class="links">Builds on: Ch. 14, 15. Leads to: Ch. 17. Related: Abstract Core (Ch. 15).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does Evolving Order advise?</summary><p>Let the large-scale structure emerge and change with the application. Do not fix it up front, and do not over-constrain detailed design.</p></details>
+<details class="q keep"><summary>How do Responsibility Layers differ from the Layered Architecture of Chapter 4?</summary><p>Chapter 4 separates technical concerns: UI, application, domain, infrastructure. Responsibility Layers divide the domain layer itself by kinds of business responsibility.</p></details>
+<details class="q keep"><summary>What is a Knowledge Level?</summary><p>A set of objects that describe and constrain the behaviour of operational objects, so rules can be configured as data.</p></details>
+<details class="q keep"><summary>When is having no large-scale structure the right answer?</summary><p>When no structure has been found that truly fits. A poor fit distorts the design more than it helps.</p></details>
+<p class="take">Takeaway: add a system-wide structure only when one fits, keep it minimal, and let it change.</p>
+<p class="dated"><b>Since publication:</b> this is the least cited chapter. In practice, system-wide order is now more often provided by service boundaries and team structure than by layers inside one model. System Metaphor has faded with Extreme Programming, where it began.</p>
+<button class="rev" type="button" data-ch="ch-16">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-17" open>
+<summary><span class="n">17</span><span class="t">Bringing the Strategy Together</span><span class="ed">Part IV summary</span></summary>
+<div class="cb">
+<p class="why">Shows how the three strategic tools (context, distillation, large-scale structure) combine, and who should make strategic decisions.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The three principles are complementary.</b> Bounded Contexts divide the system by model. Distillation ranks the parts by importance. Large-scale structure relates the parts. A structure can live inside one context or span several, and the Core Domain can be seen through either.</li>
+<li><b>Assess before you design.</b> Draw the Context Map as it is. Listen to the language in use. Find out what is important and whether the core is identified. Ask whether the technology helps or hinders a model-driven approach, and whether developers have the skills and domain knowledge.</li>
+<li><b>Strategy can come from the application teams.</b> In a self-organising set-up, structure emerges from teams that communicate well, with someone coordinating. This needs discipline and frequent contact between teams.</li>
+<li><b>Or from an architecture team that serves the developers.</b> A central team can coordinate contexts and structure, as long as it treats application teams as its customers and its members stay hands-on in real projects.</li>
+<li><b>Decisions must reach everyone and absorb feedback.</b> A strategy nobody follows is not a strategy. Rules that prove unworkable must be changed quickly, or teams will ignore them or build worse designs to comply.</li>
+<li><b>Practise minimalism and humility.</b> Each strategic rule removes options from every developer. Add only what solves a real problem. Do not draw all the best people into the architecture team, and do not write frameworks that assume the application developers are not capable.</li>
+<li><b>Beware the master plan.</b> A complete design imposed from above cannot fit every part of a living system. Prefer a few shared principles that everyone understands and applies locally.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Strategic design</dt><dd>Modelling and design decisions that apply to large parts of the system.</dd>
+<dt>Assessment</dt><dd>A first survey of contexts, language, priorities, technology and skills.</dd>
+<dt>Emergent structure</dt><dd>System-wide order that grows from the work of application teams.</dd>
+<dt>Master plan</dt><dd>A fixed, top-down design for the whole system.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You join a project with four teams and one tangled codebase. Week one, you do an assessment. You draw a Context Map with each team, and find three models of "order" and one undocumented shared database. You sit in meetings and list terms that mean different things to different teams. You ask the business sponsor what the system must do better than competitors, and get a two-sentence answer about pricing. You check skills: one team has strong modellers, and they are busy on reporting. Proposed first moves: name the three contexts and put translation at the shared database; write a Domain Vision Statement around pricing; move two strong modellers onto it; add no large-scale structure yet. Each move is small and reversible, and each is agreed with the teams.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>An ivory-tower architecture group that issues rules and never writes application code.</li>
+<li>Starting a strategic redesign without first mapping the current state.</li>
+<li>Frameworks that restrict developers "for their own good" and block good domain design.</li>
+<li>Applying all three strategic tools at full strength at once.</li>
+</ul>
+<p class="links">Builds on: Ch. 14, 15, 16. Loops back to: hands-on modellers (Ch. 3), exploration teams (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do context, distillation and large-scale structure complement each other?</summary><p>Contexts mark where each model applies, distillation shows which parts matter most, and large-scale structure shows how the parts relate across the system.</p></details>
+<details class="q keep"><summary>What does a first assessment cover?</summary><p>A Context Map, the language in use, what is important and whether a core is identified, whether technology helps or hinders, and the team's skills and domain knowledge.</p></details>
+<details class="q keep"><summary>What makes a central architecture team work?</summary><p>It treats application teams as customers, takes their feedback, keeps its members involved in real development, and adds rules sparingly.</p></details>
+<details class="q keep"><summary>Why is a master plan risky?</summary><p>It fixes decisions for the whole system from limited knowledge. It cannot fit every part, and it resists the changes that learning requires.</p></details>
+<p class="take">Takeaway: assess first, apply the least strategy that works, and make sure the people who decide also build.</p>
+<p class="dated"><b>Since publication:</b> the organisational side has been developed much further by others, notably Team Topologies (Skelton and Pais), which ties team boundaries to Bounded Contexts. Evans's later talks stress that not all of a large system will be well designed, and that the effort belongs in the core.</p>
+<button class="rev" type="button" data-ch="ch-17">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you need… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Experts and developers talk past each other</td><td>Ubiquitous Language</td><td>Constant renaming; discipline in every conversation</td></tr>
+    <tr><td>Business rules scattered through UI and SQL</td><td>Isolated domain layer</td><td>More classes and mapping code</td></tr>
+    <tr><td>Simple data-entry app, short life</td><td>Smart UI</td><td>No path to a rich model later</td></tr>
+    <tr><td>A thing that must be tracked over time</td><td>Entity</td><td>Identity and life cycle to manage</td></tr>
+    <tr><td>A descriptive concept with no identity</td><td>Immutable Value Object</td><td>Replace instead of modify; more small types</td></tr>
+    <tr><td>An operation that fits no object</td><td>Domain Service</td><td>Risk of draining behaviour from objects</td></tr>
+    <tr><td>A rule spanning several objects under concurrent edits</td><td>Aggregate with a root</td><td>Whole cluster loads and locks together</td></tr>
+    <tr><td>A rule spanning two Aggregates</td><td>Consistency after the fact</td><td>A short window where the rule is not yet met</td></tr>
+    <tr><td>Creation needs knowledge of internals</td><td>Factory</td><td>One more element to maintain</td></tr>
+    <tr><td>Finding stored objects without SQL in the domain</td><td>Repository per Aggregate root</td><td>Query performance is hidden from callers</td></tr>
+    <tr><td>A named business rule used to check and to select</td><td>Specification</td><td>Ceremony for simple conditions</td></tr>
+    <tr><td>Several ways to carry out a process</td><td>Strategy (Policy)</td><td>Indirection</td></tr>
+    <tr><td>Same word, different meanings across teams</td><td>Separate Bounded Contexts</td><td>Translation at the boundary</td></tr>
+    <tr><td>Integrating with a legacy or foreign model</td><td>Anticorruption Layer</td><td>Translation code to build and keep current</td></tr>
+    <tr><td>Integration costs more than it is worth</td><td>Separate Ways</td><td>Duplicate data and functions</td></tr>
+    <tr><td>Too much to do well everywhere</td><td>Core Domain plus Generic Subdomains</td><td>Deliberately plain design outside the core</td></tr>
+    <tr><td>Developers cannot see how the parts fit</td><td>Large-scale structure, evolved</td><td>Constraints on every design decision</td></tr>
+  </table></div>
+  <h3>Relationships between Bounded Contexts</h3>
+  <div class="tbl"><table>
+    <tr><th>Pattern</th><th>Use when</th><th>Who carries the cost</th></tr>
+    <tr><td>Shared Kernel</td><td>Two close teams genuinely share a small part of the model</td><td>Both: no change without consulting the other</td></tr>
+    <tr><td>Customer/Supplier</td><td>Downstream depends on upstream, and upstream is willing to plan for it</td><td>Upstream: must schedule downstream needs</td></tr>
+    <tr><td>Conformist</td><td>Upstream will not adapt, and its model is good enough</td><td>Downstream: gives up its own model</td></tr>
+    <tr><td>Anticorruption Layer</td><td>Upstream will not adapt, and its model would damage yours</td><td>Downstream: builds and maintains translation</td></tr>
+    <tr><td>Open Host Service</td><td>Many consumers need access to your context</td><td>Host: must design and keep a stable protocol</td></tr>
+    <tr><td>Published Language</td><td>Exchange needs a common, documented format</td><td>All parties: must translate to and from it</td></tr>
+    <tr><td>Separate Ways</td><td>The benefit of integration is small</td><td>Users: live with two unconnected systems</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>If an expert cannot follow a sentence about the model, fix the model.</li>
+    <li>Rename the code whenever the language changes.</li>
+    <li>The application layer coordinates. It never decides a business question.</li>
+    <li>Default to Value Objects. Make something an Entity only when identity matters.</li>
+    <li>Keep Aggregates small. Reach inside only through the root.</li>
+    <li>Only Aggregate roots have Repositories.</li>
+    <li>Name operations for what they achieve, not how.</li>
+    <li>Put complex logic in functions with no side effects.</li>
+    <li>A term has one meaning inside a Bounded Context and none guaranteed outside it.</li>
+    <li>Map the contexts you have before designing the ones you want.</li>
+    <li>Put your best people on the Core Domain. Buy the generic parts.</li>
+    <li>Add system-wide structure late and keep it minimal.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Sit in on a conversation between a developer and a domain expert, or reread a recent ticket thread. List every term that the expert uses and the code does not, and every code term the expert would not recognise. Pick one and propose a rename.</li>
+    <li>Take one application service or controller in your system. Mark each line as coordination or business decision. Move one business decision into a domain object and note what became easier to test.</li>
+    <li>Choose one important business rule that spans several objects. Identify which Aggregate should own it and which object is the root. Check whether any code changes the inner objects without going through that root.</li>
+    <li>Draw a Context Map of your system as it is today. Name each context, mark upstream and downstream, and label each connection with one of the relationship patterns. Circle any connection where the pattern was never chosen on purpose.</li>
+    <li>Write a one-page Domain Vision Statement for your product. Then list your modules as core, supporting or generic, and compare that with where your most experienced people spent the last quarter.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the publisher's table of contents for the 2003 first edition; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='ddd-evans-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
