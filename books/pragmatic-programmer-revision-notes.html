@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pragmatic Programmer revision notes</title>
+<meta name="keywords" content="the pragmatic programmer, thomas, hunt, software craftsmanship, dry, orthogonality, tracer bullets, refactoring">
+<meta name="notes:progress" content="pragprog20-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the 20th Anniversary (second) edition of The Pragmatic Programmer by David Thomas and Andrew Hunt. Each of the 9 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">The Pragmatic Programmer, 20th Anniversary Edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Mindset and approach</div>
+    <a href="#ch-1"><span class="n">01</span>A pragmatic philosophy</a>
+    <a href="#ch-2"><span class="n">02</span>A pragmatic approach</a>
+    <div class="part">Tools and code</div>
+    <a href="#ch-3"><span class="n">03</span>The basic tools</a>
+    <a href="#ch-4"><span class="n">04</span>Pragmatic paranoia</a>
+    <a href="#ch-5"><span class="n">05</span>Bend, or break</a>
+    <a href="#ch-6"><span class="n">06</span>Concurrency</a>
+    <a href="#ch-7"><span class="n">07</span>While you are coding</a>
+    <div class="part">Projects and teams</div>
+    <a href="#ch-8"><span class="n">08</span>Before the project</a>
+    <a href="#ch-9"><span class="n">09</span>Pragmatic projects</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">David Thomas and Andrew Hunt · Addison-Wesley · 20th Anniversary (second) edition, 2019</div>
+  <h1>The Pragmatic Programmer</h1>
+  <p>The book is a collection of 53 short topics on how to work as a software developer, independent of any language or method. Its argument is that good software comes from habits: owning your work, keeping code easy to change, taking small steps with constant feedback, and knowing your tools deeply. It does not teach a technology. It teaches judgement, and gives each idea a memorable name so you can recall it under pressure. It is written for working programmers at any level, and for people who lead them.</p>
+  <p class="note">The chapter order and titles follow the second edition's table of contents. The book has nine chapters and no parts, so the three sidebar groups are my own, added only to match the layout. The tag on each chapter shows which numbered topics it contains. The explanations are written fresh from general knowledge of the book and were not checked line by line against the text. The examples are mine, not the book's. The "new in this edition" notes come from memory of both editions and are the part most worth double-checking.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>You own your career and your work.</b> Offer options instead of excuses, and change what you can instead of complaining about it.</li>
+    <li><b>Good design is design that is easy to change.</b> Almost every other design rule is a special case of this one.</li>
+    <li><b>Give every piece of knowledge one home.</b> DRY is about rules and facts, not about text that happens to look alike.</li>
+    <li><b>Keep unrelated things unrelated.</b> Orthogonal, decoupled parts can be changed, tested and replaced one at a time.</li>
+    <li><b>Take small steps and look where you landed.</b> Tracer bullets, short iterations and real agility are all the same feedback loop.</li>
+    <li><b>Do not live with broken windows.</b> Neglect spreads, so fix or flag bad code as soon as you see it, and refactor continuously.</li>
+    <li><b>Master a small set of sharp tools.</b> Plain text, the shell, one editor, version control and a scripting language multiply everything else you do.</li>
+    <li><b>Defend against your own mistakes.</b> State contracts, assert what cannot happen, and crash early instead of running on with bad state.</li>
+    <li><b>Shared mutable state is the source of concurrency bugs.</b> Remove the sharing, or make the shared thing responsible for its own safety.</li>
+    <li><b>Tests are feedback on your design, automation is non-negotiable,</b> and the real goal is a user whose problem is solved.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">A Pragmatic Philosophy</span><span class="ed">Topics 1–7</span></summary>
+<div class="cb">
+<p class="why">Sets the attitude everything else depends on: you are responsible for your career, your work and your mistakes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>You have agency.</b> If your job, tools or skills frustrate you, you can act: try to fix the situation, and if that fails, move. Developers are in demand, so staying unhappy is a choice, not a fate. (Topic 1)</li>
+<li><b>Bring options, not excuses.</b> When something goes wrong or cannot be done, say so plainly and arrive with ways forward. Before you speak, run the excuse through your head and ask how it would sound to the listener. Teams can only rely on people who admit problems early. (Topic 2)</li>
+<li><b>Fix broken windows.</b> A "broken window" is any visible bit of neglect: a bad design, a wrong decision, sloppy code left in place. One is enough to tell everyone that nobody cares, and decay then speeds up. Repair it, or at least mark it clearly as broken, as soon as you see it. (Topic 3)</li>
+<li><b>Start change small, and watch for slow drift.</b> People join a success more easily than they approve a proposal, so build a small working piece and let others add to it. The reverse risk is gradual decline that nobody notices because each step is tiny. Step back regularly and look at the whole project. (Topic 4)</li>
+<li><b>Quality is a requirement to negotiate.</b> "Good enough" means good enough for the users, who should have a say in the trade-off between scope, polish and delivery date. Useful software today often beats perfect software next year. Know when to stop polishing. (Topic 5)</li>
+<li><b>Manage your knowledge like an investment portfolio.</b> What you know loses value over time. Invest a little regularly, spread across different areas, mix safe bets with risky ones, and review the mix now and then. Read critically: ask who benefits and what the context is. (Topic 6)</li>
+<li><b>Communication is part of the job.</b> An idea nobody understands has no effect. Know what you want to say, who is listening and what they need, then pick the moment and the form. Treat documentation as part of the product and keep it next to the code. (Topic 7)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Software entropy</dt><dd>The tendency of a codebase to become more disordered over time unless effort is spent.</dd>
+<dt>Broken window</dt><dd>A visible sign of neglect that invites more neglect.</dd>
+<dt>Stone soup</dt><dd>Getting cooperation by showing a small working start that others want to add to.</dd>
+<dt>Boiled frog</dt><dd>Failing to notice a slow decline because no single step looks alarming.</dd>
+<dt>Good-enough software</dt><dd>Software whose quality level was chosen deliberately with its users.</dd>
+<dt>Knowledge portfolio</dt><dd>Your skills and experience, treated as assets to be invested in and rebalanced.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Your migration ran fine on staging and broke the reporting tables in production. <b>The excuse:</b> "Staging data is different, nobody told me." It is true and it helps no one. <b>The pragmatic version:</b> "My migration broke reporting at 10:40. Option one: roll back now, which loses about two hours of report data. Option two: patch forward, roughly an hour, with some risk. I recommend rolling back. To stop this recurring, I will add a nightly refresh of staging from production." Same facts, but the listener now has a decision to make instead of a problem to absorb.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading "good enough" as permission for sloppy work. It means a level of quality agreed with users, not the lowest you can get away with.</li>
+<li>Learning only what your current job needs, so your portfolio holds one asset.</li>
+<li>Leaving a known hack in place without a comment, a ticket or a test.</li>
+<li>Waiting for permission to improve something you could demonstrate in an afternoon.</li>
+</ul>
+<p class="links">Leads to: design habits in Ch. 2, refactoring as the cure for entropy in Ch. 7, the same ideas at team level in Ch. 9.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why does one broken window matter so much?</summary><p>It signals that neglect is acceptable. People then stop taking care, and decline accelerates. A clean codebase creates pressure to keep it clean.</p></details>
+<details class="q keep"><summary>What should you bring when you report a failure?</summary><p>A plain statement of what happened and a set of options for fixing it, not reasons why it was not your fault.</p></details>
+<details class="q keep"><summary>Who decides what "good enough" is?</summary><p>The users, with you. Quality is a requirement to be discussed alongside scope and schedule.</p></details>
+<details class="q keep"><summary>Name four habits of a well-managed knowledge portfolio.</summary><p>Invest regularly, diversify, balance safe and risky bets, and review and rebalance periodically. Reading critically is a fifth.</p></details>
+<p class="take">Takeaway: it is your work and your career, so act on what you can change and be honest about the rest.</p>
+<p class="dated"><b>New in this edition:</b> the opening topic on personal agency is new. The rest of the chapter carries over from 1999 with lighter updates. Since publication, the knowledge-portfolio advice applies with more force: tools, including AI assistants, now change faster than the yearly learning goals the book suggests.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">A Pragmatic Approach</span><span class="ed">Topics 8–15</span></summary>
+<div class="cb">
+<p class="why">Gives a handful of design ideas that apply at every scale, from one function to a whole architecture.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Good design is easier to change than bad design.</b> The book shortens this to ETC, "easier to change". Decoupling, single responsibility and good naming all matter because they make change cheaper. Treat it as a value, not a rule: when you cannot tell which option is better, pick the one that is easier to replace later. (Topic 8)</li>
+<li><b>DRY is about knowledge, not code.</b> DRY stands for "don't repeat yourself". Every fact or rule in a system should have one authoritative place. The test: when a single rule changes, do you have to edit several places and keep them in step? Duplication hides in comments that restate code, stored values that could be computed, schemas repeated across services, and two developers solving the same problem unaware. (Topic 9)</li>
+<li><b>Keep components orthogonal.</b> Two things are orthogonal when changing one has no effect on the other. Orthogonal systems are quicker to build, easier to test and safer to change, because a fault stays where it started. A quick check: if one requirement changed drastically, how many modules would you touch? The answer should be one. (Topic 10)</li>
+<li><b>No decision is final.</b> Vendors, databases, platforms and deployment styles change during a project's life. Keep important third-party choices behind your own interfaces so that reversing them is a contained job, not a rewrite. (Topic 11)</li>
+<li><b>Use tracer bullets to find the target; use prototypes to learn.</b> A tracer bullet is a thin slice of real, production-quality code that runs end to end through every layer. You keep it and grow it. A prototype is disposable and explores one question, so it can ignore correctness, completeness and style. Confusing the two is the usual failure. (Topics 12, 13)</li>
+<li><b>Program close to the problem domain.</b> Code that uses the vocabulary of the domain is easier to write, read and check with domain experts. A small domain language can be internal (built from the host language's own syntax) or external (with its own parser). Do not spend more building the language than it saves. (Topic 14)</li>
+<li><b>Estimate to avoid surprises.</b> First ask what the estimate is for, since that sets the precision needed. Choose units that signal that precision: "about six months" and "130 working days" are different claims. Build a rough model, break it into parts, give a range, and record how you did so the next estimate improves. For a whole project, the honest method is to iterate and refine the schedule as you go. (Topic 15)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>ETC</dt><dd>"Easier to change": the single test the book applies to design decisions.</dd>
+<dt>DRY</dt><dd>One authoritative representation for every piece of knowledge.</dd>
+<dt>Orthogonality</dt><dd>Independence between components, so a change in one does not leak into another.</dd>
+<dt>Reversibility</dt><dd>Keeping the ability to undo a major technical decision.</dd>
+<dt>Tracer bullet</dt><dd>A minimal end-to-end implementation that is kept and extended.</dd>
+<dt>Prototype</dt><dd>Throwaway code written to answer one question.</dd>
+<dt>Domain language</dt><dd>A small language shaped around the vocabulary of the problem.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two functions look identical. Is that a DRY violation?
+<pre>def valid_age(n):       return 18 &lt;= n &lt;= 120
+def valid_quantity(n):  return 18 &lt;= n &lt;= 120</pre>
+No. They encode two different rules that happen to share numbers today. Merge them, and the day the minimum order quantity changes you will also change who counts as an adult. Now a real violation: the rule "minimum order is 18 units" written in the web form's script, again in the API handler, and again as a database constraint. That is one piece of knowledge with three homes. Define it once and have the other places read or be generated from it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Merging code that only looks alike, which couples two unrelated rules.</li>
+<li>Shipping a prototype, or writing tracer code to prototype standards.</li>
+<li>Giving a single-number estimate when you mean a range.</li>
+<li>Wrapping every dependency in layers of abstraction for a switch that will never happen. Reversibility is for the decisions that would be costly to undo.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: decoupling in practice (Ch. 5), refactoring (Ch. 7), requirements and agility (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does ETC stand for, and how is it used?</summary><p>"Easier to change". It is a value to steer by: when choosing between designs, prefer the one that leaves future change cheaper.</p></details>
+<details class="q keep"><summary>When is identical code not a DRY violation?</summary><p>When the two pieces represent different knowledge that only coincidentally matches. DRY is broken when one rule lives in more than one place.</p></details>
+<details class="q keep"><summary>How does a tracer bullet differ from a prototype?</summary><p>Tracer code is real, complete in structure, thin in features, and kept. Prototype code explores one risk and is thrown away.</p></details>
+<details class="q keep"><summary>Why do the units of an estimate matter?</summary><p>They signal precision. Days imply accuracy to the day; months imply a much wider margin.</p></details>
+<p class="take">Takeaway: at every decision, ask which choice leaves the system easier to change.</p>
+<p class="dated"><b>New in this edition:</b> the topic on the essence of good design is new, and the DRY topic was rewritten to stress knowledge over code after years of readers applying it too literally. The estimating topic also gained more on ranges, as I recall.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">The Basic Tools</span><span class="ed">Topics 16–22</span></summary>
+<div class="cb">
+<p class="why">Your tools amplify your skill, so a few should become extensions of your hands.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Keep knowledge in plain text.</b> Plain text means human-readable characters whose meaning is clear without a special program. It outlives the application that wrote it, works with every tool you have, and is easy to diff, search and test. (Topic 16)</li>
+<li><b>Work in the shell.</b> A graphical tool limits you to what its designer imagined. The command line lets you combine small tools into new ones and automate anything you do twice. Configure your shell until it fits you. (Topic 17)</li>
+<li><b>Be fluent in one editor.</b> Fluent means you edit without thinking about the editing. Learn movement, selection, search, multi-cursor and refactoring commands until they are reflexes, then extend the editor when you find a gap. The gain is less in keystrokes saved and more in staying in flow. (Topic 18)</li>
+<li><b>Put everything under version control.</b> Code, configuration, documentation, scripts and your own dotfiles. It is an undo button for the whole project and a record of who changed what and why. Branches isolate work, and the repository becomes the trigger for builds, tests and deployment. (Topic 19)</li>
+<li><b>Debugging is problem solving, not blame.</b> Stay calm. Make the bug reproducible, ideally with a failing test, before touching the fix. Read the error message. Narrow the search by halving: across commits, input data or the call stack. Explain the problem aloud to someone or something. Suspect your own code long before the compiler or the operating system. Prove assumptions instead of trusting them. (Topic 20)</li>
+<li><b>Learn a text manipulation language.</b> A scripting language such as Python or Ruby, plus tools like <code>awk</code> and <code>sed</code>, turns hour-long manual edits into minute-long scripts. Many of these scripts are throwaway, and that is fine. (Topic 21)</li>
+<li><b>Keep an engineering daybook.</b> A daybook is a running notebook of what you did, what you learned, ideas and measurements. It is more reliable than memory, it holds things that are not part of the current task, and the act of writing forces you to notice what you do not understand. (Topic 22)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Plain text</dt><dd>Printable characters in a form that conveys information directly to a person.</dd>
+<dt>Rubber ducking</dt><dd>Explaining a problem step by step, aloud, which often reveals the cause.</dd>
+<dt>Bisection</dt><dd>Finding a fault by repeatedly halving the range in which it can lie.</dd>
+<dt>Regression</dt><dd>Something that used to work and now does not.</dd>
+<dt>Daybook</dt><dd>A chronological working notebook.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A report was correct in release 2.3 and is wrong today, 1,000 commits later. Reading the diff is hopeless. Write a script that exits non-zero when the report is wrong, then let version control do a binary search.
+<pre>git bisect start
+git bisect bad                # current commit is broken
+git bisect good v2.3          # this release was fine
+git bisect run ./check-report.sh</pre>
+Each step halves the range, so about ten runs find the exact commit. The same halving works on a large input file that triggers a crash, or on a long stack trace: test the middle, discard half, repeat.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Fixing a bug you cannot reproduce, then hoping it has gone.</li>
+<li>Blaming the library, compiler or platform first. It is nearly always your code.</li>
+<li>Keeping configuration, build scripts or infrastructure settings outside version control.</li>
+<li>Fixing the symptom and not asking why the tests missed it or whether the same bug exists elsewhere.</li>
+</ul>
+<p class="links">Builds on: Ch. 1 (knowledge portfolio). Leads to: testing in Ch. 7, the version control, testing and automation starter kit in Ch. 9.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Give three advantages of plain text.</summary><p>It does not become unreadable when a tool dies, every standard tool can work on it, and it is easy to compare, search and test.</p></details>
+<details class="q keep"><summary>What is the first step once a bug is reported?</summary><p>Reproduce it reliably, preferably as an automated failing test, before attempting a fix.</p></details>
+<details class="q keep"><summary>Why does explaining a bug to a rubber duck work?</summary><p>Saying each step aloud forces you to state assumptions you were skipping over, and the false one becomes obvious.</p></details>
+<details class="q keep"><summary>What does a daybook give you that memory does not?</summary><p>A dependable record, a place to park unrelated ideas so you can stay focused, and a prompt to reflect while you write.</p></details>
+<p class="take">Takeaway: invest in a few general tools until using them takes no thought.</p>
+<p class="dated"><b>New in this edition:</b> the daybook topic is new, version control was rewritten for the distributed, branch-based world, and the first edition's topic on code generators was dropped. <b>Since publication:</b> AI coding assistants have joined the toolbox. The book predates them, but its advice transfers: learn the tool deliberately, and verify its output as you would any assumption.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Pragmatic Paranoia</span><span class="ed">Topics 23–27</span></summary>
+<div class="cb">
+<p class="why">Nobody writes perfect software, so build defences against your own mistakes as well as other people's.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Design by contract.</b> A contract states what a routine needs and what it promises. Preconditions must be true before it is called and are the caller's duty. Postconditions are what the routine guarantees on return. Invariants are things that stay true whenever the caller can observe the object. Accept as little as you can and promise as little as you can: that keeps the contract easy to honour. (Topic 23)</li>
+<li><b>Crash early.</b> Once something impossible has happened, the program's state cannot be trusted. Stopping at once, close to the cause, does far less harm than carrying on and writing bad data. Do not catch errors you cannot handle just to keep running. (Topic 24)</li>
+<li><b>Assert what cannot happen.</b> If you catch yourself thinking "that can never occur", write an assertion that checks it. An assertion is a check for a programming error, not for ordinary failures like bad user input or a missing file. It must have no side effects. Leave assertions switched on in production, since that is where the surprising inputs are. (Topic 25)</li>
+<li><b>Finish what you start.</b> The routine that acquires a resource, such as a file, lock, connection or transaction, should also release it. Release in the reverse order of acquisition, and acquire in the same order everywhere to avoid deadlock. Prefer language features that tie release to scope, so cleanup happens even on an error path. (Topic 26)</li>
+<li><b>Do not outrun your headlights.</b> You can only see a short way ahead. Take steps small enough that feedback arrives before you commit to the next one. The further out a prediction reaches, the more it is a guess, so avoid designing in detail for a future you cannot see. (Topic 27)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Precondition</dt><dd>What must be true before a routine is called.</dd>
+<dt>Postcondition</dt><dd>What the routine guarantees when it finishes.</dd>
+<dt>Invariant</dt><dd>A condition that holds before and after every operation on an object.</dd>
+<dt>Assertion</dt><dd>A runtime check for a condition that should be impossible to violate.</dd>
+<dt>Resource balancing</dt><dd>Pairing every acquisition with a release in the same place.</dd>
+<dt>Black swan</dt><dd>A rare, high-impact event that prediction did not allow for.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A withdrawal routine with its contract written out:
+<pre>def withdraw(account, amount):
+    assert amount &gt; 0                    # precondition
+    assert amount &lt;= account.balance     # precondition
+    before = account.balance
+    account.balance -= amount
+    assert account.balance == before - amount  # postcondition
+    assert account.balance &gt;= 0          # invariant</pre>
+The preconditions are the caller's job. So the request handler validates the user's input and returns a polite error if the amount is too large. If a bad amount still reaches <code>withdraw</code>, some code upstream has a bug, and the assertion stops the program before a negative balance is saved. Validation handles expected problems at the boundary. Assertions catch programming errors inside it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Catching every exception, logging it and continuing as if nothing happened.</li>
+<li>Using assertions to validate user input or other failures that are expected to occur.</li>
+<li>Putting work with side effects inside an assertion, so behaviour changes when assertions are disabled.</li>
+<li>Opening a resource in one routine and closing it in another.</li>
+<li>Writing detailed plans for work a year away.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (small steps). Leads to: property-based testing, which checks contracts automatically (Ch. 7), and shared resources under concurrency (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Who is responsible for a precondition, and who for a postcondition?</summary><p>The caller must satisfy the precondition. The routine guarantees the postcondition, provided the precondition held.</p></details>
+<details class="q keep"><summary>Why is crashing early safer than continuing?</summary><p>After an impossible event the state is suspect. Continuing risks corrupting data, and the failure then shows up far from its cause.</p></details>
+<details class="q keep"><summary>What should an assertion never be used for?</summary><p>Ordinary error handling, such as invalid input, and anything with side effects.</p></details>
+<details class="q keep"><summary>What does "do not outrun your headlights" ask you to do?</summary><p>Keep each step small enough that you get feedback before the next, and avoid committing to detailed guesses about the distant future.</p></details>
+<p class="take">Takeaway: say what your code expects, check it, and stop the moment it turns out to be false.</p>
+<p class="dated"><b>New in this edition:</b> the headlights topic is new, and the first edition's separate topic on when to use exceptions was dropped. <b>Since publication:</b> much of what contracts express is now carried by stronger type systems, schema validation at service boundaries and static analysis, and supervised restarts have made crash-early a mainstream production pattern.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Bend, or Break</span><span class="ed">Topics 28–32</span></summary>
+<div class="cb">
+<p class="why">Requirements keep moving, so code must be flexible, and flexibility comes from keeping parts loosely connected.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Coupling is the enemy of change.</b> Coupling is any dependency between two pieces of code. It is transitive: if A reaches through B to get at C, A now depends on both. Signs of trouble are unrelated modules that always change together, simple changes that ripple across the system, and developers afraid to touch things. (Topic 28)</li>
+<li><b>Tell, do not ask, and do not chain.</b> Do not pull state out of an object to make a decision on its behalf. Ask the object to do the work. Avoid long chains of calls that walk through objects you do not own, since each link is a dependency on someone else's structure. Pipelines over stable library types, such as chained collection operations, are fine. (Topic 28)</li>
+<li><b>Avoid global data.</b> Every routine that can see a global is coupled to it, and through it to every other routine. Singletons and shared external resources are globals in disguise. If something must be global, put it behind an interface you control. (Topic 28)</li>
+<li><b>Pick a structure for handling events.</b> An event is a notification that something happened. A finite state machine suits a process with distinct modes. The observer pattern is simple but ties source to listener. Publish/subscribe decouples them through named channels. Reactive streams treat events as a collection over time that you can filter, map and combine. (Topic 29)</li>
+<li><b>Think of a program as a transformation of data.</b> Every program turns input into output. Design it as a pipeline of small steps, each taking a value and returning a new one. Stop hiding state inside objects and pass the data along. Wrap results so a failure flows down the pipeline instead of needing checks at every step. (Topic 30)</li>
+<li><b>Inheritance is coupling.</b> A subclass depends on its parent, its parent's parents, and every caller depends on the whole chain. You rarely need it. Use interfaces or protocols to share a type, delegation to reuse a service, and mixins or traits to share functions. (Topic 31)</li>
+<li><b>Keep changeable values out of the code.</b> Anything that differs between environments or customers, or may change after release, belongs in external configuration: credentials, endpoints, limits, logging levels, feature switches. Read it through a thin layer of your own. Do not turn every decision into a setting. (Topic 32)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Coupling</dt><dd>A dependency that forces one piece of code to change when another does.</dd>
+<dt>Train wreck</dt><dd>A long chain of calls reaching through several objects.</dd>
+<dt>Finite state machine</dt><dd>A set of states plus rules saying which event moves you from one to another.</dd>
+<dt>Publish/subscribe</dt><dd>Senders post to a channel; receivers register interest in the channel, not the sender.</dd>
+<dt>Delegation</dt><dd>An object holding another object and forwarding work to it.</dd>
+<dt>Mixin / trait</dt><dd>A set of functions added to a type without inheritance.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A check before shipping an order:
+<pre># Before: the caller knows the shape of four objects
+if order.customer.account.balance.cents &lt; order.total.cents:
+    reject(order)
+
+# After: tell the owner of the knowledge
+if not order.customer.can_afford(order.total):
+    reject(order)</pre>
+In the first version this line breaks if accounts gain a credit limit, if balances change currency handling, or if customers get several accounts. Every caller written this way breaks too. In the second, the rule for affordability lives in one place, and callers survive any change behind it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating a singleton or a shared database table as something other than global state.</li>
+<li>Using inheritance to reuse a few methods, and inheriting everything else along with them.</li>
+<li>Adopting publish/subscribe everywhere and losing the ability to see what happens after an event.</li>
+<li>Making so much configurable that no one can test the combinations.</li>
+</ul>
+<p class="links">Builds on: ETC, DRY and orthogonality (Ch. 2). Leads to: removing shared state under concurrency (Ch. 6), refactoring and testability (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is a long call chain a coupling problem?</summary><p>The caller depends on the structure of every object along the chain, so a change to any of them breaks it.</p></details>
+<details class="q keep"><summary>Name four ways to structure event handling.</summary><p>Finite state machines, the observer pattern, publish/subscribe, and reactive streams.</p></details>
+<details class="q keep"><summary>What are three alternatives to inheritance?</summary><p>Interfaces or protocols, delegation, and mixins or traits.</p></details>
+<details class="q keep"><summary>What does thinking in transformations change about your code?</summary><p>You design a pipeline of small functions that pass data along, instead of objects that hold state and call into each other.</p></details>
+<p class="take">Takeaway: every dependency you remove is a future change that touches one place instead of many.</p>
+<p class="dated"><b>New in this edition:</b> the topics on events, transformations and inheritance are new. Decoupling was rewritten with less weight on the formal Law of Demeter, and configuration replaces the first edition's metaprogramming topic. That mapping is from memory, so check it if it matters.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Concurrency</span><span class="ed">Topics 33–36</span></summary>
+<div class="cb">
+<p class="why">Almost every modern system does several things at once, and the usual way of writing that code is where the worst bugs come from.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Concurrency and parallelism are different.</b> Concurrency means two or more pieces of code behave as if they run at the same time. It is a property of the software and needs some way to switch between tasks. Parallelism means they really do run at the same instant, which needs hardware with several cores or machines. (Chapter introduction)</li>
+<li><b>Remove coupling in time.</b> Temporal coupling is code that demands a fixed order, or assumes things happen one at a time, when the problem does not require it. Map the workflow, mark which steps truly depend on each other, and let the rest overlap. Even if you never run it in parallel, the exercise gives cleaner interfaces. (Topic 33)</li>
+<li><b>Shared state is incorrect state.</b> When two tasks can each read a value and then act on it, the value may change between the read and the action. The check and the action must be one atomic step. Locks at every call site work only if every caller remembers them. It is safer to move the protection inside the resource so that there is no unsafe way to use it. (Topic 34)</li>
+<li><b>Shared state is not only memory.</b> Files, database rows, caches and external services are shared and mutable as well. Any time two instances of your code can reach the same thing, assume this problem applies. (Topic 34)</li>
+<li><b>Actors remove sharing.</b> An actor is an independent unit with private state and a mailbox. It handles one message at a time and can only affect others by sending messages. Since nothing is shared, nothing needs a lock. A process, in this sense, is a more general version of the same idea. (Topic 35)</li>
+<li><b>Blackboards coordinate without contact.</b> A blackboard is a shared space where independent agents post facts and react to facts posted by others. No agent knows who else exists or in what order data will arrive. It fits problems with many rules and unpredictable inputs. Messaging systems can play this role at scale. The cost is that the flow is hard to follow, so tag each piece of work with a trace ID. (Topic 36)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Concurrency</dt><dd>Tasks that are in progress over the same period.</dd>
+<dt>Parallelism</dt><dd>Tasks that execute at the same physical instant.</dd>
+<dt>Temporal coupling</dt><dd>A dependency on order or timing that the problem does not need.</dd>
+<dt>Race condition</dt><dd>A result that depends on the unpredictable timing of concurrent tasks.</dd>
+<dt>Mutex / semaphore</dt><dd>A mechanism that lets only one task (or a fixed number) use a resource at once.</dd>
+<dt>Actor</dt><dd>An isolated unit of state and behaviour driven by messages.</dd>
+<dt>Blackboard</dt><dd>A shared store that decoupled agents read from and write to.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">One unit of an item is left in stock. Two requests arrive together.
+<pre># Broken: check, then act
+if stock.count(item) &gt; 0:     # A sees 1, B sees 1
+    stock.take(item)          # both take; count is now -1
+
+# Fixed: one atomic operation owned by the resource
+if stock.take_if_available(item):
+    confirm()
+else:
+    apologise()</pre>
+Wrapping the first version in a lock at this call site helps only until someone writes a second call site without it. In the fixed version the stock object does the check and the decrement as one step, so callers cannot get it wrong. With actors, the stock would be an actor handling one "take" message at a time, which gives the same guarantee with no lock.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Protecting shared data with locks at call sites and missing one.</li>
+<li>Assuming shared state means variables, and forgetting files, rows and remote services.</li>
+<li>Dismissing an occasional random failure as a flaky test. Random failures are very often concurrency bugs.</li>
+<li>Testing concurrent code only under light load, where the timing that triggers the bug never occurs.</li>
+</ul>
+<p class="links">Builds on: resource balancing (Ch. 4), decoupling and events (Ch. 5). Leads to: property-based testing, which is good at shaking out timing assumptions (Ch. 7).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the difference between concurrency and parallelism?</summary><p>Concurrency is code that behaves as if several things run at once, a software property. Parallelism is several things truly running at once, which needs multiple cores or machines.</p></details>
+<details class="q keep"><summary>Why is "check, then act" unsafe on shared state?</summary><p>Another task can change the state between the check and the action, so the action runs on a condition that is no longer true.</p></details>
+<details class="q keep"><summary>Why do actors need no locks?</summary><p>Each actor owns its state privately and processes one message at a time. Nothing is shared, so nothing can be seen half-updated.</p></details>
+<details class="q keep"><summary>When does a blackboard fit, and what does it cost?</summary><p>When many independent rules must react to data arriving in no fixed order. The cost is that control flow is implicit and harder to trace.</p></details>
+<p class="take">Takeaway: do not try to guard shared mutable state; design so there is none, or so the resource guards itself.</p>
+<p class="dated"><b>New in this edition:</b> concurrency became a chapter of its own. Temporal coupling and blackboards come from the first edition; the topics on shared state and on actors and processes are new. <b>Since publication:</b> async/await and structured concurrency have become standard in most languages. They make concurrent code easier to write but do not remove the shared-state problem.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">While You Are Coding</span><span class="ed">Topics 37–44</span></summary>
+<div class="cb">
+<p class="why">Coding is not mechanical typing-in of a design; it is a stream of decisions, and this chapter covers how to make them well.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Listen to your instincts.</b> A feeling of unease, or code that fights you, is experience speaking before you can put it into words. Stop. Step away, sketch the problem, or explain it to someone. If you are still stuck, call the next attempt a prototype so that failing costs nothing, and start typing. (Topic 37)</li>
+<li><b>Do not program by coincidence.</b> If you do not know why code works, you will not know why it stops working. Rely only on documented behaviour, not on what happened to occur when you tried it. Write assumptions down and test them. Do not let existing code dictate the shape of new code. (Topic 38)</li>
+<li><b>Know the order of your algorithms.</b> Big-O notation describes how time or memory grows as input grows. A single loop is linear, a loop inside a loop is quadratic, halving the input each step is logarithmic, and trying every combination explodes. Estimate first, then measure with real data, because for small inputs the "slower" algorithm may win. (Topic 39)</li>
+<li><b>Refactor early and often.</b> Software is closer to gardening than to building: it needs constant tending. Refactoring is changing the structure of code without changing its behaviour. Do it in small steps, with tests around it, and never in the same change as a new feature. Triggers include duplication, coupled design, outdated knowledge and slow performance. (Topic 40)</li>
+<li><b>The main value of a test is the thinking it forces.</b> Writing a test makes you the first user of your code, and awkward tests reveal awkward, coupled design. Test-first helps, but passing tests are not the goal; keep the real destination in view. Code that you do not test will be tested by your users. (Topic 41)</li>
+<li><b>Test properties, not just examples.</b> A property is a statement that holds for every valid input, such as "sorting never changes the length of a list". A property-based testing tool generates many inputs, including ones you would never think of, and reports the smallest that breaks the property. It checks your assumptions, not just your cases. Turn each failure it finds into a fixed unit test. (Topic 42)</li>
+<li><b>Security is a basic, not a specialism.</b> Keep the attack surface small: less code, validated input, few open services, little detail in error output. Give each part the least privilege it needs. Make the default configuration the safe one. Encrypt sensitive data and keep secrets out of version control. Apply security updates promptly. Never invent your own cryptography. (Topic 43)</li>
+<li><b>Name things well, and rename when needed.</b> A name tells the reader your intent. Follow the conventions of the language and the vocabulary of the project. When the meaning of something drifts, change its name. A misleading name is worse than a meaningless one. (Topic 44)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Programming by coincidence</dt><dd>Relying on code that works for reasons you have not understood.</dd>
+<dt>Big-O notation</dt><dd>A way to express how resource use grows with input size.</dd>
+<dt>Refactoring</dt><dd>Restructuring code in small steps without altering what it does.</dd>
+<dt>Property</dt><dd>A rule about output that is true for all valid inputs.</dd>
+<dt>Attack surface</dt><dd>Every point where an attacker can send input, read output or call a service.</dd>
+<dt>Least privilege</dt><dd>Granting only the access needed, for only as long as needed.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Unit tests check the examples you thought of. A property-based test states what must always be true and lets the tool hunt for a counterexample. Here with Python's Hypothesis library:
+<pre>from collections import Counter
+from hypothesis import given, strategies as st
+
+@given(st.lists(st.integers()))
+def test_sort(xs):
+    out = my_sort(xs)
+    assert all(a &lt;= b for a, b in zip(out, out[1:]))  # ordered
+    assert Counter(out) == Counter(xs)                # same items</pre>
+The tool tries empty lists, single items, duplicates, huge and negative numbers. If <code>my_sort</code> drops duplicates, it fails and shrinks the input to something like <code>[0, 0]</code>. Add that case as a plain unit test so it is checked on every run.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Keeping code because "it works" without knowing why, including pasted or generated code.</li>
+<li>Optimising before measuring, or analysing Big-O and never measuring.</li>
+<li>Mixing refactoring and behaviour change in one commit.</li>
+<li>Chasing a coverage number or a green test run instead of asking whether the code does what users need.</li>
+<li>Committing a password, key or token to the repository.</li>
+</ul>
+<p class="links">Builds on: contracts and assertions (Ch. 4), decoupling (Ch. 5). Leads to: ruthless, automated testing at project level (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What should you do when code feels wrong but you cannot say why?</summary><p>Stop and take the feeling seriously. Step back, externalise the problem, and if needed try a throwaway prototype to find what is bothering you.</p></details>
+<details class="q keep"><summary>When should you refactor, and under what conditions?</summary><p>As soon as you see the need. In small steps, protected by tests, and separately from adding features.</p></details>
+<details class="q keep"><summary>How does a property-based test differ from a unit test?</summary><p>A unit test checks chosen examples. A property-based test states a rule for all inputs and the tool generates inputs trying to break it.</p></details>
+<details class="q keep"><summary>List four basic security principles from the chapter.</summary><p>Any four of: minimise attack surface, least privilege, secure defaults, encrypt sensitive data, apply updates, and never write your own cryptography.</p></details>
+<p class="take">Takeaway: stay deliberate at the keyboard: know why the code works, and let tests tell you about your design.</p>
+<p class="dated"><b>New in this edition:</b> the topics on instinct, test to code, property-based testing, security and naming are new, and the first edition's topics on wizards and on code that is easy to test were removed or absorbed. <b>Since publication:</b> AI code generation has made programming by coincidence far easier to fall into. The chapter's rule applies unchanged: do not keep code you cannot explain.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Before the Project</span><span class="ed">Topics 45–48</span></summary>
+<div class="cb">
+<p class="why">Covers what has to be right before and around the code: understanding the need, getting unstuck, and working with other people.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>No one knows exactly what they want.</b> Requirements are not lying around waiting to be collected. They are discovered through a loop: the client states a need, you work out its consequences and show something, and their reaction refines the need. Your job is to help people understand what they want. (Topic 45)</li>
+<li><b>Work with a user to think like a user.</b> Sit with the people who do the job. Show mock-ups and early versions, because people react better to something concrete than to a document. Keep written requirements short enough to fit on a card, and keep a shared glossary so one word means one thing. (Topic 45)</li>
+<li><b>Separate requirements from policy.</b> A statement such as "only managers can approve refunds over 200" mixes a general need (approvals follow rules) with today's values. Build the general mechanism and put the current policy in configuration, since policy changes often. (Topic 45)</li>
+<li><b>Solve impossible problems by questioning the constraints.</b> List every constraint and sort the real ones from the assumed ones. Ask why you are solving this problem, whether there is a simpler related problem, and whether it must be done this way at all. Then give your mind a break: answers often arrive when you are doing something else. (Topic 46)</li>
+<li><b>Work together, literally.</b> In pair programming, two people share one keyboard: one types and one thinks about direction. In mob programming a small group, which can include users and testers, does the same. Both spread knowledge and catch errors as they are made. Criticise the code and not the person, and listen to views you disagree with. (Topic 47)</li>
+<li><b>Agility is how you work, not a process you install.</b> No method or tool makes a team agile. The loop is: find out where you are, take the smallest useful step towards the goal, look at where you ended up, and fix what broke. Apply it to code, to design and to the process itself. It only works if the code is easy to change. (Topic 48)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Requirement</dt><dd>A need the system must satisfy, discovered through feedback.</dd>
+<dt>Policy</dt><dd>The current business values for a rule, which are likely to change.</dd>
+<dt>User story</dt><dd>A short description of something a user wants to achieve.</dd>
+<dt>Glossary</dt><dd>The single agreed list of project terms and their meanings.</dd>
+<dt>Scope creep</dt><dd>Requirements growing step by step without anyone deciding they should.</dd>
+<dt>Pair / mob programming</dt><dd>Two people, or a group, developing at one keyboard.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The client writes: "Only managers can approve refunds over 200." Hard-code it and you will be back within months. First explore the consequences by asking: 200 including tax? What if the manager is the customer? Can a manager delegate while on leave? Each answer is a requirement the client had not thought of. Then split the statement. The requirement is "refund approval is governed by rules based on amount and role". The policy is "threshold 200, role manager". Build the first as code, store the second as data, and show the client a clickable mock-up of the approval screen to check you understood.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Writing down what the client first says and treating it as the specification.</li>
+<li>Producing a long requirements document that nobody reads and that is out of date on delivery.</li>
+<li>Accepting a constraint as fixed without asking where it came from.</li>
+<li>Adopting ceremonies and calling the result agile while the feedback loop is missing.</li>
+</ul>
+<p class="links">Builds on: tracer bullets and prototypes (Ch. 2), configuration (Ch. 5), instincts (Ch. 7). Leads to: teams and delivery (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why can requirements not simply be gathered?</summary><p>People do not fully know what they want until they see consequences and options. Requirements emerge from a feedback loop between client and developer.</p></details>
+<details class="q keep"><summary>What is the difference between a requirement and a policy?</summary><p>A requirement is the general capability needed. A policy is the current set of values or rules for it, which belongs in configuration.</p></details>
+<details class="q keep"><summary>What do you do with a problem that seems impossible?</summary><p>List the constraints, separate real from assumed, question whether the problem needs solving in this form, and take a break to let the answer surface.</p></details>
+<details class="q keep"><summary>State the agility loop.</summary><p>Work out where you are, take the smallest meaningful step toward the goal, evaluate where you landed, and fix anything you broke. Repeat.</p></details>
+<p class="take">Takeaway: requirements, solutions and process all come from the same short feedback loop with real people.</p>
+<p class="dated"><b>New in this edition:</b> the topics on working together and on the essence of agility are new, and the first edition's topics on specifications and formal methods were dropped. I am less sure about how much of the requirements and puzzle topics was rewritten, so check the book if that detail matters.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Pragmatic Projects</span><span class="ed">Topics 49–53</span></summary>
+<div class="cb">
+<p class="why">Scales the individual habits of the earlier chapters up to a team and a whole project.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A good team practises the same habits as a good individual.</b> Keep teams small and stable. Tolerate no broken windows as a group. Watch for slow drift. Put learning and maintenance on the schedule, since they will not happen in spare time. Avoid duplicated work by talking. Organise around delivering whole features end to end, not around layers. (Topic 49)</li>
+<li><b>Do not copy the surface of success.</b> Imitating the visible practices of a famous company, without its context, people and constraints, does not bring its results. Judge a practice by whether it works for your team. Try it small, keep what helps and drop the rest. (Topic 50)</li>
+<li><b>Aim to deliver when users need it.</b> The real target is being able to ship working software whenever the business wants, down to continuously. Shorten the path from commit to production step by step instead of adopting a named method wholesale. (Topic 50)</li>
+<li><b>The starter kit is version control, testing and automation.</b> Version control drives builds, tests and releases. Tests run early, often and automatically, and code is not finished until they pass. Every manual procedure is automated, because people do not repeat steps reliably. (Topic 51)</li>
+<li><b>Test ruthlessly, and test the tests.</b> Cover unit, integration, validation and performance levels. Care about covering states, not lines: every line can run and the code can still fail on a combination of values. Deliberately break the code to confirm a test notices. When a bug escapes, add a test so it is found only once. (Topic 51)</li>
+<li><b>Delight users; do not just deliver code.</b> Users want their problem solved, not a feature list. Ask early how they will judge success, and steer by that expectation. Your title may say developer, but the job is solving problems. (Topic 52)</li>
+<li><b>Sign your work.</b> Take pride in what you produce and be willing to put your name on it. Ownership brings accountability, but it must not turn into territory: treat other people's code with respect and welcome them into yours. (Topic 53)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Cargo cult</dt><dd>Copying the outward form of a practice without what makes it work.</dd>
+<dt>Continuous delivery</dt><dd>Keeping software in a state where it can be released at any time.</dd>
+<dt>State coverage</dt><dd>How many of the possible combinations of values your tests exercise.</dd>
+<dt>Regression test</dt><dd>A test added after a bug, so the bug cannot return unnoticed.</dd>
+<dt>Validation / verification</dt><dd>Checking you built what users need / checking it works as specified.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Why line coverage is not enough:
+<pre>def price_after_coupon(total, coupon):
+    return total - coupon.amount
+
+assert price_after_coupon(50, Coupon(10)) == 40   # 100% coverage</pre>
+One test runs every line. The function still returns a negative price when the coupon exceeds the total, and crashes when there is no coupon. The lines were covered; the states were not. A property-based test ("price is never below zero") would find the first case. When a customer finds the second, the pragmatic sequence is: write a failing test for it, fix the code, and leave the test in the automated suite so nobody ever has to find that bug again.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adopting stand-ups, sprints or a famous company's team structure and expecting the outcomes to follow.</li>
+<li>Keeping a manual release checklist instead of a script.</li>
+<li>Treating a coverage percentage as proof of quality.</li>
+<li>Measuring success by features shipped instead of by whether users' expectations were met.</li>
+<li>Guarding "your" code so closely that no one else can improve it.</li>
+</ul>
+<p class="links">Builds on: every earlier chapter, especially Ch. 1 (broken windows, knowledge portfolio), Ch. 3 (version control) and Ch. 7 (testing).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three things make up the starter kit?</summary><p>Version control, ruthless and continuous testing, and automation of everything repeatable.</p></details>
+<details class="q keep"><summary>Why is state coverage more meaningful than line coverage?</summary><p>All lines can execute in a test while untested combinations of values still cause failures. Bugs live in states, not in lines.</p></details>
+<details class="q keep"><summary>What is wrong with copying a successful company's process?</summary><p>You copy the visible rituals but not the context that made them work. Practices must be judged by their results in your own team.</p></details>
+<details class="q keep"><summary>How do you find out what will delight a user?</summary><p>Ask, early, how they will know the project has succeeded, and treat those expectations as the real requirements.</p></details>
+<p class="take">Takeaway: automate the routine, test without mercy, and measure the project by the user's outcome.</p>
+<p class="dated"><b>New in this edition:</b> the cargo-cult topic is new, the starter kit merges the first edition's separate topics on automation and ruthless testing, and "delight your users" reworks an older topic on expectations. A new closing postface asks developers to consider the ethics of what they build. <b>Since publication:</b> continuous integration, continuous delivery and infrastructure defined in code have become the norm, so the starter kit is now the baseline, not an ambition.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you face… reach for…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Vague requirements, unproven architecture</td><td>Tracer bullet</td><td>First version does very little, yet must be production quality</td></tr>
+    <tr><td>One specific risk or open question</td><td>Throwaway prototype</td><td>You must really throw it away</td></tr>
+    <tr><td>Same rule needed in several places</td><td>One source; derive or generate the rest</td><td>A build step or a layer of indirection</td></tr>
+    <tr><td>A dependency you may need to replace</td><td>Wrap it behind your own interface</td><td>An extra layer to maintain</td></tr>
+    <tr><td>"Impossible" state detected at runtime</td><td>Crash early</td><td>A visible failure; needs restart or supervision</td></tr>
+    <tr><td>Value differs by environment or customer</td><td>External configuration</td><td>More combinations to test</td></tr>
+    <tr><td>Behaviour shared between types</td><td>Interfaces, delegation or mixins</td><td>A little more wiring than inheritance</td></tr>
+    <tr><td>Process with distinct modes</td><td>Finite state machine</td><td>A transition table to keep current</td></tr>
+    <tr><td>Events from many independent sources</td><td>Publish/subscribe or streams</td><td>Flow is harder to trace</td></tr>
+    <tr><td>Mutable resource used concurrently</td><td>Atomic operation inside the resource, or an actor</td><td>API redesign; asynchronous messages</td></tr>
+    <tr><td>Not sure code holds for all inputs</td><td>Property-based tests</td><td>Slower runs; properties take thought</td></tr>
+    <tr><td>Code that resists change</td><td>Refactor in small steps under tests</td><td>Time not spent on features</td></tr>
+    <tr><td>Asked "how long will it take?"</td><td>A range, in units that match your confidence</td><td>A less satisfying answer than one number</td></tr>
+    <tr><td>Stuck on a problem</td><td>Re-examine the constraints, then step away</td><td>Feels unproductive</td></tr>
+    <tr><td>Process is not working</td><td>Smallest change, evaluate, repeat</td><td>No ready-made recipe</td></tr>
+  </table></div>
+  <h3>Tracer bullet or prototype</h3>
+  <div class="tbl"><table>
+    <tr><th></th><th>Tracer bullet</th><th>Prototype</th></tr>
+    <tr><td>Purpose</td><td>Find out whether the whole thing hangs together</td><td>Answer one question or test one risk</td></tr>
+    <tr><td>Scope</td><td>Thin slice through every layer</td><td>One aspect; the rest faked or ignored</td></tr>
+    <tr><td>Code quality</td><td>Production standard, with tests and error handling</td><td>Whatever is fastest</td></tr>
+    <tr><td>Afterwards</td><td>Kept and grown into the system</td><td>Discarded; only the lesson is kept</td></tr>
+    <tr><td>Main danger</td><td>Cutting quality because it is "only a first pass"</td><td>Someone decides to ship it</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>When two designs look equal, choose the one that is easier to change.</li>
+    <li>If one rule change means editing several places, you have duplication.</li>
+    <li>Fix or flag a broken window the day you see it.</li>
+    <li>Report problems with options attached.</li>
+    <li>Reproduce the bug before you fix it. Suspect your own code first.</li>
+    <li>If it cannot happen, assert that it cannot.</li>
+    <li>The code that opens a resource closes it.</li>
+    <li>Do not reach through one object to get at another.</li>
+    <li>Check and act on shared state in a single atomic step.</li>
+    <li>Do not keep code you cannot explain.</li>
+    <li>Refactoring and new behaviour go in separate commits.</li>
+    <li>Every escaped bug gets a test, so it is found once.</li>
+    <li>If you do it by hand twice, script it.</li>
+    <li>Take steps small enough to see where you landed.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one business rule in your system, such as a limit, a threshold or a validation. Search for every place it is expressed: code, front end, database, documentation, tests. Count the homes, and sketch how to get down to one.</li>
+    <li>Walk through a module you know and list three broken windows. Fix one today. For the other two, add a clear comment and a ticket.</li>
+    <li>Find a line in your code that reaches through two or more objects. Rewrite it so the caller tells the nearest object what it wants. Note what moved and which future changes the caller is now protected from.</li>
+    <li>Find a read-then-update sequence on something shared: a row, a file, a cache entry. Ask what happens if two requests run it at once, then decide how to make it one atomic step.</li>
+    <li>Choose one pure function and write a property-based test for it. State two properties that must hold for every input, run the tool, and turn anything it finds into a unit test.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the second edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='pragprog20-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

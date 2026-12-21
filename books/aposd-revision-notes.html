@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APOSD revision notes</title>
+<meta name="keywords" content="aposd, a philosophy of software design, ousterhout, software design, complexity, deep modules, information hiding, red flags">
+<meta name="notes:progress" content="aposd2e-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for the second edition of A Philosophy of Software Design by John Ousterhout. Each of the 22 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet of red flags and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">A Philosophy of Software Design, 2nd edition</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Complexity and mindset</div>
+    <a href="#ch-1"><span class="n">01</span>Introduction</a>
+    <a href="#ch-2"><span class="n">02</span>Nature of complexity</a>
+    <a href="#ch-3"><span class="n">03</span>Working code isn't enough</a>
+    <div class="part">Designing modules</div>
+    <a href="#ch-4"><span class="n">04</span>Deep modules</a>
+    <a href="#ch-5"><span class="n">05</span>Information hiding</a>
+    <a href="#ch-6"><span class="n">06</span>General-purpose modules</a>
+    <a href="#ch-7"><span class="n">07</span>Layers and abstractions</a>
+    <a href="#ch-8"><span class="n">08</span>Pull complexity down</a>
+    <a href="#ch-9"><span class="n">09</span>Together or apart?</a>
+    <a href="#ch-10"><span class="n">10</span>Define errors away</a>
+    <a href="#ch-11"><span class="n">11</span>Design it twice</a>
+    <div class="part">Comments and names</div>
+    <a href="#ch-12"><span class="n">12</span>Why write comments?</a>
+    <a href="#ch-13"><span class="n">13</span>What comments say</a>
+    <a href="#ch-14"><span class="n">14</span>Choosing names</a>
+    <a href="#ch-15"><span class="n">15</span>Comments first</a>
+    <div class="part">Keeping code clean</div>
+    <a href="#ch-16"><span class="n">16</span>Modifying existing code</a>
+    <a href="#ch-17"><span class="n">17</span>Consistency</a>
+    <a href="#ch-18"><span class="n">18</span>Obvious code</a>
+    <div class="part">The wider view</div>
+    <a href="#ch-19"><span class="n">19</span>Software trends</a>
+    <a href="#ch-20"><span class="n">20</span>Performance</a>
+    <a href="#ch-21"><span class="n">21</span>Decide what matters</a>
+    <a href="#ch-22"><span class="n">22</span>Conclusion</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">John Ousterhout · Yaknyam Press · second edition, 2021</div>
+  <h1>A Philosophy of Software Design</h1>
+  <p>The book argues that software design has one central problem: complexity. Complexity is whatever makes a system hard to understand and change, and it builds up in small steps until work slows down. The answer is to invest a little design effort all the time, and to build modules that hide a lot of behaviour behind small, simple interfaces. It is a short, opinionated book for working programmers who write and review code every day, with a list of warning signs ("red flags") to look for in reviews.</p>
+  <p class="note">The chapter order and titles follow the second edition's table of contents. The book has no named parts, so the five sidebar groups are my own, added only for navigation. The explanations are written fresh from general knowledge of the book and were not checked line by line against the text, and the worked examples are mine unless a chapter says otherwise. The tag on each chapter shows where it sat in the first edition.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Design is the fight against complexity.</b> Complexity shows up as changes that touch many places, code you must hold a lot in your head to edit, and things you did not know you needed to know.</li>
+    <li><b>Complexity arrives in small pieces.</b> No single shortcut ruins a system. Hundreds of them do, so each small one matters.</li>
+    <li><b>Working code is not the goal.</b> Spend roughly 10 to 20 percent of your time improving the design as you go. The time comes back within months.</li>
+    <li><b>Make modules deep.</b> A good module does a lot behind a small interface. A shallow module costs more to learn than it saves.</li>
+    <li><b>Hide design decisions.</b> If two modules both know a file format or a protocol detail, every change to it hits both.</li>
+    <li><b>Lean general-purpose.</b> Build what you need today, but shape the interface around the general operation, not today's one use.</li>
+    <li><b>Take the pain yourself.</b> When complexity cannot be avoided, absorb it inside the module so that callers do not each deal with it.</li>
+    <li><b>Fewer errors to handle is better than better error handling.</b> Redefine operations so the error case stops existing.</li>
+    <li><b>Comments carry what code cannot.</b> Write them first, describe what is not obvious, and use them to test whether the abstraction is clean.</li>
+    <li><b>Aim for obvious.</b> Precise names, consistency and telling the important from the unimportant let a reader guess right the first time.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">Introduction (It's All About Complexity)</span><span class="ed">1st ed. Ch. 1</span></summary>
+<div class="cb">
+<p class="why">Sets up the single idea the rest of the book serves: what limits software is our ability to understand it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Understanding is the limit, not the machine.</b> Software has no physical constraints. You can build anything you can keep straight in your head. As a system grows, the hard part becomes knowing what a change will affect.</li>
+<li><b>Complexity grows unless you push back.</b> Every feature adds dependencies between parts. Tools help a little, but only simpler design keeps a large system workable for long.</li>
+<li><b>There are two ways to fight it.</b> First, remove it: make code simpler and more obvious, for example by getting rid of special cases. Second, wall it off: put it inside a module so most people never have to look at it.</li>
+<li><b>Design never finishes.</b> You cannot design a large system fully up front, because you do not understand the problem well enough yet. Design happens in every change, for the whole life of the system.</li>
+<li><b>Learn design by reviewing code.</b> The book offers principles and red flags. A red flag is a visible sign that a design may have a problem. They are easiest to spot in someone else's code first.</li>
+<li><b>Any rule can be overdone.</b> Each principle has a point where applying it harder makes things worse. Treat them as judgment aids, not laws.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Complexity</dt><dd>Anything in a system's structure that makes it hard to understand or change.</dd>
+<dt>Modular design</dt><dd>Splitting a system so each piece can be worked on without knowing the rest.</dd>
+<dt>Red flag</dt><dd>A recognisable symptom suggesting a design problem nearby.</dd>
+<dt>Incremental development</dt><dd>Building a system in small steps, revising the design as you learn.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A codebase formats money in forty places, each with its own rounding and currency symbol logic. <b>Remove:</b> decide that all amounts are stored in minor units (cents), so half of the rounding cases cannot occur. <b>Wall off:</b> put what remains in one <code>Money</code> type with a <code>format()</code> method. Now a reader of any of the forty call sites needs to know nothing about rounding. The two approaches work together: simplify first, then encapsulate the rest.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating design as a phase that ends when coding starts.</li>
+<li>Expecting a tool, language or framework to solve complexity for you.</li>
+<li>Applying a principle mechanically past the point where it helps.</li>
+</ul>
+<p class="links">Leads to: the definition of complexity in Ch. 2, the investment mindset in Ch. 3, modular design in Ch. 4 to 9.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the book say limits the software we can build?</summary><p>Our ability to understand the systems we create. Complexity, not hardware or tools, is the binding constraint.</p></details>
+<details class="q keep"><summary>What are the two general approaches to fighting complexity?</summary><p>Eliminate it by making code simpler and more obvious, and encapsulate it in modules so that most developers never face it.</p></details>
+<details class="q keep"><summary>Why can design not be finished before coding?</summary><p>You do not understand a large problem well enough at the start. Problems with the first design only appear during implementation, so design must continue throughout.</p></details>
+<details class="q keep"><summary>What is a red flag?</summary><p>A visible symptom in code that hints at a design problem, used as a prompt to look for a better structure.</p></details>
+<p class="take">Takeaway: every design choice is a choice about complexity, and you make such choices in every change.</p>
+<p class="dated"><b>In practice since publication:</b> AI coding assistants produce code faster than people can read it. That makes the book's claim more relevant: writing was never the bottleneck, understanding is. This is my observation, not the book's.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">The Nature of Complexity</span><span class="ed">1st ed. Ch. 2</span></summary>
+<div class="cb">
+<p class="why">You cannot reduce complexity until you can recognise it, so this chapter gives it a definition, symptoms and causes.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Complexity is practical, not theoretical.</b> It is whatever makes the system hard to understand and modify. A large system can be simple to work on, and a small one can be a nightmare.</li>
+<li><b>Weight complexity by how often people meet it.</b> A messy corner nobody touches costs little. Mess in code that is read daily costs a lot. Isolating complexity where it is rarely seen is almost as good as removing it.</li>
+<li><b>The reader decides.</b> Code feels simple to its author. If reviewers find it hard, it is hard, whatever the author thinks.</li>
+<li><b>Three symptoms.</b> Change amplification: a simple change needs edits in many places. Cognitive load: you must know a lot to make the change safely. Unknown unknowns: nothing tells you which code to change or what you need to know.</li>
+<li><b>Unknown unknowns are the worst.</b> With the other two you at least know the work. Here you find out by shipping a bug. The cure is a design where the obvious guess is the right one.</li>
+<li><b>Two causes.</b> Dependencies: code that cannot be understood or changed alone. Obscurity: important information that is not visible. Dependencies cannot be removed entirely, but they can be made fewer, simpler and obvious.</li>
+<li><b>It accumulates in small steps.</b> Each dependency or obscure spot looks harmless. Together they are very hard to undo, which is why the book asks for near-zero tolerance of the small ones.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Change amplification</dt><dd>One conceptual change requires edits in many places.</dd>
+<dt>Cognitive load</dt><dd>How much a developer must know to complete a task.</dd>
+<dt>Unknown unknown</dt><dd>A fact you need, with no clue that you need it.</dd>
+<dt>Dependency</dt><dd>A piece of code that cannot be understood or changed in isolation.</dd>
+<dt>Obscurity</dt><dd>Important information that is hidden or easy to miss.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A session timeout of 30 minutes is written as the literal <code>1800</code> in twelve files. Changing it means finding all twelve: change amplification. You move it into one constant, <code>SESSION_TIMEOUT_SECONDS</code>. Better. But a nightly cleanup job is scheduled on the assumption that no session lives past 30 minutes, and nothing links the job to the constant. Raise the timeout and live sessions get deleted. That is an unknown unknown, caused by a dependency that is not visible. The fix is to make the job read the constant, or at least to document the link at the constant.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Counting lines. Fewer lines can mean more cognitive load.</li>
+<li>Judging your own code's simplicity without asking a reader.</li>
+<li>Excusing one more special case because it is "only a small one".</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Leads to: tactical versus strategic work (Ch. 3), obscurity fixed by comments and names (Ch. 12 to 14), obviousness (Ch. 18).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the three symptoms of complexity.</summary><p>Change amplification, cognitive load and unknown unknowns.</p></details>
+<details class="q keep"><summary>Why are unknown unknowns the worst symptom?</summary><p>Nothing tells you there is something to learn. You only find out when a bug appears after the change.</p></details>
+<details class="q keep"><summary>What are the two causes of complexity?</summary><p>Dependencies and obscurity.</p></details>
+<details class="q keep"><summary>Why does complexity in rarely touched code matter less?</summary><p>The cost of complexity is weighted by how much time developers spend in that code. Hidden, rarely visited complexity is paid for rarely.</p></details>
+<p class="take">Takeaway: look for code where a reader must know too much, change too much or guess, and trace it back to a dependency or to hidden information.</p>
+<p class="dated"><b>Compared with the first edition:</b> I am not aware of substantive changes to this chapter.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Working Code Isn't Enough (Strategic vs. Tactical Programming)</span><span class="ed">1st ed. Ch. 3</span></summary>
+<div class="cb">
+<p class="why">Good design needs a mindset first: you have to be willing to spend time on it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Tactical programming optimises for the next task.</b> The aim is to get the feature or fix working as fast as possible. Each shortcut seems reasonable, and each one adds a little complexity.</li>
+<li><b>Tactical work compounds.</b> The shortcuts slow later work, which creates pressure for more shortcuts. A team rarely gets the time to go back and clean up.</li>
+<li><b>Strategic programming treats design as the product.</b> Working code is necessary, but the main goal is a system that stays easy to change. That means spending time now to save time later.</li>
+<li><b>Invest a steady 10 to 20 percent.</b> Not a big up-front design, and not a clean-up quarter. Small continuous investments: a better interface here, a comment there, fixing a design flaw when you find it. The book presents the figure as the author's judgment, not as measured data.</li>
+<li><b>The payoff comes soon.</b> The book's estimate is that the strategic approach overtakes the tactical one within months, not years. After that the tactical team is simply slower.</li>
+<li><b>Culture is set by what gets praised.</b> A developer who ships fast and leaves a mess for others looks productive. If the organisation rewards that, the people cleaning up look slow.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Tactical programming</dt><dd>Working with the only goal of getting the current task done quickly.</dd>
+<dt>Strategic programming</dt><dd>Working with long-term structure as the main goal.</dd>
+<dt>Tactical tornado</dt><dd>A fast developer who leaves a trail of complexity others must deal with.</dd>
+<dt>Proactive investment</dt><dd>Design effort spent up front: trying alternatives, writing documentation.</dd>
+<dt>Reactive investment</dt><dd>Fixing a design problem when you discover it, not patching around it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Two teams build the same product. The tactical team is faster for the first few months. The strategic team spends about 15 percent more on each task. By month six the tactical team's changes each take longer, because every change runs into earlier shortcuts. The lines cross somewhere between half a year and a year and a half, and from then on the gap widens. The exact numbers are illustrative. The shape is the point: the cost is a small constant, the benefit grows.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Planning to refactor "after the deadline". There is always another deadline.</li>
+<li>Reading "strategic" as permission for months of up-front design.</li>
+<li>Patching around a design flaw you just found because the patch is quicker today.</li>
+<li>Measuring developers only by features shipped.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (complexity is incremental). Applied in: Ch. 11 (design it twice), Ch. 15 (comments first), Ch. 16 (modifying code).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What defines tactical programming?</summary><p>The main goal is to get something working quickly. Design quality is given up for speed, a little at a time.</p></details>
+<details class="q keep"><summary>How much time does the book suggest investing in design?</summary><p>Roughly 10 to 20 percent of development time, spread continuously across normal work.</p></details>
+<details class="q keep"><summary>What is a tactical tornado?</summary><p>A prolific developer who ships fast by working tactically, leaving complexity that others have to clean up.</p></details>
+<details class="q keep"><summary>What is the difference between proactive and reactive investment?</summary><p>Proactive: effort before or during the work, such as comparing designs and documenting. Reactive: properly fixing a design problem when it is found.</p></details>
+<p class="take">Takeaway: on every task, leave the design a little better than a quick fix would.</p>
+<p class="dated"><b>In practice since publication:</b> generated code makes tactical output almost free, so the strategic part, deciding structure and interfaces, is a larger share of the real work. My observation, not the book's.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Modules Should Be Deep</span><span class="ed">1st ed. Ch. 4</span></summary>
+<div class="cb">
+<p class="why">Introduces the book's main measuring stick for a module: how much it gives you compared with how much you must learn to use it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A module is an interface plus an implementation.</b> The interface is what users must know. The implementation is the code that keeps the interface's promises. A module can be a class, a function, a service or a subsystem.</li>
+<li><b>An interface has a formal and an informal part.</b> The formal part is in the signature: names, types, exceptions. The informal part is behaviour, ordering rules and side effects, and it lives only in comments. The informal part is usually the larger one.</li>
+<li><b>An abstraction is a simplified view that leaves out unimportant details.</b> It can go wrong in two ways. Include details that do not matter and users carry extra load. Leave out details that do matter and the abstraction is false: it looks simple and behaves otherwise.</li>
+<li><b>Deep modules give the most for the least.</b> Think of cost as the size of the interface and benefit as the functionality behind it. A deep module has a small interface over a lot of behaviour.</li>
+<li><b>Shallow modules cost more than they return.</b> If the interface is nearly as complicated as the implementation, the module hides nothing. You now have an extra thing to learn and no saving.</li>
+<li><b>Many small classes is not a virtue in itself.</b> The book calls the habit of splitting everything into tiny classes "classitis". Each class is simple, but the system as a whole has more interfaces and more glue.</li>
+<li><b>Make the common case trivial.</b> If nearly every caller wants the same thing, that should need no extra steps. Options for the rare case should not be in everyone's way.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Interface</dt><dd>Everything a user of the module must know to use it.</dd>
+<dt>Abstraction</dt><dd>A simplified view of something with the unimportant details left out.</dd>
+<dt>Deep module</dt><dd>A lot of functionality behind a simple interface.</dd>
+<dt>Shallow module</dt><dd>An interface that is large relative to what the module does.</dd>
+<dt>Classitis</dt><dd>Over-splitting into many small, shallow classes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">The book's own favourite example is Unix file I/O. Five calls cover it, and behind them sit directory lookup, permissions, caching, disk layout and device drivers. Compare an API where reading a file efficiently needs three objects stacked by hand:
+<pre>// deep: one call hides the machinery
+fd = open("/data/users.bin", O_RDONLY);
+n  = read(fd, buf, size);
+
+// shallow layers: the caller assembles them every time
+in = new ObjectInputStream(
+       new BufferedInputStream(
+         new FileInputStream(path)));</pre>
+Buffering is what almost everyone wants. In the second design every caller must know it exists and remember to ask for it.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Judging a class by how short it is, not by what it hides.</li>
+<li>Counting only the signature as the interface and ignoring ordering rules and side effects.</li>
+<li>Writing a method whose name and comment are longer than its body.</li>
+<li>Making callers opt in to behaviour that nearly all of them need.</li>
+</ul>
+<p class="links">Builds on: Ch. 2. Leads to: how to create depth through information hiding (Ch. 5), generality (Ch. 6), and method length (Ch. 9).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What makes a module deep?</summary><p>It provides a lot of functionality through a simple interface, so the knowledge needed to use it is small compared with what it does.</p></details>
+<details class="q keep"><summary>What are the two parts of an interface?</summary><p>The formal part, enforced by the language (signatures, types), and the informal part (behaviour, constraints, side effects), described only in comments.</p></details>
+<details class="q keep"><summary>What is a false abstraction?</summary><p>One that omits details that actually matter, so it appears simple but users still need the hidden knowledge to use it correctly.</p></details>
+<details class="q keep"><summary>Why does the book criticise "classes should be small"?</summary><p>Many tiny classes are each shallow. Together they add interfaces and boilerplate, which raises system-level complexity.</p></details>
+<p class="take">Takeaway: judge a module by what a caller no longer has to think about.</p>
+<p class="dated"><b>In practice since publication:</b> "deep module" has become common review vocabulary. The usual push-back is that depth is hard to measure and that small units are easier to test. Keep both views in mind.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Information Hiding (and Leakage)</span><span class="ed">1st ed. Ch. 5</span></summary>
+<div class="cb">
+<p class="why">Explains the main technique for making modules deep: keep each design decision inside one module.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Each module should own some knowledge.</b> A data structure, an algorithm, a file format, a protocol quirk. That knowledge is in the implementation and does not appear in the interface. This simplifies the interface and makes the decision easy to change.</li>
+<li><b>Leakage is the opposite.</b> A design decision is leaked when more than one module depends on it. Change the decision and all of them change. Leakage can be through the interface, or "by the back door" when two modules both know something that neither interface mentions.</li>
+<li><b>Splitting by time order causes leakage.</b> If you make one class per step of a process (read, then parse, then write), the same knowledge ends up in several of them. The book calls this temporal decomposition. Split by what knowledge each piece needs instead.</li>
+<li><b>Merging can fix a leak.</b> When two small classes share a decision, one slightly larger class that owns it is often simpler overall.</li>
+<li><b>Good defaults are a form of hiding.</b> If the module can do the right thing without being told, the caller does not need to know the thing exists.</li>
+<li><b>Hide inside a class too.</b> Private methods and fields can also be designed so that each part of the class knows as little as possible about the rest.</li>
+<li><b>Do not hide what callers need.</b> If outside code must know something to work correctly, such as a setting that affects performance, expose it. Hiding it creates obscurity.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Information hiding</dt><dd>Keeping a design decision inside one module's implementation.</dd>
+<dt>Information leakage</dt><dd>The same design decision reflected in several modules.</dd>
+<dt>Temporal decomposition</dt><dd>A structure that mirrors the order in which operations run.</dd>
+<dt>Back-door leakage</dt><dd>Shared knowledge between modules that does not appear in either interface.</dd>
+<dt>Overexposure</dt><dd>An API that forces callers to learn rarely used features to use common ones.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An importer is split into <code>CsvReader</code>, <code>RowParser</code> and <code>CsvWriter</code>, following the order of the work. All three know the delimiter, the quoting rules and the column order. Adding a column means editing three classes, and nothing tells you so. Restructure by knowledge: one <code>CustomerFile</code> class owns the format and offers <code>load()</code> and <code>save(customers)</code>. The format is now in one place, and the rest of the program works with customer records and never sees a comma.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Designing classes by listing the steps of a process.</li>
+<li>Returning an internal data structure (a raw map or list) and so fixing the representation forever.</li>
+<li>Thinking <code>private</code> fields are hidden when getters and setters expose each one.</li>
+<li>Hiding something callers truly depend on.</li>
+</ul>
+<p class="links">Builds on: Ch. 4. Leads to: generality as a hiding tool (Ch. 6), getters and setters (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two benefits does information hiding give?</summary><p>A simpler interface, because the hidden detail is not in it, and easier evolution, because a change to the hidden decision touches one module.</p></details>
+<details class="q keep"><summary>What is temporal decomposition and why is it a red flag?</summary><p>Structuring modules after the order of operations. Steps at different times often share knowledge, so that knowledge leaks across the modules.</p></details>
+<details class="q keep"><summary>What is back-door leakage?</summary><p>Two modules depend on the same decision, such as a file format, though it appears in neither interface. It is less visible than interface leakage.</p></details>
+<details class="q keep"><summary>When is hiding information wrong?</summary><p>When code outside the module needs that information to behave correctly. Hiding it then creates obscurity.</p></details>
+<p class="take">Takeaway: for every design decision, ask which single module knows it.</p>
+<p class="dated"><b>Compared with the first edition:</b> I am not aware of major changes here. Some related examples were moved into the reworked Chapter 6.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">General-Purpose Modules are Deeper</span><span class="ed">reworked from 1st ed. Ch. 6</span></summary>
+<div class="cb">
+<p class="why">Answers a question you face on every new module: build for today's exact need, or for a more general one?</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Aim for "somewhat general-purpose".</b> Implement only what you need now. But design the interface around the general operation, so it would serve other uses unchanged. You get most of the benefit of generality without building unused features.</li>
+<li><b>General interfaces are usually simpler.</b> One general method often replaces several special ones. Fewer methods, each more widely useful, means a deeper module.</li>
+<li><b>Generality hides information.</b> A special-purpose method encodes knowledge of its caller, such as which key was pressed. A general one knows nothing about its callers, so the two sides can change independently.</li>
+<li><b>Three questions to test an interface.</b> What is the simplest interface that covers all my current needs? In how many situations will this method be used? Is the API easy to use for my current needs? If a method serves one situation, it is probably too special. If callers need lots of extra code to use it, it is too general.</li>
+<li><b>Specialisation has to live somewhere, so choose where.</b> Push it up into the top-level application code that is special by nature, or down into pluggable pieces such as device drivers. Keep the core in between general.</li>
+<li><b>Remove special cases from code.</b> Design the normal case so it handles the edge case too. Each <code>if</code> for an edge case is something to read, test and forget.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>General-purpose module</dt><dd>One whose interface could serve several uses, not only today's.</dd>
+<dt>Special-purpose module</dt><dd>One shaped around a single current use.</dd>
+<dt>Special-general mixture</dt><dd>Red flag: a general mechanism containing code for one specific use of it.</dd>
+<dt>Special case</dt><dd>A situation handled by its own branch instead of by the normal path.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">This is the book's running example, retold. A text editor needs a class that stores the text. A first design mirrors the user interface:
+<pre>void backspace(Cursor c);
+void delete(Cursor c);
+void deleteSelection(Selection s);</pre>
+Each method serves one key. The text class now knows about cursors and selections, and every new editing feature needs a new method. A general design:
+<pre>void insert(Position p, String text);
+void delete(Position start, Position end);
+Position changePosition(Position p, int numChars);</pre>
+Backspace becomes "delete from one before the cursor to the cursor". The interface is smaller, the UI knowledge stays in the UI, and search-and-replace can use the same calls. The same thinking removes a special case: treat "no selection" as an empty selection, and the code that copies or deletes a selection needs no check for whether one exists.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reading "general-purpose" as "build features for imagined future users".</li>
+<li>One method per caller, each with a slightly different name.</li>
+<li>Letting a low-level class take UI or business types as parameters.</li>
+<li>Generalising so far that the simple current use needs pages of set-up.</li>
+</ul>
+<p class="links">Builds on: Ch. 4, 5. Leads to: separating general and special code (Ch. 9), removing error cases (Ch. 10), deciding what matters (Ch. 21).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does "somewhat general-purpose" mean?</summary><p>The functionality covers only current needs, but the interface is general enough to support other uses without change.</p></details>
+<details class="q keep"><summary>Why does a general interface improve information hiding?</summary><p>It carries no knowledge of specific callers. Caller-specific details stay with the callers.</p></details>
+<details class="q keep"><summary>What are the three questions to ask about an interface?</summary><p>What is the simplest interface covering all current needs? In how many situations will this method be used? Is it easy to use for today's needs?</p></details>
+<details class="q keep"><summary>Where should unavoidable specialisation go?</summary><p>Up into application-specific top layers, or down into replaceable low-level pieces such as drivers. Not into the general core.</p></details>
+<p class="take">Takeaway: build for today's need, but give it the interface of the general operation.</p>
+<p class="dated"><b>New in this edition:</b> this chapter was reworked and expanded. The author's site says his view of general-purpose design grew stronger after the first edition and that material from other chapters moved here. As far as I know, that includes the editor undo example and the section on removing special cases. Check the book for the exact section list.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Different Layer, Different Abstraction</span><span class="ed">1st ed. Ch. 7</span></summary>
+<div class="cb">
+<p class="why">Gives you a test for layered code: each layer should change how you think about the problem.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Adjacent layers with the same abstraction are a warning.</b> Systems are built in layers, each using the one below. If a layer offers nearly the same operations as the layer beneath it, it is not adding anything.</li>
+<li><b>Pass-through methods are the clearest sign.</b> A pass-through method does little except call another method with the same or a similar signature. It adds an interface to learn and no functionality. It usually means responsibility is split badly between the two classes.</li>
+<li><b>Three ways to fix one.</b> Let callers use the lower class directly. Move the functionality so each class has a distinct job. Or merge the two classes.</li>
+<li><b>Same signature is fine when each method does real work.</b> A dispatcher that picks one of several handlers is useful. So are several implementations of one interface, such as different disk drivers. The test is whether new functionality is added.</li>
+<li><b>Be wary of decorators.</b> A decorator wraps an object to add a feature and forwards everything else. That makes it mostly pass-through. First ask whether the feature belongs in the underlying class, in an existing decorator, or in a separate class that does not wrap.</li>
+<li><b>The interface should differ from the implementation.</b> If the way a class stores data is the same as what it exposes, it is probably shallow. A deep class presents one model outside and uses another inside.</li>
+<li><b>Pass-through variables have the same problem.</b> A value threaded through many methods that do not use it makes all of them aware of it. Options: an object already shared by both ends, a global, or a context object holding system-wide state. The context object is the least bad, and it can become a dumping ground.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Pass-through method</dt><dd>A method that only forwards its arguments to another method.</dd>
+<dt>Dispatcher</dt><dd>A method that chooses which of several methods should handle a request.</dd>
+<dt>Decorator</dt><dd>A wrapper that takes an object and offers the same API with something added.</dd>
+<dt>Pass-through variable</dt><dd>A parameter carried through layers that do not use it.</dd>
+<dt>Context object</dt><dd>One object holding application-wide state, passed or stored once.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A document class wraps a text class:
+<pre>class Document {
+  private Text text;
+  char getChar(int pos)          { return text.getChar(pos); }
+  void insert(int pos, String s) { text.insert(pos, s); }
+  void delete(int from, int to)  { text.delete(from, to); }
+}</pre>
+Every method forwards. <code>Document</code> offers the same abstraction as <code>Text</code>, so a reader learns two interfaces to understand one behaviour. Either give <code>Document</code> a job of its own (undo history, file loading and saving, change notification) with an interface in those terms, or delete it and let callers use <code>Text</code>.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adding a "service" or "manager" layer that only forwards to the layer below.</li>
+<li>Stacking decorators where one class with the feature built in would do.</li>
+<li>Threading a config or logger argument through ten signatures.</li>
+<li>Letting a context object collect everything, mutable and unrelated.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (shallow modules). Leads to: merging and splitting (Ch. 9), design patterns (Ch. 19).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is a pass-through method and what does it indicate?</summary><p>A method that just invokes another with a similar signature. It indicates that the division of responsibility between the classes is unclear.</p></details>
+<details class="q keep"><summary>When is it acceptable for two methods to share a signature?</summary><p>When each adds functionality: a dispatcher choosing a handler, or several implementations of one interface.</p></details>
+<details class="q keep"><summary>Why does the book distrust decorators?</summary><p>They tend to be shallow. They add a small feature and a lot of forwarding boilerplate.</p></details>
+<details class="q keep"><summary>What are the options for removing a pass-through variable?</summary><p>Use an object both ends already share, use a global, or introduce a context object. The book prefers the context object, with caution.</p></details>
+<p class="take">Takeaway: if a layer does not change the abstraction, it should not exist.</p>
+<p class="dated"><b>In practice since publication:</b> dependency-injection containers and request-scoped context types (for example Go's <code>context</code>) are today's common forms of the context object. They share its weakness: hidden dependencies.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Pull Complexity Downwards</span><span class="ed">1st ed. Ch. 8</span></summary>
+<div class="cb">
+<p class="why">Tells you who should suffer when some complexity cannot be removed: the module's author, not its users.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A simple interface matters more than a simple implementation.</b> A module has one implementer and many users. If someone must deal with a hard problem, it is cheaper for it to be solved once inside.</li>
+<li><b>Pushing problems up is tempting.</b> When you are unsure how to handle a case, the easy path is to throw an exception or add an option and let the caller decide. That turns one hard decision into many.</li>
+<li><b>Configuration parameters are a common way of pushing up.</b> They look flexible. Often they mean the author did not work out the right behaviour. Users and administrators usually know less than the module does about the right value.</li>
+<li><b>Prefer computing the value.</b> A module can often measure what it needs, such as observed response times, and adapt. If you must expose a parameter, give it a good default so that most users never touch it.</li>
+<li><b>There is a limit.</b> Pull complexity down only when it is closely related to what the module already does, when it simplifies code elsewhere, and when it simplifies the interface. Otherwise you are leaking knowledge into the wrong class.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Pulling complexity down</dt><dd>Handling a difficulty inside a module so that its users do not have to.</dd>
+<dt>Configuration parameter</dt><dd>A setting the user must supply to control internal behaviour.</dd>
+<dt>Default</dt><dd>The value used when the caller says nothing. Ideally right for almost everyone.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A network client must retry lost requests. The easy design adds a <code>retryIntervalMs</code> setting. Now every team using the client has to pick a number, and most will guess. Pulled down: the client records how long recent successful replies took and retries after a multiple of that. Callers set nothing, and the interval tracks real conditions better than any fixed value. The implementation got harder. Every user's life got easier. If one unusual user truly needs control, keep an optional override with the computed value as the default.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adding a setting because you could not decide.</li>
+<li>Throwing an exception for a condition the module could have handled itself.</li>
+<li>Pulling unrelated knowledge into a low-level class in the name of convenience.</li>
+</ul>
+<p class="links">Builds on: Ch. 4, 5. Leads to: exceptions as pushed-up complexity (Ch. 10), deciding what matters (Ch. 21).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why should a module's implementer absorb complexity?</summary><p>Most modules have more users than developers. Solving the problem once inside is cheaper than every user solving it.</p></details>
+<details class="q keep"><summary>What is the book's objection to configuration parameters?</summary><p>They push a decision to people who often cannot make it well, and they are frequently an excuse for not finding the right behaviour.</p></details>
+<details class="q keep"><summary>What should you try before exposing a parameter?</summary><p>Computing a good value automatically. Failing that, provide a sensible default.</p></details>
+<details class="q keep"><summary>When should you not pull complexity down?</summary><p>When it is unrelated to the module's existing job, or does not simplify the rest of the system or the interface.</p></details>
+<p class="take">Takeaway: before exposing a choice to callers, try hard to make the choice yourself.</p>
+<p class="dated"><b>In practice since publication:</b> "sensible defaults" and "zero-config" have become selling points for tools and frameworks, which is this chapter's argument in product form.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Better Together Or Better Apart?</span><span class="ed">1st ed. Ch. 9 + Clean Code comparison</span></summary>
+<div class="cb">
+<p class="why">Gives criteria for the most frequent design decision of all: should these two pieces be one piece or two?</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Splitting has costs.</b> More pieces means more interfaces, more code to manage them, more distance between related code, and often duplication. Splitting is only worth it when the pieces are truly independent.</li>
+<li><b>Bring together code that shares information.</b> If two pieces depend on the same knowledge, such as a file format, keep them in one place.</li>
+<li><b>Bring together when it simplifies the interface.</b> If callers always use two modules together, one module that does both jobs can offer a smaller interface.</li>
+<li><b>Bring together to remove duplication.</b> Repeated snippets can become one method, if the method has a simple signature. If the snippet is tiny or needs many parameters, the extraction may not pay.</li>
+<li><b>Separate general-purpose from special-purpose code.</b> A general mechanism should not contain code for one particular use of it. Put that code with the user of the mechanism.</li>
+<li><b>Length alone is not a reason to split a method.</b> A long method with a simple signature that reads top to bottom is fine. Split only when a clean sub-task can be pulled out, or when the method is really doing two unrelated jobs.</li>
+<li><b>Each method should do one thing and do it completely.</b> If you cannot understand one method without reading another, they are "conjoined" and probably belong together.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Conjoined methods</dt><dd>Red flag: two methods that cannot be understood independently.</dd>
+<dt>Repetition</dt><dd>Red flag: the same non-trivial code appearing again and again.</dd>
+<dt>Special-general mixture</dt><dd>Red flag: use-specific code inside a general mechanism.</dd>
+<dt>Subtask extraction</dt><dd>Pulling a self-contained piece of a method into a child method that the parent calls.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A 70-line <code>importOrders()</code> reads a file, validates rows, and saves them. Should it be split? Test each candidate piece. <b>Validation of one row</b> is self-contained: it needs only the row and returns errors. A reader of the parent can trust its name and skip it. Extract it. <b>"Part one" and "part two" of the save loop</b> share six local variables and make no sense apart. Extracting them would create two conjoined methods with long parameter lists. Leave them together. The result is one 45-line method and one 25-line helper, not seven 10-line fragments.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Enforcing a maximum method length as a rule.</li>
+<li>Extracting a helper that needs eight parameters and is called once.</li>
+<li>Keeping two classes apart "for separation of concerns" when every caller uses both.</li>
+<li>Putting one feature's special handling inside a shared utility.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 to 7. Leads to: Ch. 19 (trends) and the Clean Code disagreement revisited in Ch. 12.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name three signs that two pieces of code belong together.</summary><p>Any three of: they share information, they are always used together, they overlap conceptually, one is hard to understand without the other, combining them simplifies the interface or removes duplication.</p></details>
+<details class="q keep"><summary>What costs does splitting add?</summary><p>More components to track, extra code to manage them, separation of related code, and possible duplication.</p></details>
+<details class="q keep"><summary>When is a long method acceptable?</summary><p>When it has a simple signature, does one thing completely, and reads easily, for instance as a clear sequence of steps.</p></details>
+<details class="q keep"><summary>What are conjoined methods?</summary><p>Methods so entangled that you must read both to understand either. Usually the result of splitting too far.</p></details>
+<p class="take">Takeaway: split when it reduces what a reader must hold in mind, and merge when it does the same.</p>
+<p class="dated"><b>New in this edition:</b> a section contrasting this view with <i>Clean Code</i>, which favours very short functions. I believe it sits here, with the method-length discussion. Ousterhout and Robert Martin later published a written debate on this and on comments, linked from the author's book page.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Define Errors Out Of Existence</span><span class="ed">1st ed. Ch. 10</span></summary>
+<div class="cb">
+<p class="why">Error handling is one of the largest sources of complexity, and the best fix is to have fewer errors to handle.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Exception code is hard code.</b> A handler runs in a half-finished state. It can fail in turn. It is rarely executed, so it is rarely tested. A lot of serious failures come from error-handling code that never worked.</li>
+<li><b>Exceptions are part of the interface.</b> Every exception a method can throw is something every caller must think about. Throwing "to be safe" makes the module shallower.</li>
+<li><b>Technique 1: define the error away.</b> Change what the operation means so that the awkward case is normal behaviour. "Delete X" becomes "make sure X does not exist". Then deleting something already gone is a success.</li>
+<li><b>Technique 2: mask the exception.</b> Detect and handle the problem at a low level so that higher levels never see it. A transport protocol resending lost packets is the model.</li>
+<li><b>Technique 3: aggregate.</b> Handle many exceptions in one place high up, instead of one handler per call. A request dispatcher that catches everything and returns an error response is an example.</li>
+<li><b>Technique 4: just crash.</b> Some errors, such as running out of memory, are not worth recovering from in most applications. Print a diagnostic and abort. Recovery code would cost more than the failure.</li>
+<li><b>Do not go too far.</b> If callers need to know that something failed, tell them. Hiding a lost network message from an application that depends on delivery makes a false abstraction.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Exception</dt><dd>Used broadly: any unusual condition that alters the normal flow, not only the language feature.</dd>
+<dt>Masking</dt><dd>Handling an error at a low level so that callers are unaware of it.</dd>
+<dt>Exception aggregation</dt><dd>Handling many exceptions with one handler in one place.</dd>
+<dt>Defining away</dt><dd>Changing an operation's semantics so that a condition is no longer an error.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A substring function throws if the indexes fall outside the string. Every caller now guards it:
+<pre>// before: each caller clamps by hand
+start = max(0, start);
+end   = min(s.length(), end);
+if (start &lt; end) part = s.substring(start, end);
+else part = "";
+
+// after: defined as "the characters of s that
+// fall inside [start, end), if any"
+part = s.substring(start, end);</pre>
+The new definition is natural: the overlap between the range and the string. Out-of-range indexes simply give less text or none. The guard code and its bugs vanish from every call site. This follows the spirit of an example in the book. The code is mine.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Throwing for every odd input because "the caller should know".</li>
+<li>Reading this chapter as "swallow exceptions". Defined-away is not the same as ignored.</li>
+<li>Writing a recovery path that is never tested.</li>
+<li>Masking a failure that the caller needs to act on.</li>
+</ul>
+<p class="links">Builds on: Ch. 6 (removing special cases), Ch. 8 (do not push problems up). Leads to: Ch. 20 (special cases on the critical path).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is exception-handling code especially error-prone?</summary><p>It runs rarely, is hard to test, starts from an inconsistent state, and can trigger further exceptions.</p></details>
+<details class="q keep"><summary>List the four techniques for reducing exception handling.</summary><p>Define errors out of existence, mask exceptions at a low level, aggregate handling in one place, and crash on errors not worth handling.</p></details>
+<details class="q keep"><summary>How do you define away the error in "delete a missing item"?</summary><p>Specify the operation as ensuring the item does not exist afterwards. If it was already absent, the goal is met.</p></details>
+<details class="q keep"><summary>When is masking or defining away the wrong choice?</summary><p>When code outside the module needs to know about the condition in order to behave correctly.</p></details>
+<p class="take">Takeaway: the best error handler is an operation defined so the error cannot happen.</p>
+<p class="dated"><b>In practice since publication:</b> idempotent APIs ("create if absent", "delete if present") are now standard advice for networked services, for the same reason. Compared with the first edition, I believe the material on designing special cases away now sits in Chapter 6.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Design it Twice</span><span class="ed">1st ed. Ch. 11</span></summary>
+<div class="cb">
+<p class="why">Your first design idea is unlikely to be the best one, and comparing two is cheap.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Sketch more than one design for anything important.</b> For each major class, module or interface, outline two or three approaches before choosing. Rough is fine: the key methods are enough.</li>
+<li><b>Make the alternatives truly different.</b> You learn most from contrast. Include one you expect to reject. Its weak points clarify what the good ones get right.</li>
+<li><b>Compare on what matters to users of the module.</b> Is one interface simpler? More general? Does one allow a faster implementation? Ease of use for higher-level code counts most.</li>
+<li><b>The best answer is often a mix.</b> Listing pros and cons tends to expose a new option that combines strengths of several.</li>
+<li><b>It costs little.</b> An hour or two for a class that will take days or weeks to build and years to live with.</li>
+<li><b>Being smart is a trap here.</b> People who always got by on their first idea build a habit of not looking for a second. Hard problems are exactly where that habit fails.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design it twice</dt><dd>Deliberately producing more than one candidate design before choosing.</dd>
+<dt>Rough design</dt><dd>A sketch with only the main methods and responsibilities.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You need a notification module. Three sketches. <b>A, per channel:</b> <code>sendEmail(to, subject, body)</code>, <code>sendSms(number, text)</code>, <code>sendPush(deviceId, payload)</code>. Easy to write, but callers must know each user's channel and adding one changes every caller. <b>B, generic message:</b> <code>send(Channel, Map fields)</code>. General, but callers still pick the channel and must know each channel's fields. <b>C, by intent:</b> <code>notify(userId, event)</code>, where the module looks up preferences, picks the channel and renders the template. More work inside, least knowledge outside. The comparison makes the deciding question visible: who should know the user's channel preferences? Without A and B on the table, that question might never have been asked.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Comparing two variants of the same idea.</li>
+<li>Choosing by ease of implementation instead of ease of use.</li>
+<li>Skipping the exercise for "obvious" designs, where blind spots are largest.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (proactive investment). Pairs with: Ch. 15 (writing comments first as a design check).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why consider a design you expect to reject?</summary><p>Contrast teaches. Its weaknesses show what properties matter and sometimes it turns out better than expected.</p></details>
+<details class="q keep"><summary>What is the most important criterion when comparing interface designs?</summary><p>How easy the module is to use from higher-level code.</p></details>
+<details class="q keep"><summary>Why might strong developers resist this practice?</summary><p>Their first ideas have usually been good enough, so they have a habit of not seeking alternatives. That habit breaks down on hard problems.</p></details>
+<details class="q keep"><summary>How much effort should the alternatives get?</summary><p>Little. A rough outline of the main methods, typically an hour or two for a significant module.</p></details>
+<p class="take">Takeaway: never commit to a design you have not compared with at least one real alternative.</p>
+<p class="dated"><b>In practice since publication:</b> asking an AI assistant for three different interface sketches makes this nearly free. The comparison and the choice are still your job. My observation, not the book's.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Why Write Comments? The Four Excuses</span><span class="ed">1st ed. Ch. 12 + Clean Code comparison</span></summary>
+<div class="cb">
+<p class="why">Clears away the usual objections to comments before the next chapters explain how to write good ones.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Comments are part of the design.</b> They record what was in the designer's head and cannot be expressed in code: what an interface promises, why a choice was made, what must stay true. Without them the abstraction exists only in the author's memory.</li>
+<li><b>Excuse 1: "Good code documents itself."</b> Code can show what it does. It cannot state the informal half of an interface: meaning of results, units, constraints, side effects, reasons. If users must read the implementation to use a method, there is no abstraction.</li>
+<li><b>Excuse 2: "I have no time."</b> Comments take a small fraction of development time, and they repay it quickly in fewer misunderstandings. Putting them off means they never get written.</li>
+<li><b>Excuse 3: "Comments go stale."</b> They do if neglected. Keeping them next to the code, avoiding duplication and checking them in review keeps the cost low. Large changes to documentation only follow large changes to code.</li>
+<li><b>Excuse 4: "The comments I have seen are useless."</b> True of many. That is a reason to write better ones, which is a learnable skill.</li>
+<li><b>The payoff links back to Chapter 2.</b> Good comments cut cognitive load and remove unknown unknowns, because they put the needed facts where the reader is looking.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Self-documenting code</dt><dd>The claim that well-written code needs no comments.</dd>
+<dt>Informal interface</dt><dd>The behaviour and constraints of a module that the language cannot express.</dd>
+<dt>Rationale</dt><dd>Why the code is the way it is.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">
+<pre>List&lt;Slot&gt; findFreeSlots(Calendar cal, Instant from, Instant to)</pre>
+The name and types are good. Now try to call it. Is <code>to</code> included? Are the slots sorted? Can the result be null, or is it an empty list? Are slots shorter than some minimum dropped? Does it read a cache that may be stale? None of this can be put in the signature. Without a comment, every caller reads the body or guesses. A four-line interface comment answers all five questions once.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Concluding that because bad comments exist, comments are bad.</li>
+<li>Leaving the "why" in a chat thread or a ticket nobody will find.</li>
+<li>Assuming a descriptive name states the full contract.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (obscurity), Ch. 4 (informal interface). Leads to: Ch. 13 (what to write), Ch. 15 (when to write), Ch. 16 (keeping comments current).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What are the four excuses?</summary><p>Good code is self-documenting; no time to write comments; comments become out of date; the comments I have seen are worthless.</p></details>
+<details class="q keep"><summary>What can code never express about itself?</summary><p>The informal interface and the rationale: what results mean, constraints on use, side effects, and why the design is as it is.</p></details>
+<details class="q keep"><summary>How do comments relate to abstraction?</summary><p>An abstraction is a simplified view. The comment is where that view is written down, so users do not need the implementation.</p></details>
+<details class="q keep"><summary>Which complexity symptoms do good comments reduce?</summary><p>Cognitive load and unknown unknowns.</p></details>
+<p class="take">Takeaway: if the reader has to open the implementation to use the interface, the comment is missing.</p>
+<p class="dated"><b>New in this edition:</b> a section responding to the view in <i>Clean Code</i> that a comment marks a failure to express yourself in code. I believe it is in this chapter. This remains one of the book's most disputed positions.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">Comments Should Describe Things that Aren't Obvious from the Code</span><span class="ed">1st ed. Ch. 13</span></summary>
+<div class="cb">
+<p class="why">The practical guide: what a comment should contain, and at what level of detail.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Pick conventions first.</b> Decide what gets commented and in what format. The main kinds are: interface comments on classes and methods, comments on fields, comments inside method bodies, and comments on decisions that span modules. The first two matter most.</li>
+<li><b>Do not repeat the code.</b> A comment that restates the line below adds nothing. A quick test: if the comment uses the same words as the name it describes, it probably says nothing new.</li>
+<li><b>Some comments go lower than the code: precision.</b> For variables and parameters, state what the declaration cannot. Units. Whether a bound is inclusive. What null means. Who frees or closes a resource. What always holds true.</li>
+<li><b>Some comments go higher than the code: intuition.</b> Inside a method, describe what a block is trying to achieve and why, not how each line works. The reader can see how.</li>
+<li><b>Interface comments describe use, not implementation.</b> A method comment covers behaviour, arguments, return value, side effects, exceptions and preconditions. If it must explain the internals for a caller to use the method, the method is shallow.</li>
+<li><b>Implementation comments say what and why.</b> Most short methods need none. Longer ones benefit from a line before each major block.</li>
+<li><b>Cross-module decisions need a home.</b> Some facts belong to no single file. The book suggests a central notes file with named sections, with short pointers to it from each affected place.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Interface comment</dt><dd>The comment before a class or method that describes how to use it.</dd>
+<dt>Implementation comment</dt><dd>A comment inside a body, describing what the code does and why.</dd>
+<dt>Invariant</dt><dd>A condition that is always true for a variable or structure.</dd>
+<dt>Cross-module comment</dt><dd>Documentation of a dependency or decision spanning several modules.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">
+<pre>// Repeats the code. No value.
+// The offset.
+int offset;
+
+// Adds precision the declaration cannot hold.
+// Position in this buffer of the first byte not yet
+// returned to the reader. Always &lt;= length. Equal to
+// length when the buffer is fully consumed.
+int offset;
+
+// Higher level: what the block is for, and why.
+// Try the remaining replicas before giving up: one
+// slow node should not fail the whole read.
+for (Replica r : others) { ... }</pre>
+The second comment gives meaning and an invariant. The third tells the reader the intent of a loop that would take a minute to work out.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Comments that echo the name: <code>// gets the user</code> on <code>getUser()</code>.</li>
+<li>Describing how the method works in its interface comment.</li>
+<li>Leaving out units, bounds and null behaviour.</li>
+<li>Recording a cross-cutting rule in one of the five places it applies.</li>
+</ul>
+<p class="links">Builds on: Ch. 12. Leads to: Ch. 14 (names), Ch. 15 (comments first), Ch. 16 (maintenance).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What two directions can a useful comment take relative to the code?</summary><p>Lower level, adding precision (units, bounds, null, invariants), or higher level, adding intuition (intent and reasons).</p></details>
+<details class="q keep"><summary>What belongs in a method's interface comment?</summary><p>What it does from the caller's view, each argument and the return value, side effects, exceptions, and preconditions.</p></details>
+<details class="q keep"><summary>How can you spot a comment that repeats the code?</summary><p>It uses the same words as the name or statement it describes and could have been written without understanding the code.</p></details>
+<details class="q keep"><summary>What does it mean if an interface comment must describe the implementation?</summary><p>The abstraction is leaking. The method is probably shallow or badly defined.</p></details>
+<p class="take">Takeaway: write the thing the reader cannot get from the code: precise meaning below it, intent above it.</p>
+<p class="dated"><b>In practice since publication:</b> tools can now generate a comment for any function, and those comments mostly restate the code. The chapter's test still applies: a comment is worth keeping only if it says something the code does not. My observation, not the book's.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Choosing Names</span><span class="ed">1st ed. Ch. 14</span></summary>
+<div class="cb">
+<p class="why">Names are the documentation that is read most, so small naming errors spread everywhere.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A vague name can cause a real bug.</b> The book tells of a long hunt for a bug caused by one generic variable name used for two different kinds of thing. The lesson is that names deserve real effort.</li>
+<li><b>A name should create a picture.</b> Ask: if someone saw this name alone, how close would their guess be to what it holds? A good name tells you what the thing is and, just as usefully, what it is not.</li>
+<li><b>Be precise.</b> Words like <code>data</code>, <code>result</code>, <code>count</code> or <code>status</code> fit almost anything, so they tell you almost nothing. Say what is counted. Use a predicate-style name for a boolean.</li>
+<li><b>Use names consistently.</b> Use one name for one purpose everywhere. Never use that name for something else. Make sure everything with the name behaves alike. Then seeing the name once is enough.</li>
+<li><b>Leave out words that add nothing.</b> Type names inside variable names, or the class name repeated in each field, lengthen the name with no gain.</li>
+<li><b>A hard name is a design signal.</b> If you cannot find a simple name that fits, the variable or method may be doing more than one job.</li>
+<li><b>Short names are fine for short distances.</b> The further a name is used from its declaration, the more it must say. A loop index used over three lines can be <code>i</code>.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Vague name</dt><dd>Red flag: a name broad enough to refer to many different things.</dd>
+<dt>Hard to pick name</dt><dd>Red flag: no simple name fits, which hints at a muddled design.</dd>
+<dt>Naming consistency</dt><dd>One name, one meaning, used everywhere it applies.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A storage layer has two kinds of block number: the position of a block within a file, and the position of a block on the disk. Both are held in variables called <code>block</code>. One day a file block number is passed where a disk block number is expected. It compiles, and it corrupts data only for some files. Renaming every variable to <code>fileBlock</code> or <code>diskBlock</code> makes the wrong line look wrong on sight: <code>readDisk(fileBlock)</code>. Better still, give them different types so the compiler catches it. This mirrors the story in the book.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Reusing a temporary variable for a second, unrelated purpose.</li>
+<li><code>timeout</code> with no unit, where <code>timeoutMs</code> would settle it.</li>
+<li>Two names for the same concept in different files.</li>
+<li>Forcing a name onto something that does two jobs, instead of splitting it.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (obscurity). Related: Ch. 17 (consistency), Ch. 18 (obviousness).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What test does the book suggest for a name?</summary><p>Imagine someone seeing the name with no declaration or context. How closely could they guess what it refers to?</p></details>
+<details class="q keep"><summary>What are the three requirements for consistent naming?</summary><p>Always use the common name for its purpose, never use it for anything else, and keep the purpose narrow enough that everything with the name behaves the same.</p></details>
+<details class="q keep"><summary>What does difficulty naming something suggest?</summary><p>That the underlying thing lacks a clean design, for example a variable or method serving several purposes.</p></details>
+<details class="q keep"><summary>When is a very short name acceptable?</summary><p>When its whole scope is visible at a glance, such as a loop index over a few lines.</p></details>
+<p class="take">Takeaway: a name is a tiny abstraction, so make it precise and use it the same way everywhere.</p>
+<p class="dated"><b>Compared with the first edition:</b> I am unsure whether this chapter changed. I recall it discussing the short-name style favoured in the Go community as an opposing view, but check the book before relying on that.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-15" open>
+<summary><span class="n">15</span><span class="t">Write The Comments First (Use Comments As Part Of The Design Process)</span><span class="ed">1st ed. Ch. 15</span></summary>
+<div class="cb">
+<p class="why">Moves comments from the end of the work to the start, where they improve the design as well as the documentation.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Comments written late are poor comments.</b> After the code works, the design reasoning has faded and you are keen to move on. What gets written is a description of the code, not of the thinking.</li>
+<li><b>Write them as you design.</b> The order: the class interface comment; then signatures and interface comments for the main public methods, with empty bodies; revise these until the structure feels right; then declarations and comments for the key fields; then the method bodies, adding implementation comments as needed.</li>
+<li><b>The comment is a design test.</b> A good abstraction can be described briefly and completely. If the method comment is long, full of conditions, or has to mention internals, the abstraction is wrong. You find this out before writing the body.</li>
+<li><b>A hard-to-write comment is a red flag.</b> Do not push through it. Go back and change the design until the description becomes simple.</li>
+<li><b>It costs almost nothing.</b> Typing is a small part of programming time, and comments are a small part of the typing. Finding a bad interface before implementing it saves far more.</li>
+<li><b>It is more pleasant.</b> Early in the work, describing the design is part of the creative work. Afterwards it is a chore.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Comments-first</dt><dd>Writing interface comments before method bodies, as part of design.</dd>
+<dt>Hard to describe</dt><dd>Red flag: a method or variable whose comment must be long to be complete.</dd>
+<dt>Skeleton</dt><dd>A class with comments and signatures in place and bodies empty.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You start a rate limiter by writing only this:
+<pre>/**
+ * Decides whether a client may make a request now.
+ * Each client gets `limit` requests per rolling
+ * `window`. Thread-safe.
+ */
+class RateLimiter {
+  /**
+   * Records one request for `clientId` and returns
+   * true if it is within the limit. If it returns
+   * false the request is not counted.
+   */
+  boolean tryAcquire(String clientId) { }
+}</pre>
+Writing the second comment forces a decision you had not made: does a rejected request count against the client? If the first draft had needed a paragraph about bucket rotation to explain the return value, that would have been the signal to rethink the interface before any logic existed.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Scheduling a "documentation pass" for the end of the project.</li>
+<li>Accepting a long, conditional comment instead of fixing the method.</li>
+<li>Writing the comments first and then not updating them as the design shifts during coding.</li>
+</ul>
+<p class="links">Builds on: Ch. 12, 13. Pairs with: Ch. 11 (design it twice). Leads to: Ch. 16.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>In what order does the book suggest writing a new class?</summary><p>Class interface comment, then method signatures and interface comments, iterate on those, then field declarations and comments, then method bodies.</p></details>
+<details class="q keep"><summary>Why do comments written first improve the design?</summary><p>Describing an abstraction tests it. A clumsy description exposes a clumsy interface while it is still cheap to change.</p></details>
+<details class="q keep"><summary>What should you do when a comment is hard to write?</summary><p>Treat it as a red flag about the design and rework the thing being described.</p></details>
+<details class="q keep"><summary>Why are delayed comments worse?</summary><p>The reasoning has been forgotten and motivation is low, so the result restates code and omits the important design information.</p></details>
+<p class="take">Takeaway: if you cannot describe it simply before building it, do not build it yet.</p>
+<p class="dated"><b>In practice since publication:</b> writing the interface comment first is also a good way to instruct a code-generating assistant: the comment becomes the spec. My observation, not the book's.</p>
+<button class="rev" type="button" data-ch="ch-15">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-16" open>
+<summary><span class="n">16</span><span class="t">Modifying Existing Code</span><span class="ed">1st ed. Ch. 16</span></summary>
+<div class="cb">
+<p class="why">Most work is changing code that already exists, and that is where designs decay.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Stay strategic when changing code.</b> The tactical question is "what is the smallest edit that works?" That is how special cases and odd dependencies pile up. Ask what the best design is now, given the new requirement.</li>
+<li><b>The target: as if designed this way from the start.</b> After your change, the system should have the structure it would have had if the new need had been known at the beginning. Often that means some refactoring.</li>
+<li><b>If the right fix is too big, look for a middle path.</b> Deadlines are real. But ask honestly whether a somewhat cleaner alternative fits the time, and whether you are taking the patch only because it is easier.</li>
+<li><b>Keep comments next to the code they describe.</b> The closer a comment is to its code, the more likely it is updated when the code changes. Spread a long method's comments through the body instead of stacking them at the top.</li>
+<li><b>Put design information in the code, not the commit message.</b> A future reader looks at the file. They will not search the history to learn why a line exists.</li>
+<li><b>Document each thing once.</b> Duplicated documentation drifts apart. Pick the most natural place and refer to it from elsewhere. Do not re-document another module's behaviour or an external standard. Link to it.</li>
+<li><b>Read the diff before committing.</b> Check that every changed behaviour has its comment changed too. Higher-level comments survive more edits than detailed ones, which is another reason to prefer them.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Refactoring</dt><dd>Changing structure without changing behaviour, to improve the design.</dd>
+<dt>Stale comment</dt><dd>A comment that no longer matches the code.</dd>
+<dt>Design decay</dt><dd>Gradual loss of structure through many small expedient changes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An invoicing system assumes one currency. A customer now needs euros. <b>The patch:</b> add a <code>currency</code> string to <code>Invoice</code> and an <code>if</code> wherever totals are formatted or summed. It works today. Every future money calculation must remember the check, and nothing forces it to. <b>The redesign:</b> ask how the system would look if multi-currency had been known from day one. Amounts would be a <code>Money</code> value holding amount and currency, and adding two currencies would be refused by the type. That takes longer now. Afterwards mixed-currency bugs cannot be written, and the scattered <code>if</code> statements never appear.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>"Minimal diff" as the goal of every change.</li>
+<li>Explaining a subtle fix in the commit message only.</li>
+<li>Copying the same explanation to three call sites.</li>
+<li>Changing behaviour and leaving the interface comment untouched.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (strategic mindset), Ch. 13 (comments). Leads to: Ch. 17 (consistency).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the ideal outcome of any modification?</summary><p>The system ends up with the design it would have had if it had been built with that change in mind from the beginning.</p></details>
+<details class="q keep"><summary>Why should design notes go in code and not in commit messages?</summary><p>Developers reading the code see comments in place. They are unlikely to search version history for an explanation.</p></details>
+<details class="q keep"><summary>How do you keep documentation from being duplicated?</summary><p>Document each decision once in the most obvious place and reference it elsewhere. Link to external documentation instead of copying it.</p></details>
+<details class="q keep"><summary>Name two habits that keep comments up to date.</summary><p>Keep each comment close to the code it describes, and scan the diff before committing to confirm the comments still match.</p></details>
+<p class="take">Takeaway: change the design to fit the new requirement, not just the code.</p>
+<p class="dated"><b>In practice since publication:</b> many teams now put design context in pull-request descriptions. The chapter's warning carries over: if the reasoning matters to a future reader of the file, it belongs in the file.</p>
+<button class="rev" type="button" data-ch="ch-16">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-17" open>
+<summary><span class="n">17</span><span class="t">Consistency</span><span class="ed">1st ed. Ch. 17</span></summary>
+<div class="cb">
+<p class="why">When similar things are done the same way, what you learn in one place works everywhere.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Consistency gives leverage to knowledge.</b> Learn a pattern once and you can read every place that uses it. Without consistency, each place has to be learned separately.</li>
+<li><b>Inconsistency causes mistakes.</b> A reader who sees something that looks familiar assumes it behaves the familiar way. If it does not, they will be wrong and confident.</li>
+<li><b>It applies at many levels.</b> Names, formatting style, interfaces with several implementations, design patterns for common problems, and invariants that always hold.</li>
+<li><b>Write the conventions down.</b> A short document covering the important rules, where new team members will find it.</li>
+<li><b>Enforce them with tools.</b> People forget. A checker in the commit or build step does not. Reviews catch what tools cannot.</li>
+<li><b>Follow what is there.</b> Before changing a file, look at how it does things, and match it. Whatever all the public methods or all the fields have in common is probably a convention.</li>
+<li><b>Do not replace a convention because yours is better.</b> The value of consistency usually exceeds the gain from a slightly better approach. Switch only if the new way is much better and you will convert every existing use.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Convention</dt><dd>An agreed way of doing something that could reasonably be done several ways.</dd>
+<dt>Invariant</dt><dd>A property that is always true, so code can rely on it without checking.</dd>
+<dt>Style checker</dt><dd>A tool that rejects code that breaks a convention.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A service reports failures by returning a result object with an error field. A new developer prefers exceptions and uses them in a new module. Each style is defensible. Together they are worse than either: callers must now check which style each function uses, and one day someone checks the result of a function that throws. The useful choices were to follow the existing style, or to argue for exceptions, win, and convert the whole codebase. Also note the limit: consistency means similar things done similarly. Forcing an unrelated problem into the same shape for uniformity adds confusion.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Introducing a second way of doing something already done one way.</li>
+<li>Relying on memory and goodwill instead of a checker.</li>
+<li>Half-migrating to a new convention.</li>
+<li>Making different things look alike for the sake of uniformity.</li>
+</ul>
+<p class="links">Builds on: Ch. 14 (naming consistency). Leads to: Ch. 18 (obviousness).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does consistency reduce complexity?</summary><p>Knowledge gained in one place transfers to others, lowering cognitive load, and readers' assumptions turn out correct.</p></details>
+<details class="q keep"><summary>List four things that should be consistent.</summary><p>Any four of: names, coding style, interfaces, design patterns, invariants.</p></details>
+<details class="q keep"><summary>When may you replace an existing convention?</summary><p>Only when the new approach is so much better that it justifies updating every existing use, and you actually do that.</p></details>
+<details class="q keep"><summary>How should conventions be maintained over time?</summary><p>Document them, enforce them with automated checks and reviews, and follow existing patterns when editing code.</p></details>
+<p class="take">Takeaway: a merely better idea is not a good enough reason to be different.</p>
+<p class="dated"><b>In practice since publication:</b> automatic formatters and linters are now default in most ecosystems, so the style layer is largely solved by tools. Consistency of interfaces, patterns and invariants still depends on people.</p>
+<button class="rev" type="button" data-ch="ch-17">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-18" open>
+<summary><span class="n">18</span><span class="t">Code Should be Obvious</span><span class="ed">1st ed. Ch. 18</span></summary>
+<div class="cb">
+<p class="why">Obviousness is the direct cure for obscurity, the second cause of complexity from Chapter 2.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Obvious means a quick first guess is correct.</b> A reader should be able to skim the code and form a right idea of what it does, without stopping to work it out.</li>
+<li><b>The reader is the judge.</b> You cannot assess this for your own code, because you already know what it means. If a reviewer says it is unclear, it is unclear. Do not argue. Fix it.</li>
+<li><b>What helps.</b> Precise names, consistency, comments where needed, and layout: blank lines between logical blocks and formatting that shows structure.</li>
+<li><b>Event-driven code hides the flow of control.</b> A handler is registered in one place and called from another, indirectly. Document when each handler runs.</li>
+<li><b>Generic containers hide meaning.</b> Returning a pair or tuple makes callers write <code>getKey()</code> and <code>getValue()</code>, which say nothing about what is inside. A small named class or record costs a few lines and makes every use readable.</li>
+<li><b>Surprises need a sign.</b> Code that breaks a normal expectation, such as a start-up function that returns while background threads keep the program alive, must say so where the reader will see it.</li>
+<li><b>Mismatched declared and actual types mislead.</b> If a variable is declared as a general type and always holds a specific one that matters for behaviour or performance, the reader is missing a fact. (The book gives this as an example. Many style guides advise the opposite, so treat it as a judgment call.)</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Obvious code</dt><dd>Code a reader understands quickly and correctly with little thought.</dd>
+<dt>Nonobvious code</dt><dd>Red flag: behaviour or meaning that cannot be grasped from a quick read.</dd>
+<dt>Event-driven programming</dt><dd>A style where code runs in response to events through registered handlers.</dd>
+<dt>Generic container</dt><dd>A general type such as a pair or tuple used to group unrelated values.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">
+<pre>// What do these hold? The reader must find the producer.
+Pair&lt;Integer, Integer&gt; r = log.lastEntry();
+if (r.getKey() &gt; currentTerm) { ... }
+
+// A named type answers at the point of use.
+record LogPosition(int term, int index) {}
+
+LogPosition last = log.lastEntry();
+if (last.term() &gt; currentTerm) { ... }</pre>
+The first version saves a four-word declaration and charges every reader, at every use, a trip to another file. The second makes the comparison self-explanatory.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Defending unclear code in review by explaining it. The explanation belongs in the code.</li>
+<li>Clever one-liners that need decoding.</li>
+<li>Returning tuples from public functions.</li>
+<li>Callback chains with no note on who calls what, and when.</li>
+</ul>
+<p class="links">Builds on: Ch. 2 (obscurity), Ch. 13, 14, 17. Leads to: Ch. 21 (what deserves emphasis).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does the book define obvious code?</summary><p>Code that someone can read quickly, without much thought, and whose first guesses about behaviour or meaning are correct.</p></details>
+<details class="q keep"><summary>How do you find out whether your code is obvious?</summary><p>Ask someone else to read it, typically in code review. The author cannot judge.</p></details>
+<details class="q keep"><summary>Why do generic containers hurt readability?</summary><p>Their accessors have generic names, so the meaning of each element is invisible where it is used.</p></details>
+<details class="q keep"><summary>Why is event-driven code harder to follow?</summary><p>Handlers are invoked indirectly, so the reader cannot see the control flow by reading the code in order.</p></details>
+<p class="take">Takeaway: write for a reader in a hurry, and believe them when they say they are confused.</p>
+<p class="dated"><b>In practice since publication:</b> records, data classes and named tuples are now cheap in most mainstream languages, which removes the usual excuse for the generic-pair habit.</p>
+<button class="rev" type="button" data-ch="ch-18">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-19" open>
+<summary><span class="n">19</span><span class="t">Software Trends</span><span class="ed">1st ed. Ch. 19</span></summary>
+<div class="cb">
+<p class="why">Runs popular practices through the book's one test: does this reduce complexity or add to it?</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Interface inheritance helps; implementation inheritance needs care.</b> Several classes implementing one interface is leverage: learn the interface once. Inheriting code from a parent ties the child to the parent's internals, so each must be understood to change the other. Prefer composing helper objects when you can.</li>
+<li><b>Agile is right about increments, risky about focus.</b> Building in small steps matches the book's view that design evolves. The danger is that every sprint rewards visible features, which pushes people into tactical work. Make the unit of progress an abstraction, not a feature.</li>
+<li><b>Unit tests make design improvement possible.</b> Without tests, refactoring is frightening, so nobody fixes the structure. With them, you can change the design and know quickly if something broke.</li>
+<li><b>Test-driven development can crowd out design.</b> Writing a test first and then the least code to pass it keeps attention on getting features to work, one at a time. The book sees that as tactical. Its exception: for a bug fix, first write a test that fails because of the bug.</li>
+<li><b>Design patterns are tools, not goals.</b> A pattern that fits the problem is a ready-made good design. Forcing one where a simpler approach would do adds machinery. More patterns does not mean better design.</li>
+<li><b>Getters and setters are shallow.</b> They add interface and almost no function, and they expose the fact that a field exists. Better to offer operations that do something useful and expose as little state as possible.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Interface inheritance</dt><dd>A parent defines method signatures; each child supplies the code.</dd>
+<dt>Implementation inheritance</dt><dd>A parent supplies code that children reuse or override.</dd>
+<dt>Composition</dt><dd>Building a class from helper objects it holds, instead of from a parent.</dd>
+<dt>Test-driven development</dt><dd>Writing a failing test before the code that makes it pass.</dd>
+<dt>Design pattern</dt><dd>A named, reusable solution to a common design problem.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A <code>BaseReport</code> class holds shared fields and a <code>render()</code> method that calls overridable hooks in a fixed order. <code>SalesReport</code> overrides two hooks and reads a protected field. Later someone reorders the hook calls in the parent to fix a different report. <code>SalesReport</code> breaks, because it relied on the old order, and nothing in either file showed that dependency. With composition, <code>SalesReport</code> holds a <code>Paginator</code> and a <code>Formatter</code> and calls them through their interfaces. Those helpers can change inside without affecting it, and the dependencies are visible as fields.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Adopting a practice because it is popular, without asking what it does to complexity.</li>
+<li>Deep class hierarchies built to share a few lines.</li>
+<li>Generating a getter and setter for every field by reflex.</li>
+<li>Reading the book's TDD critique as an argument against writing tests.</li>
+</ul>
+<p class="links">Builds on: Ch. 3 (tactical work), Ch. 4, 5 (shallow modules, leakage), Ch. 7 (decorators).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Why is implementation inheritance riskier than interface inheritance?</summary><p>It creates dependencies between parent and child code. Changing one often requires understanding the other.</p></details>
+<details class="q keep"><summary>What is the book's concern about agile development?</summary><p>Its focus on shipping features each iteration can encourage tactical programming. Increments should be abstractions.</p></details>
+<details class="q keep"><summary>Where does the book endorse writing the test first?</summary><p>When fixing a bug: write a test that fails because of the bug, then fix it.</p></details>
+<details class="q keep"><summary>Why are getters and setters called shallow?</summary><p>Each adds to the interface while providing almost no functionality, and together they expose internal state.</p></details>
+<p class="take">Takeaway: judge every practice by what it does to complexity in your code.</p>
+<p class="dated"><b>In practice since publication:</b> the TDD and method-length positions drew the most debate, including the later written exchange with Robert Martin. Mainstream languages have also kept moving toward composition, interfaces and plain data types.</p>
+<button class="rev" type="button" data-ch="ch-19">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-20" open>
+<summary><span class="n">20</span><span class="t">Designing for Performance</span><span class="ed">1st ed. Ch. 20</span></summary>
+<div class="cb">
+<p class="why">Shows that speed and clean design mostly point the same way, and what to do when you need more speed.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Avoid both extremes.</b> Optimising everything makes code complicated and slow to write, and most of that effort is wasted. Ignoring performance leaves many small inefficiencies with no single place to fix. The middle course: know what is expensive and choose the naturally efficient design when it is equally clean.</li>
+<li><b>Learn what is fundamentally expensive.</b> Network round trips, storage I/O, dynamic memory allocation and cache misses cost far more than ordinary computation. Knowing rough magnitudes lets you choose well without measuring everything.</li>
+<li><b>Measure before changing.</b> Guesses about where time goes are often wrong. Measure to find the real hot spot, and measure again afterwards to confirm the gain. If a change did not help, undo it, unless it also made the code simpler.</li>
+<li><b>Design around the critical path.</b> Ask what is the least code that must run in the most common case. Design that ideal path first, ignoring existing structure and special cases. Then find a clean way to get close to it.</li>
+<li><b>Get special cases out of the hot path.</b> Ideally one check at the start detects all unusual situations and sends them elsewhere. The common case then runs straight through. The slow path can favour simplicity.</li>
+<li><b>Simple code tends to be fast.</b> Deep modules mean fewer layers and fewer calls per operation. Shallow layers each add overhead. So cleaning up a design often speeds it up.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Critical path</dt><dd>The code executed in the most common, performance-sensitive case.</dd>
+<dt>Fundamentally expensive operation</dt><dd>One that is costly by nature, such as I/O or a cache miss.</dd>
+<dt>Premature optimisation</dt><dd>Adding complexity for speed before knowing it is needed.</dd>
+<dt>Fast path / slow path</dt><dd>The streamlined common case / the route for everything unusual.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">An append to a growable buffer checks, in turn: is the buffer initialised, is it read-only, is the current chunk full, is the data larger than a chunk. Four branches on every call, though nearly all calls are small appends into a chunk with room.
+<pre>// one test covers every unusual case
+if (len &lt;= spaceLeft) {          // fast path
+  copy(data, cursor, len);
+  cursor += len; spaceLeft -= len;
+  return;
+}
+appendSlow(data, len);           // everything else</pre>
+Arrange the state so that <code>spaceLeft</code> is zero whenever anything unusual holds (not initialised, read-only, full). Then a single comparison guards the hot path. The book works through a similar redesign from the author's own system and reports roughly a twofold gain. I have not checked the exact figures.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Optimising from intuition without a measurement.</li>
+<li>Keeping a complicated "optimisation" that made no measurable difference.</li>
+<li>Assuming clean code must be slow.</li>
+<li>Letting rare cases add checks to the common case.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (deep modules), Ch. 6 and 10 (special cases). Related: Ch. 7 (layers add overhead).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name four fundamentally expensive kinds of operation.</summary><p>Network communication, I/O to secondary storage, dynamic memory allocation, and cache misses.</p></details>
+<details class="q keep"><summary>Why measure before and after an optimisation?</summary><p>Before, to find where time really goes. After, to confirm the change helped. If it did not, revert it.</p></details>
+<details class="q keep"><summary>How do you design around the critical path?</summary><p>Work out the minimum code needed for the common case, design that ideal first, then restructure so real code approaches it, with special cases moved aside.</p></details>
+<details class="q keep"><summary>Why are clean design and performance usually compatible?</summary><p>Deep modules and fewer special cases mean less code runs per operation. Shallow layers and scattered checks add both complexity and overhead.</p></details>
+<p class="take">Takeaway: know the expensive operations, measure, and make the common case one short straight line.</p>
+<p class="dated"><b>In practice since publication:</b> profilers and tracing are cheaper and more widely available, so "measure first" is easier to follow. The list of expensive operations is unchanged.</p>
+<button class="rev" type="button" data-ch="ch-20">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-21" open>
+<summary><span class="n">21</span><span class="t">Decide What Matters</span><span class="ed">new chapter</span></summary>
+<div class="cb">
+<p class="why">Names the skill underneath the whole book: telling important things from unimportant ones and designing around the important ones.</p>
+<p class="note">I am less sure of this chapter's detail than of the others. It is new in the second edition and less widely summarised. The outline below follows its main argument as I understand it. Check the book for its exact criteria and examples.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Good design is separating what matters from what does not.</b> Structure the system around the important things. Keep the unimportant ones from affecting the rest. Most earlier chapters are cases of this.</li>
+<li><b>Ways to judge importance.</b> Look for leverage: a solution to one problem that also solves many others. Look for what is hard to change later. Look for what is unusual or performance-critical in this system.</li>
+<li><b>Keep the list short.</b> The fewer things that matter, the simpler the system. Before accepting that something is important, ask whether the design could be changed so that it is not.</li>
+<li><b>Give important things prominence.</b> Put them in interfaces, names and top-level documentation. Put them at the centre of the structure. Repeat them where helpful.</li>
+<li><b>Hide the unimportant.</b> Push it into implementations, defaults and low-level code. This is information hiding seen from the other side.</li>
+<li><b>Two opposite errors.</b> Treating too much as important clutters interfaces and forces users to deal with things they do not care about: needless parameters, forced set-up steps. Treating something important as unimportant hides it, and users work blind.</li>
+<li><b>The skill carries beyond code.</b> Clear writing, and good use of time, come from the same habit of focusing on the few things that matter.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Leverage</dt><dd>How many other problems a single solution takes care of.</dd>
+<dt>Prominence</dt><dd>How visible something is in interfaces, names and structure.</dd>
+<dt>Clutter</dt><dd>Unimportant things presented as if they mattered.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You are designing a client for an internal queue. Candidate things to expose: topic name, message body, delivery guarantee, batch size, compression codec, socket buffer size, retry back-off. Ask of each: does every caller need to think about it? <b>Topic and body:</b> yes, in every call. <b>Delivery guarantee:</b> yes, it changes correctness, so make it a visible, required choice. <b>Batch size, codec, buffers, back-off:</b> they affect speed, and the client can pick good values itself. Hide them behind defaults. The result is <code>send(topic, body)</code> on a client constructed with a guarantee. Three important things are prominent. Four unimportant ones are out of sight. Had the guarantee been buried as an obscure default, the interface would look simpler and be dangerously wrong.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Exposing everything "for flexibility".</li>
+<li>Burying a behaviour that affects correctness in a default.</li>
+<li>Giving all information the same weight in documentation.</li>
+<li>Accepting something as important without asking whether a redesign could make it not matter.</li>
+</ul>
+<p class="links">Builds on: Ch. 4 (abstraction), Ch. 5 (hiding), Ch. 6 (generality), Ch. 8 (defaults), Ch. 18 (obviousness).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How does this chapter connect to abstraction in Chapter 4?</summary><p>An abstraction keeps the important details and omits the unimportant ones. Deciding which is which is the skill this chapter describes.</p></details>
+<details class="q keep"><summary>What are the two opposite mistakes?</summary><p>Treating too many things as important, which creates clutter, and failing to recognise something important, which hides needed information.</p></details>
+<details class="q keep"><summary>How do you emphasise something that matters?</summary><p>Make it prominent: put it in interfaces and names, place it centrally, and document it where readers look first.</p></details>
+<details class="q keep"><summary>Why try to minimise the number of things that matter?</summary><p>Each one is something every user must think about. Fewer of them means a simpler system.</p></details>
+<p class="take">Takeaway: find the few things that matter, make them prominent, and hide the rest.</p>
+<p class="dated"><b>New in this edition:</b> the whole chapter. The author's site describes it as being about separating what is important from what is not and focusing on the important.</p>
+<button class="rev" type="button" data-ch="ch-21">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-22" open>
+<summary><span class="n">22</span><span class="t">Conclusion</span><span class="ed">1st ed. Ch. 21</span></summary>
+<div class="cb">
+<p class="why">A brief close that restates the single theme and the reason to bother.</p>
+<p class="note">This chapter is very short, so the points below are a recap. It adds no new techniques.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>It was all about complexity.</b> Every principle in the book is a way to lower it, and every red flag is a way to notice it. If you remember one idea, remember that.</li>
+<li><b>The investment pays back.</b> Strategic work feels slower at first. The early cost is recovered soon, and afterwards the cleaner system is faster to change.</li>
+<li><b>Skill grows with practice.</b> Each time you apply the ideas, they take less effort. Good design gradually becomes the default way you write code.</li>
+<li><b>Design is the enjoyable part.</b> In a clean system, most of your time goes to interesting design questions. In a tangled one, it goes to tracking down side effects. That is a reason to care, apart from productivity.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design principle</dt><dd>A general guide to good structure, such as "modules should be deep".</dd>
+<dt>Red flag</dt><dd>A visible symptom that a principle has been broken.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Use the book as a review routine. Take one pull request and read it three times. First for interfaces: is any new class or method shallow, pass-through, or leaking a decision? Second for errors and special cases: could any of them be defined away or handled lower down? Third as a stranger: are the names precise, do the comments say what the code cannot, is anything surprising? Write down each flag you see and the principle behind it. Ten minutes, and it trains you to see the same things in your own code.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating the principles as a checklist to satisfy instead of aids to judgment.</li>
+<li>Applying the ideas once, in a big refactor, and then going back to old habits.</li>
+<li>Accepting every position in the book without testing it against your own experience.</li>
+</ul>
+<p class="links">Builds on: everything, especially Ch. 2 (complexity) and Ch. 3 (investment).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What is the book's single unifying theme?</summary><p>Complexity. Design is the ongoing work of reducing and containing it.</p></details>
+<details class="q keep"><summary>Why does the book say strategic design is worth its cost?</summary><p>The extra time early on is recovered quickly, and later changes are faster and less error-prone.</p></details>
+<details class="q keep"><summary>How are principles and red flags related?</summary><p>Principles say what to aim for. Red flags are symptoms that show when code has drifted from a principle.</p></details>
+<details class="q keep"><summary>What non-productivity benefit of good design does the book point to?</summary><p>Programming is more enjoyable when time goes to design problems instead of fighting a tangled codebase.</p></details>
+<p class="take">Takeaway: keep asking of every change, "does this make the system simpler to understand?"</p>
+<p class="dated"><b>Compared with the first edition:</b> same role as before. It was Chapter 21 until the new chapter was inserted ahead of it.</p>
+<button class="rev" type="button" data-ch="ch-22">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you face… choose…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Deadline pressure, quick fix available</td><td>Spend 10 to 20% extra on the design</td><td>Slower this week</td></tr>
+    <tr><td>Designing a new class</td><td>Few methods hiding a lot of behaviour</td><td>Harder implementation</td></tr>
+    <tr><td>Two classes both know a format or rule</td><td>Merge them, or move the knowledge into one</td><td>A larger class</td></tr>
+    <tr><td>Tempted to add one method per use</td><td>One general method; callers compose it</td><td>A little more code in callers</td></tr>
+    <tr><td>A layer that only forwards calls</td><td>Remove it or give it a real job</td><td>Refactoring effort</td></tr>
+    <tr><td>Not sure what value a setting should have</td><td>Compute it, or pick a strong default</td><td>You must work out the right behaviour</td></tr>
+    <tr><td>Long method</td><td>Leave it, unless a clean sub-task comes out</td><td>Disagreement with short-function style guides</td></tr>
+    <tr><td>Operation with an awkward error case</td><td>Redefine it so the case is normal</td><td>Callers who wanted the error must check another way</td></tr>
+    <tr><td>Many low-level failures</td><td>Mask low down, or handle once high up</td><td>Less specific recovery</td></tr>
+    <tr><td>Important new module</td><td>Sketch two or three designs first</td><td>An hour or two</td></tr>
+    <tr><td>Starting to write a class</td><td>Interface comments before bodies</td><td>Comments need revising as the design moves</td></tr>
+    <tr><td>Changing existing code</td><td>Reshape as if designed for this from the start</td><td>Bigger diff</td></tr>
+    <tr><td>You know a better convention</td><td>Follow the existing one</td><td>Living with second-best style</td></tr>
+    <tr><td>Slow hot path</td><td>Measure, then one check to split fast from slow</td><td>Two code paths to maintain</td></tr>
+  </table></div>
+  <h3>Red flags and where they are discussed</h3>
+  <div class="tbl"><table>
+    <tr><th>Red flag</th><th>What you see</th><th>Ch.</th></tr>
+    <tr><td>Shallow module</td><td>Interface about as complex as the implementation</td><td>4</td></tr>
+    <tr><td>Information leakage</td><td>One design decision appears in several modules</td><td>5</td></tr>
+    <tr><td>Temporal decomposition</td><td>Classes named after steps in a sequence</td><td>5</td></tr>
+    <tr><td>Overexposure</td><td>Common use requires learning rare features</td><td>5</td></tr>
+    <tr><td>Pass-through method</td><td>Method only calls another with the same arguments</td><td>7</td></tr>
+    <tr><td>Repetition</td><td>The same non-trivial code in several places</td><td>9</td></tr>
+    <tr><td>Special-general mixture</td><td>Use-specific code inside a general mechanism</td><td>6, 9</td></tr>
+    <tr><td>Conjoined methods</td><td>Cannot understand one method without the other</td><td>9</td></tr>
+    <tr><td>Comment repeats code</td><td>Comment says what the next line already says</td><td>13</td></tr>
+    <tr><td>Implementation in interface docs</td><td>Interface comment explains internals</td><td>13</td></tr>
+    <tr><td>Vague name</td><td>Name could mean many things</td><td>14</td></tr>
+    <tr><td>Hard to pick name</td><td>No simple name fits</td><td>14</td></tr>
+    <tr><td>Hard to describe</td><td>Complete comment has to be long</td><td>15</td></tr>
+    <tr><td>Nonobvious code</td><td>Reader cannot tell behaviour from a quick read</td><td>18</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Complexity is what the reader experiences, not what the author intended.</li>
+    <li>Each small shortcut counts, because nothing else causes the mess.</li>
+    <li>Measure a module by what its users no longer need to know.</li>
+    <li>Split by knowledge, not by order of execution.</li>
+    <li>It matters more that the interface is simple than that the implementation is.</li>
+    <li>A setting you expose is a decision you declined to make.</li>
+    <li>Every exception you throw is part of your interface.</li>
+    <li>Length is not a reason to split a method. Independence is.</li>
+    <li>If the comment is hard to write, fix the design.</li>
+    <li>A comment should say something the code cannot.</li>
+    <li>One name, one meaning, everywhere.</li>
+    <li>If a reviewer finds it unclear, it is unclear.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one class you use often. Write down everything a caller must know to use it correctly, including ordering rules and side effects. Compare the length of that list with what the class does. Is it deep or shallow?</li>
+    <li>Search your codebase for a configuration setting your team added in the last year. Could the code compute a good value itself? If not, does it have a default most users never change?</li>
+    <li>Find one function that throws or returns an error that callers always handle the same way. Rewrite its definition so the case is normal behaviour, and count the call-site code that disappears.</li>
+    <li>For your next new module, write the class comment and the public method comments before any body. Note which comment was hardest to write and what you changed in the design because of it.</li>
+    <li>In your next code review, look for three specific flags: a pass-through method, a vague name, and a comment that repeats the code. For each one found, propose the fix, not just the label.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the second edition's table of contents; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='aposd2e-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>

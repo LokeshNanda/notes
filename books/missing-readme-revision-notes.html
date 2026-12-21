@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missing README revision notes</title>
+<meta name="keywords" content="the missing readme, riccomini, ryaboy, software engineering, new engineer, code review, testing, on-call, career">
+<meta name="notes:progress" content="missing-readme-reviewed; .rev[data-ch]; reviewed">
+<meta name="claude:search" content="Chapter-by-chapter revision notes for The Missing README: A Guide for the New Software Engineer by Chris Riccomini and Dmitriy Ryaboy. Each of the 14 chapters lists core ideas, key terms, a worked example, common mistakes and click-to-reveal recall questions, with a quiz mode, a cheat sheet and practice exercises. A study guide or book summary page with a chapter sidebar, in light and dark themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column on the right. Three chapter groups each get a colour. */
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#1a2330;--muted:#586474;--line:#d9dfe6;--accent:#0a6a6c;--p1:#0a6a6c;--p2:#4350b8;--p3:#9a5200;--warn:#a23b2a;--tint:#eaf0f3;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11151b;--surface:#191f27;--ink:#e5e9ef;--muted:#9ba7b6;--line:#2b3440;--accent:#56c4c1;--p1:#56c4c1;--p2:#98a3f5;--p3:#e3a55a;--warn:#f08f7c;--tint:#202832}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+code,pre{font-family:var(--mono);font-size:.86em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<style>
+nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav .book{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.25;margin-bottom:14px}
+nav .part{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:var(--muted)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav a .n{font-family:var(--mono);color:var(--muted);flex:none}
+nav a:hover{background:var(--tint)}
+nav a.on{border-left-color:var(--accent);background:var(--tint);font-weight:500}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--accent)}
+@media (max-width:820px){nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:10px}nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav .part{display:none}nav a{border:1px solid var(--line);border-radius:6px;white-space:nowrap;flex:none}nav a.on{border-color:var(--accent)}}
+</style>
+<nav aria-label="Chapters">
+  <div class="book">The Missing README</div>
+  <div class="list">
+    <a href="#pointers"><span class="n">→</span>10 pointers</a>
+    <div class="part">Starting out</div>
+    <a href="#ch-1"><span class="n">01</span>The journey ahead</a>
+    <a href="#ch-2"><span class="n">02</span>Conscious competence</a>
+    <div class="part">Engineering practice</div>
+    <a href="#ch-3"><span class="n">03</span>Working with code</a>
+    <a href="#ch-4"><span class="n">04</span>Operable code</a>
+    <a href="#ch-5"><span class="n">05</span>Managing dependencies</a>
+    <a href="#ch-6"><span class="n">06</span>Testing</a>
+    <a href="#ch-7"><span class="n">07</span>Code reviews</a>
+    <a href="#ch-8"><span class="n">08</span>Delivering software</a>
+    <a href="#ch-9"><span class="n">09</span>Going on-call</a>
+    <a href="#ch-10"><span class="n">10</span>Technical design process</a>
+    <a href="#ch-11"><span class="n">11</span>Evolvable architectures</a>
+    <div class="part">Planning and career</div>
+    <a href="#ch-12"><span class="n">12</span>Agile planning</a>
+    <a href="#ch-13"><span class="n">13</span>Working with managers</a>
+    <a href="#ch-14"><span class="n">14</span>Navigating your career</a>
+    <div class="part">Review</div>
+    <a href="#cheat-sheet"><span class="n">→</span>Cheat sheet</a>
+    <a href="#apply"><span class="n">→</span>Apply it</a>
+  </div>
+</nav>
+
+<main>
+
+<style>
+main{max-width:720px;display:flex;flex-direction:column;gap:20px}
+header .meta{font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:clamp(30px,5vw,42px);margin:6px 0 12px}
+header p{margin:0 0 10px;max-width:65ch}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+button{font:500 14px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px}
+.card h2{font-size:24px;margin-bottom:12px}
+ol.ten{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+ol.ten li::marker{font-family:var(--mono);color:var(--accent)}
+body.quiz .hide-q{display:none}
+</style>
+<header class="hide-q">
+  <div class="meta">Chris Riccomini and Dmitriy Ryaboy · No Starch Press · first edition, 2021</div>
+  <h1>The Missing README</h1>
+  <p>The book covers the working habits of professional software engineering that courses and bootcamps skip: changing old code safely, writing software that can be run in production, testing, reviewing, shipping, being on-call, designing, planning, and working with a manager. Its argument is that knowing how to program is only part of the job. The rest is a set of learnable practices, and learning them early shortens the path from new hire to trusted engineer. It is written for engineers in their first few years, and it is a useful checklist for anyone who mentors them.</p>
+  <p class="note">This page follows the first and only edition (August 2021); no second edition was found. The chapter order and titles come from the publisher's table of contents. The book has no formal parts, so the three sidebar groups follow the way the publisher's description divides it: early career, technical practice, then planning and people. The explanations are written fresh from general knowledge of the book and its subject and were not checked line by line against the text, so use the book for detail and exact wording. The tag on each chapter names its theme.</p>
+</header>
+
+<div class="tools">
+  <button id="expand" type="button">Expand all</button>
+  <button id="collapse" type="button">Collapse all</button>
+  <button id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+  <button id="theme" type="button">Switch theme</button>
+</div>
+
+<section class="card hide-q" id="pointers">
+  <h2>The book in 10 pointers</h2>
+  <ol class="ten">
+    <li><b>Programming is half the job.</b> The other half is practice: operating, reviewing, shipping, planning and communicating.</li>
+    <li><b>Learn on purpose.</b> Front-load learning, learn by doing, and ask questions after a timeboxed attempt, showing what you tried.</li>
+    <li><b>All real code is old code.</b> Change it in small, tested steps, pay down debt as you go, and resist the rewrite.</li>
+    <li><b>Write code for the person who runs it.</b> Defend against bad input and failure, and make behaviour visible through logs, metrics and plain configuration.</li>
+    <li><b>Every dependency is a liability you chose.</b> Add them deliberately, pin versions and know what arrives transitively.</li>
+    <li><b>A test that sometimes fails is worse than none.</b> Remove randomness, clocks, sleeps, shared state and the network from unit tests.</li>
+    <li><b>Code review is a conversation.</b> Make changes small and easy to review, and give feedback that is specific, graded and kind.</li>
+    <li><b>Shipping is four steps:</b> build, release, deploy, roll out. Automate them and expose changes to users gradually.</li>
+    <li><b>On-call, stop the bleeding first.</b> Mitigate, communicate, then find the root cause and write it up. Do not be a hero.</li>
+    <li><b>Design and careers both run on writing and feedback.</b> Write the problem down before the solution, keep things simple, and tell your manager what you want.</li>
+  </ol>
+</section>
+
+<style>
+.ch{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px}
+.ch.p1{--pc:var(--p1)}.ch.p2{--pc:var(--p2)}.ch.p3{--pc:var(--p3)}
+.ch>summary{display:flex;align-items:baseline;gap:12px;padding:16px 20px;cursor:pointer;list-style:none}
+.ch>summary::-webkit-details-marker{display:none}
+.ch>summary .n{font:500 14px var(--mono);color:var(--pc)}
+.ch>summary .t{font:600 22px/1.25 var(--display);flex:1}
+.ch>summary .ed{font:400 12px var(--mono);color:var(--muted);white-space:nowrap}
+.ch>summary::after{content:"+";font:400 20px var(--mono);color:var(--muted)}
+.ch[open]>summary::after{content:"−"}
+.cb{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.cb>*{margin:0}
+.why{font-size:17px;color:var(--muted)}
+.cb h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--pc);margin-top:10px}
+.cb ul{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.cb dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 16px;font-size:15px}
+.cb dt{font-weight:600}.cb dd{margin:0;color:var(--muted)}
+@media (max-width:520px){.cb dl{grid-template-columns:1fr}.cb dd{margin-bottom:6px}.ch>summary .ed{display:none}}
+.ex{background:var(--tint);border-radius:6px;padding:12px 14px;font-size:15px}
+.ex pre{margin:8px 0 0;overflow-x:auto}
+.miss li::marker{color:var(--warn)}
+.links{font-size:14px;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:6px}
+.q summary{padding:10px 12px;cursor:pointer;font-weight:500}
+.q p{margin:0;padding:0 12px 12px 28px;color:var(--muted)}
+.take{border-top:1px solid var(--line);padding-top:12px;font:500 18px/1.4 var(--display)}
+.dated{font-size:14px;color:var(--muted)}
+.dated b{color:var(--ink)}
+.rev{align-self:flex-start;font-size:13px}
+.rev.done{color:var(--accent);border-color:var(--accent)}
+body.quiz .cb>:not(.keep){display:none}
+</style>
+
+<details class="ch p1" id="ch-1" open>
+<summary><span class="n">01</span><span class="t">The Journey Ahead</span><span class="ed">orientation</span></summary>
+<div class="cb">
+<p class="why">Gives you a map of the first years of an engineering job, so you know what "doing well" looks like at each stage.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>The destination is a senior engineer's skill set.</b> That means more than technical knowledge. It also covers execution (finishing useful work), communication (writing, speaking, asking, listening) and leadership (owning outcomes and helping others).</li>
+<li><b>You start by learning how this company works.</b> The first weeks are onboarding: accounts, a working development environment, the team's tools and processes. Your computer science knowledge is assumed. What you lack is local knowledge.</li>
+<li><b>Ramp up through small, real changes.</b> A first task is deliberately small. Its purpose is to walk you through the whole path from editing code to seeing it in production, which teaches more than reading documents.</li>
+<li><b>Fix the onboarding as you go.</b> You are the only person who sees the setup guide with fresh eyes. Correcting the gaps you hit is an early contribution that the next hire benefits from.</li>
+<li><b>Contribution comes before operation.</b> After shipping features you start reviewing other people's code, then running software in production and going on-call. Each stage adds responsibility for something beyond your own code.</li>
+<li><b>Competence means working independently on a team-sized problem.</b> At that point you can take a vague task, design it, build it, ship it and support it without step-by-step guidance. The book treats this as a milestone a few years in, not a starting requirement.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Onboarding</dt><dd>The process of getting access, tools and context when you join.</dd>
+<dt>Ramp-up</dt><dd>The period where you move from guided starter tasks to normal work.</dd>
+<dt>Execution</dt><dd>Turning a task into something delivered and working.</dd>
+<dt>Cunningham's law</dt><dd>The observation that posting a wrong answer draws corrections faster than asking a question. A reason to share drafts early.</dd>
+<dt>Bike-shedding</dt><dd>Spending disproportionate time debating trivial details because they are easy to have opinions on.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Week one on a new team. The setup guide says to run one script, and it fails because a required tool version changed. You could ask a teammate, get the fix, and move on. Better: get the fix, update the guide in the same hour, and send the change for review. You have now learned the review workflow on a harmless change, met a reviewer, and removed a trap for the next hire. A first contribution does not have to be code in the product.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Trying to look productive by taking a large task first instead of a small one that exercises the whole delivery path.</li>
+<li>Working around broken onboarding steps silently instead of fixing the documentation.</li>
+<li>Judging yourself against senior colleagues in month two.</li>
+<li>Treating communication and leadership as things that only matter later.</li>
+</ul>
+<p class="links">Leads to: learning habits (Ch. 2), the technical stages in Ch. 3 to 11, and the long view of the same journey in Ch. 14.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Which four areas make up the skill set the book aims you at?</summary><p>Technical knowledge, execution, communication and leadership.</p></details>
+<details class="q keep"><summary>Why should a first task be small?</summary><p>Its purpose is to take you through the full path of change, review, test, deploy. A small task does that quickly and with little risk.</p></details>
+<details class="q keep"><summary>Why is a new hire well placed to improve onboarding documents?</summary><p>They follow the steps without background knowledge, so they hit every gap that experienced people no longer notice.</p></details>
+<details class="q keep"><summary>What marks the point where you are "competent" in the book's sense?</summary><p>You can take a loosely defined, team-level problem from design to production and support it with little guidance.</p></details>
+<p class="take">Takeaway: expect a staged journey, and measure yourself against the stage you are in.</p>
+<p class="dated"><b>Since 2021:</b> many teams now onboard remotely, so less is picked up by sitting near people and more depends on written documents and deliberate questions. AI coding assistants make the first code change easier, which shifts the hard part of ramp-up further toward context and judgment.</p>
+<button class="rev" type="button" data-ch="ch-1">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p1" id="ch-2" open>
+<summary><span class="n">02</span><span class="t">Getting to Conscious Competence</span><span class="ed">learning</span></summary>
+<div class="cb">
+<p class="why">Learning is the main job in your first year, so the chapter teaches how to learn and how to ask for help well.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Competence develops in four stages.</b> First you do not know what you do not know. Then you see the gaps. Then you can do the work with deliberate effort, which is conscious competence. Last, it becomes automatic. The aim of the early years is the third stage.</li>
+<li><b>Front-load your learning.</b> Early on, people expect you to be slow and to ask. Time spent learning systems and tools in the first months pays back on every later task, and that allowance shrinks as you become busier.</li>
+<li><b>Learn by doing, and by breaking things safely.</b> Run the code, step through it in a debugger, change something and watch what fails. Reading alone gives a false sense of understanding. Combine it with reading documents, watching talks, and pairing with or shadowing experienced engineers.</li>
+<li><b>Research first, then timebox.</b> Before asking, search the docs, code, tickets and chat history. Set a limit on how long you will struggle alone. Under the limit you waste nobody's time; past it you are wasting your own.</li>
+<li><b>Ask in a way that is cheap to answer.</b> Say what you are trying to do, what you tried and what happened. Prefer a team channel over a private message, so anyone can answer and the answer is searchable. Collect small questions and ask them together.</li>
+<li><b>Impostor syndrome and overconfidence are both miscalibration.</b> Impostor syndrome is feeling like a fraud despite evidence of ability. The Dunning-Kruger effect is the reverse: low skill hiding its own gaps. The remedy for both is outside feedback and a record of what you have actually done.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Conscious competence</dt><dd>You can do the task correctly, but it takes attention and effort.</dd>
+<dt>Timebox</dt><dd>A fixed limit on how long you spend before changing approach or asking.</dd>
+<dt>Shadowing</dt><dd>Following an experienced engineer through a task to see how they work.</dd>
+<dt>Pair programming</dt><dd>Two people working on the same code at the same time.</dd>
+<dt>Multicast, asynchronous</dt><dd>A message to a group that people answer when free, such as a team channel.</dd>
+<dt>Impostor syndrome</dt><dd>Persistent doubt about your ability despite evidence that you are capable.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A weak question: "The build is broken, can someone help?" Nobody can answer without a conversation. A strong one, sent to the team channel after 45 minutes of trying:
+<pre>Goal: run the payments service tests locally.
+Error: "connection refused :5432" on startup.
+Tried: restarted Docker, re-ran setup script,
+       checked the wiki page "Local setup".
+Guess: the test database container is not starting.
+Does anyone know where its config lives?</pre>
+It can be answered in one line, it shows you did the work, and the next person with the same error will find it by searching.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Staying stuck for a day to avoid looking ignorant.</li>
+<li>Asking before reading the error message or searching the docs.</li>
+<li>Sending questions as private messages, so knowledge stays in two heads.</li>
+<li>Interrupting someone who is concentrating for a question that could wait or be batched.</li>
+<li>Going to many conferences and meetups instead of practising on real code.</li>
+</ul>
+<p class="links">Builds on: Ch. 1. Used in: every later chapter, especially code review (Ch. 7), design (Ch. 10) and feedback from your manager (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the four stages of competence in order.</summary><p>Unconscious incompetence, conscious incompetence, conscious competence, unconscious competence.</p></details>
+<details class="q keep"><summary>What three things should a good question contain?</summary><p>What you are trying to achieve, what you already tried, and what happened, ideally with your best guess at the cause.</p></details>
+<details class="q keep"><summary>Why prefer a team channel over a direct message?</summary><p>More people can answer, nobody is interrupted, and the answer stays searchable for others.</p></details>
+<details class="q keep"><summary>How do impostor syndrome and the Dunning-Kruger effect differ?</summary><p>Impostor syndrome underrates real ability. Dunning-Kruger overrates low ability. Both are corrected by feedback from others.</p></details>
+<p class="take">Takeaway: struggle for a fixed time, then ask a question that shows your work.</p>
+<p class="dated"><b>Since 2021:</b> an AI assistant is now a reasonable first stop inside the timebox, for explaining unfamiliar code or errors. It does not know your company's systems or history, so the advice to ask people, in public channels, still holds. Treat its answers as leads to verify.</p>
+<button class="rev" type="button" data-ch="ch-2">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-3" open>
+<summary><span class="n">03</span><span class="t">Working with Code</span><span class="ed">existing code</span></summary>
+<div class="cb">
+<p class="why">Almost all professional work is changing code someone else wrote, and that needs a different method from writing new code.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Code decays unless you push back.</b> Software entropy is the tendency of a codebase to get messier with every change. Style rules, reviews and steady refactoring are how a team resists it. Without them, each change gets harder than the last.</li>
+<li><b>Technical debt is future work you owe.</b> It is the extra cost of changing code because of earlier shortcuts or earlier ignorance. Some debt is prudent and deliberate, taken on to meet a deadline with a plan to repay. Some is reckless or accidental. Only the first kind is a reasonable trade.</li>
+<li><b>Pay debt in small instalments.</b> Fix it alongside regular work, in separate small changes, where it is slowing the team down. To argue for larger fixes, state the problem, the cost of leaving it, the options and the proposed plan, in writing.</li>
+<li><b>Change legacy code by the legacy code change algorithm.</b> Legacy code here means code without tests. Find where the change goes, find where you can test, break the dependencies that stop you testing, write tests that pin down current behaviour, then change and refactor. The tests tell you if you broke something you did not understand.</li>
+<li><b>Leave code cleaner than you found it, in separate commits.</b> Small tidy-ups add up. Keep them apart from behaviour changes, so reviewers can see what each commit does and a revert does not undo both.</li>
+<li><b>Be pragmatic about refactoring.</b> Refactoring has a cost and a risk. Do it where you are working anyway and where it pays back soon. Stable code that nobody touches can stay ugly.</li>
+<li><b>Choose boring technology.</b> Mature tools have known failure modes, documentation and people who can run them. A new tool costs learning and operational surprises, so spend that budget only where it gives a real advantage.</li>
+<li><b>Resist the rewrite, and do not go rogue.</b> Rewrites take longer than planned, lose behaviour that was encoded in the old code, and deliver nothing until the end. Ignoring team standards, or forking a library without sending fixes upstream, saves you time today and charges the team later.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Software entropy</dt><dd>The drift of code toward disorder as changes accumulate.</dd>
+<dt>Technical debt</dt><dd>Outstanding work needed to fix shortcomings that make code harder to change.</dd>
+<dt>Legacy code</dt><dd>Code without tests, so changes cannot be checked automatically.</dd>
+<dt>Refactoring</dt><dd>Changing the structure of code without changing its behaviour.</dd>
+<dt>Fork</dt><dd>A separate copy of a codebase that evolves independently of the original.</dd>
+<dt>Boy Scout rule</dt><dd>Always leave the code a little cleaner than you found it.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You must add a discount rule to a 300-line <code>calculateInvoice()</code> function with no tests. It reads the database and calls a tax service directly, so it cannot run in a test.
+<br>1. <b>Change point:</b> the block that totals line items.
+<br>2. <b>Test point:</b> the function's return value.
+<br>3. <b>Break dependencies:</b> pass the order data and a tax calculator in as parameters instead of fetching them inside.
+<br>4. <b>Pin behaviour:</b> write tests that feed known orders and assert the totals the function produces today, even the odd ones.
+<br>5. <b>Change and refactor:</b> add the discount rule with a new test, then extract the totalling block into its own function.
+<br>Send steps 3 and 4 as one review and step 5 as another. If the discount is wrong, you revert one small commit.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Mixing reformatting, refactoring and a behaviour change in one commit.</li>
+<li>Changing untested code and relying on reading it to be sure nothing broke.</li>
+<li>Proposing a rewrite because the code is unpleasant to read.</li>
+<li>Introducing a new language or framework for one task because it is more interesting.</li>
+<li>Calling every piece of code you dislike "technical debt".</li>
+</ul>
+<p class="links">Leads to: tests (Ch. 6), reviewable changes (Ch. 7), complexity and evolvability (Ch. 11). Dependency forks reappear in Ch. 5.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>List the steps of the legacy code change algorithm.</summary><p>Identify change points, find test points, break dependencies, write tests, then make the change and refactor.</p></details>
+<details class="q keep"><summary>What separates prudent debt from reckless debt?</summary><p>Prudent debt is a conscious trade-off with known cost and an intention to repay. Reckless debt comes from carelessness or ignoring known good practice.</p></details>
+<details class="q keep"><summary>Why keep refactoring and behaviour changes in separate commits?</summary><p>Each is easier to review, and you can revert a faulty behaviour change without losing the clean-up, or the reverse.</p></details>
+<details class="q keep"><summary>Why is "boring" technology usually the better choice?</summary><p>Its problems are known and documented, and people already know how to operate it. New technology brings unknown failure modes and learning cost.</p></details>
+<p class="take">Takeaway: get the code under test first, then change it in small separate steps.</p>
+<p class="dated"><b>Since 2021:</b> AI assistants can draft characterisation tests and explain unfamiliar functions quickly, which lowers the cost of steps 2 to 4. They also make it cheap to produce large changes, so the discipline of small, separately reviewable commits matters more, not less.</p>
+<button class="rev" type="button" data-ch="ch-3">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-4" open>
+<summary><span class="n">04</span><span class="t">Writing Operable Code</span><span class="ed">production</span></summary>
+<div class="cb">
+<p class="why">Code that works on your laptop meets bad input, failing networks and tired operators in production, and it has to cope and explain itself.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Program defensively.</b> Assume inputs are wrong and calls fail. Avoid null values where you can, since every null is a crash waiting for a missed check. Make variables immutable so they cannot change under you. Use static types to catch mistakes before the code runs.</li>
+<li><b>Validate input at the boundary.</b> Check type, range, size and format as soon as data enters your code. Rejecting bad data early gives a clear error near the cause. Letting it through produces a confusing failure far away, or corrupt data.</li>
+<li><b>Use exceptions precisely: throw early, catch late.</b> Raise an error as soon as you detect a problem, using a specific exception type. Catch it only at a level that can do something useful, such as retrying or returning an error to the user. Never catch everything and carry on.</li>
+<li><b>Retry with backoff and jitter.</b> Retrying immediately piles load onto a struggling service. Wait longer after each attempt (backoff) and add randomness (jitter) so many clients do not retry in step. Cap the attempts.</li>
+<li><b>Make operations idempotent.</b> An idempotent operation gives the same result whether it runs once or several times. Retries are only safe when this holds, because you often cannot tell whether a failed call took effect. A common technique is a unique request ID that the server uses to ignore repeats.</li>
+<li><b>Log for the reader at 3 a.m.</b> Use levels (debug, info, warn, error) consistently. Put everything about an event in one line so it is not interleaved with other threads. Keep logging cheap. Never log passwords, tokens or personal data.</li>
+<li><b>Measure everything with metrics.</b> A counter only goes up (requests served). A gauge is a current value (queue length). A histogram records a distribution (response times, giving percentiles). Use the standard metrics library your company uses. Traces follow one request across services.</li>
+<li><b>Keep configuration boring.</b> Use a standard format, sensible defaults, and validation at startup with the loaded values logged. Keep configuration in version control and change it through the same review and deployment path as code. Never hand-edit it on a running machine.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Operable</dt><dd>Easy to run, observe and fix in production.</dd>
+<dt>Defensive programming</dt><dd>Writing code that expects misuse and failure.</dd>
+<dt>Idempotent</dt><dd>Safe to apply more than once with the same result.</dd>
+<dt>Backoff / jitter</dt><dd>Increasing delay between retries / random variation added to that delay.</dd>
+<dt>Counter, gauge, histogram</dt><dd>A value that only increases / a point-in-time value / a distribution of values.</dd>
+<dt>Trace</dt><dd>A record of one request's path through several services, made of timed spans.</dd>
+<dt>Observability</dt><dd>How well you can tell what a system is doing from its outputs.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A client charges a card through a payment service. The naive version retries at once, forever, and may charge twice.
+<pre>key = new_uuid()                 # same key on every attempt
+for attempt in range(5):
+    try:
+        return charge(card, amount, idempotency_key=key)
+    except Timeout:              # precise: only retry what is retryable
+        delay = min(8, 0.2 * 2**attempt)
+        sleep(delay * random())  # backoff with jitter
+raise PaymentUnavailable()       # give up loudly</pre>
+The key makes a repeat harmless: the server sees a key it already processed and returns the first result. Backoff and jitter stop a fleet of clients from hammering a service that is recovering. Only timeouts are retried. A "card declined" error is final and is not caught here.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Catching a broad exception, logging it, and continuing as if nothing happened.</li>
+<li>Retrying a non-idempotent call such as "send email" or "charge card".</li>
+<li>Logging a full request body that contains credentials or personal data.</li>
+<li>Inventing a custom configuration system, or one with logic and templating in it.</li>
+<li>Adding metrics only after the first incident.</li>
+</ul>
+<p class="links">Leads to: rollouts and circuit breakers (Ch. 8), incident handling (Ch. 9). Related: injecting clocks and avoiding sleeps in tests (Ch. 6).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does "throw early, catch late" mean?</summary><p>Raise an error at the point you detect it, and handle it only at a level that has enough context to respond properly.</p></details>
+<details class="q keep"><summary>Why add jitter to retry delays?</summary><p>Without it, clients that failed together retry together, producing repeated bursts of load on the recovering service.</p></details>
+<details class="q keep"><summary>Counter, gauge or histogram: which for request latency, and why?</summary><p>A histogram. Latency is a distribution, and you need percentiles such as p99, which a single number cannot give.</p></details>
+<details class="q keep"><summary>Why should configuration be logged and validated at startup?</summary><p>So a wrong or missing value fails immediately with a clear message, and so you can see what the running process actually loaded.</p></details>
+<p class="take">Takeaway: assume everything fails, and make sure the code tells you when it does.</p>
+<p class="dated"><b>Since 2021:</b> OpenTelemetry has become the common standard for emitting traces, metrics and logs, and structured (JSON) logging is the usual default. The principles in the chapter are unchanged; the tooling choice is now easier.</p>
+<button class="rev" type="button" data-ch="ch-4">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-5" open>
+<summary><span class="n">05</span><span class="t">Managing Dependencies</span><span class="ed">libraries</span></summary>
+<div class="cb">
+<p class="why">Most of the code you ship was written by strangers, and the way their versions interact can break your build without you changing a line.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>A dependency is code you rely on but do not control.</b> Each one saves you work and adds risk: bugs, security holes, licence terms and upgrade effort. The choice to add one deserves the same thought as writing the code yourself.</li>
+<li><b>Semantic versioning is a promise, loosely kept.</b> A version is MAJOR.MINOR.PATCH. A major bump signals breaking changes, a minor bump adds features compatibly, a patch fixes bugs. Maintainers make mistakes, so a "compatible" upgrade can still break you.</li>
+<li><b>Transitive dependencies are most of the tree.</b> Your dependencies have their own dependencies. You get all of them, and you did not choose them. Look at the full tree your build tool prints, not only the list you wrote.</li>
+<li><b>Dependency hell is conflict in that tree.</b> In a diamond dependency, two of your libraries need different, incompatible versions of a third. Most build tools pick one version silently, and the other library fails at runtime with a missing method. Circular dependencies, where libraries depend on each other, make builds fragile and upgrades tangled.</li>
+<li><b>Pin versions.</b> Record the exact version of every dependency, including transitive ones, usually in a lock file. Builds become reproducible, and upgrades happen when you decide, through a reviewed change, not when a maintainer publishes.</li>
+<li><b>Declare what you use, and scope it narrowly.</b> If your code imports a library, list it explicitly, even if it currently arrives transitively. Mark dependencies needed only for tests or builds as such, so they do not ship to production.</li>
+<li><b>Isolate when you must.</b> Vendoring copies a dependency's source into your repository. Shading relocates it under a private name inside your package. Both avoid conflicts, and both mean you now carry upgrades and security fixes yourself.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Transitive dependency</dt><dd>A dependency of one of your dependencies.</dd>
+<dt>Semantic versioning</dt><dd>A MAJOR.MINOR.PATCH scheme where each position signals a kind of change.</dd>
+<dt>Diamond dependency</dt><dd>Two libraries you use each requiring a different version of the same third library.</dd>
+<dt>Pinning</dt><dd>Fixing a dependency to one exact version.</dd>
+<dt>Lock file</dt><dd>A generated file recording the exact resolved version of every dependency.</dd>
+<dt>Vendoring</dt><dd>Copying a dependency's code into your own project.</dd>
+<dt>Shading</dt><dd>Bundling a dependency under a renamed namespace to avoid clashes.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Your service uses an HTTP client and a metrics library. Both depend on the same JSON library.
+<pre>your-service
+├── http-client 3.1   → json-lib 2.x
+└── metrics-lib 1.4   → json-lib 1.x</pre>
+The build tool resolves to json-lib 2.4. Everything compiles, because your own code never calls json-lib. In production the metrics library calls a method that was removed in 2.0 and crashes with "no such method". How to handle it: print the dependency tree to find the conflict; look for a metrics-lib release built against 2.x; if none exists, use a shaded build of one of the two libraries or replace one. Then pin the result so it cannot drift.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Using version ranges or "latest", so two builds of the same commit differ.</li>
+<li>Importing a library that you only have transitively, which vanishes when the parent upgrades.</li>
+<li>Adding a large dependency to use one small function.</li>
+<li>Trusting that a minor or patch version cannot break you.</li>
+<li>Vendoring or forking a library and then never updating it.</li>
+</ul>
+<p class="links">Builds on: forks and boring technology (Ch. 3). Leads to: versioned packages and immutable releases (Ch. 8), API compatibility (Ch. 11).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does each part of a semantic version signal?</summary><p>Major: incompatible changes. Minor: new, backward-compatible features. Patch: backward-compatible bug fixes.</p></details>
+<details class="q keep"><summary>Describe a diamond dependency and why it bites at runtime.</summary><p>Two of your libraries need incompatible versions of a third. The build keeps one version, so the library built against the other fails when it calls something that is missing or changed.</p></details>
+<details class="q keep"><summary>What do you gain by pinning every version?</summary><p>Reproducible builds and control over when upgrades happen. A change in someone else's release cannot alter your build unnoticed.</p></details>
+<details class="q keep"><summary>What is the cost of vendoring or shading?</summary><p>You take over responsibility for upgrades and security patches, and the package gets larger.</p></details>
+<p class="take">Takeaway: know your whole dependency tree, pin it, and add to it reluctantly.</p>
+<p class="dated"><b>Since 2021:</b> supply-chain security has become a first-order concern. The Log4Shell vulnerability in late 2021 showed how a deeply transitive library can expose everything above it. Automated update bots, vulnerability scanners and software bills of materials (inventories of everything in a build) are now routine. The book treats security lightly here, so add that lens yourself.</p>
+<button class="rev" type="button" data-ch="ch-5">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-6" open>
+<summary><span class="n">06</span><span class="t">Testing</span><span class="ed">verification</span></summary>
+<div class="cb">
+<p class="why">Tests are how a team changes code without fear, and badly written ones destroy that trust.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Tests do more than catch bugs.</b> They protect existing behaviour from later changes, push you toward code with clear interfaces, show readers how the code is meant to be used, and serve as a record of what was promised.</li>
+<li><b>Different test types answer different questions.</b> Unit tests check one small piece in isolation and run in milliseconds. Integration tests check that pieces work together. System tests exercise the whole product from the outside. Performance tests measure speed and behaviour under load. Acceptance tests check that the customer's requirement is met.</li>
+<li><b>Lean on tools, lightly.</b> Use the team's test framework for setup, assertions and reporting. Mocks stand in for real dependencies, but heavy mocking tests your assumptions about a dependency, not the dependency. Linters and static analysers find whole classes of bugs without running anything.</li>
+<li><b>Treat test code as real code.</b> Give each test one clear purpose and a name that says what it checks. Test behaviour through public interfaces, so tests survive refactoring. Cover failure paths, not only the happy path.</li>
+<li><b>Do not chase coverage.</b> Coverage is the share of code that tests execute. It shows what is untested, but a high number does not mean the tests assert anything useful. Put effort where a bug would be costly or the logic is intricate.</li>
+<li><b>A flaky test is a broken test.</b> A test that passes and fails on the same code teaches the team to ignore failures. The causes are known: randomness, real clocks, sleeps, network calls, shared state and reliance on execution order.</li>
+<li><b>Engineer nondeterminism out.</b> Seed random generators with a fixed value and log the seed. Pass the clock in so tests control time. Wait on a condition instead of sleeping. Give each test its own temporary files, database names and ports (ask the OS for a free one). Clean up afterward. Never assume test order.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Unit test</dt><dd>A fast test of one small piece of code in isolation.</dd>
+<dt>Integration test</dt><dd>A test of several components working together.</dd>
+<dt>Mock</dt><dd>A stand-in object that imitates a real dependency and records how it was called.</dd>
+<dt>Code coverage</dt><dd>The proportion of code executed by the test suite.</dd>
+<dt>Flaky test</dt><dd>A test whose result varies without any code change.</dd>
+<dt>Deterministic</dt><dd>Always giving the same result for the same input.</dd>
+<dt>Dependency injection</dt><dd>Passing a component's collaborators in from outside, so tests can substitute them.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A function decides whether a session has expired. The first version reads the system clock, so the test sleeps.
+<pre># flaky and slow
+def is_expired(session):
+    return time.now() - session.created &gt; 30 * 60
+
+def test_expiry():
+    s = Session(created=time.now())
+    sleep(1801)                # 30 minutes of CI time
+    assert is_expired(s)</pre>
+Inject the clock instead.
+<pre>def is_expired(session, clock):
+    return clock.now() - session.created &gt; 30 * 60
+
+def test_expiry():
+    clock = FakeClock(start=1000)
+    s = Session(created=clock.now())
+    clock.advance(30 * 60 + 1)
+    assert is_expired(s, clock)
+    # also test the boundary: exactly 30 minutes is not expired</pre>
+The test now runs instantly, gives the same answer every time, and can check the exact boundary. Production code passes the real clock.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Re-running a flaky test until it passes instead of fixing or removing it.</li>
+<li>Calling a real remote service from a unit test.</li>
+<li>Asserting on private implementation details, so every refactor breaks tests.</li>
+<li>Mocking so much that the test only proves the mocks were called.</li>
+<li>Hard-coding a port or file path, so tests fail when run in parallel.</li>
+<li>Treating a coverage percentage as the goal.</li>
+</ul>
+<p class="links">Builds on: legacy code needs tests first (Ch. 3). Leads to: reviewing tests (Ch. 7), test plans in designs (Ch. 10), automated delivery (Ch. 8).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Give three uses of tests besides finding bugs.</summary><p>Protecting behaviour against future changes, encouraging cleaner design, and documenting how code is meant to be used.</p></details>
+<details class="q keep"><summary>List five sources of nondeterminism in tests.</summary><p>Any five of: unseeded randomness, real clocks, sleeps and timeouts, remote calls, leaked sockets or file handles, fixed ports, shared file or database paths, leftover state, and dependence on test order.</p></details>
+<details class="q keep"><summary>How do you test time-dependent code without sleeping?</summary><p>Pass a clock into the code and use a fake clock in tests that you can advance by hand.</p></details>
+<details class="q keep"><summary>Why is high coverage not proof of good tests?</summary><p>Coverage only records that lines ran. Tests can execute code without asserting anything meaningful about the result.</p></details>
+<p class="take">Takeaway: a test is only worth having if a failure always means something.</p>
+<p class="dated"><b>Since 2021:</b> AI tools generate tests quickly, and they tend to produce tests that restate the current implementation, including its bugs. Review generated tests for what they actually assert. Throwaway containers for real databases in integration tests have also become common, which reduces the need for heavy mocking.</p>
+<button class="rev" type="button" data-ch="ch-6">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-7" open>
+<summary><span class="n">07</span><span class="t">Code Reviews</span><span class="ed">collaboration</span></summary>
+<div class="cb">
+<p class="why">Review is where a team shares knowledge and keeps quality up, and it goes badly when either side handles it carelessly.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Review exists mainly to spread knowledge.</b> It does catch bugs, but its larger effects are that more than one person understands each change, that style stays consistent, and that newer engineers learn from both giving and receiving comments.</li>
+<li><b>As author, make the change easy to review.</b> Keep it small and about one thing. Write a title and description that say what changed, why, and how it was tested. Read your own diff first and remove debug leftovers. Make sure tests pass before asking for anyone's time.</li>
+<li><b>De-risk early with a draft.</b> If you are unsure of the approach, share an unfinished change marked as a draft and ask about direction. Hearing "wrong approach" after a day is cheap. Hearing it after two weeks is not. For a large change, walk reviewers through it in person.</li>
+<li><b>Do not get attached.</b> Comments are about the code, not about you. Assume good intent, answer every comment, and say so when you disagree, with reasons. You do not have to accept rudeness; raise it with the person or your manager.</li>
+<li><b>Own getting it merged.</b> If a review sits idle, follow up politely. The change is your responsibility until it is in.</li>
+<li><b>As reviewer, respond quickly and understand before judging.</b> A waiting review blocks someone. Triage requests as they arrive and set aside regular time. Read the description, understand the purpose, and pull the code and run it if the diff alone is not enough.</li>
+<li><b>Give graded, specific, kind feedback.</b> Mark each comment as a blocking issue, a suggestion, or a nitpick, so the author knows what must change. Say why and offer an alternative. Point out what is good. Review the tests as well as the code.</li>
+<li><b>Never rubber-stamp, and drive to a conclusion.</b> Approving without reading gives false assurance. If you cannot review properly, say so. Equally, do not hold a change hostage to perfection: once the real issues are fixed, approve it. If a thread goes back and forth, talk directly.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Pull request</dt><dd>A proposed change submitted for review before merging. Also called a change request or merge request.</dd>
+<dt>Draft review</dt><dd>An unfinished change shared for early feedback, not for approval.</dd>
+<dt>Nitpick</dt><dd>A minor, optional comment, usually about style.</dd>
+<dt>Rubber-stamping</dt><dd>Approving a change without really examining it.</dd>
+<dt>Blocking issue</dt><dd>A problem that must be fixed before the change is approved.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Three comments on the same line of a change that loops over users and queries the database for each one.
+<br><b>Unhelpful:</b> "This is slow. Fix it."
+<br><b>Unclear weight:</b> "Maybe use a join here?"
+<br><b>Useful:</b> "<i>Issue (blocking):</i> this runs one query per user, so the page for a 5,000-user account makes 5,000 queries. Could we fetch the orders for all user IDs in one query and group them in memory? Happy to pair on it. Nice job on the test cases for empty accounts, by the way."
+<br>The last one states the severity, explains the consequence with a number, proposes a direction, and acknowledges good work. The author knows exactly what is needed to get approval.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Submitting a 2,000-line change that mixes several concerns.</li>
+<li>Pushing a review just to trigger the CI tests, spending reviewers' attention on unready code.</li>
+<li>Taking comments personally, or silently ignoring them.</li>
+<li>As reviewer: approving unread, or blocking on personal style preferences.</li>
+<li>Reviewing the code and skipping the tests.</li>
+<li>Arguing in comment threads for days instead of having a five-minute call.</li>
+</ul>
+<p class="links">Builds on: small separate commits (Ch. 3), tests (Ch. 6), asking well (Ch. 2). Parallels: design review (Ch. 10).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What should a change description tell the reviewer?</summary><p>What changed, why it was needed, and how it was tested, plus anything the reviewer should look at closely.</p></details>
+<details class="q keep"><summary>When should you send a draft review?</summary><p>When you are unsure about the approach or the change is risky, so you get feedback on direction before investing in the full implementation.</p></details>
+<details class="q keep"><summary>What three weights can a review comment carry?</summary><p>An issue that must be fixed, a suggestion the author may take, and a nitpick that is minor and optional.</p></details>
+<details class="q keep"><summary>Why is rubber-stamping harmful?</summary><p>It records an approval that implies checking happened when it did not, so defects pass with false confidence and no knowledge is shared.</p></details>
+<p class="take">Takeaway: authors make changes small and clear; reviewers say what matters, why, and how much.</p>
+<p class="dated"><b>Since 2021:</b> AI review bots now leave first-pass comments on style and obvious bugs, and much submitted code is partly machine-written. Neither changes who is accountable. The author must understand every line they submit, and the human reviewer's job moves toward intent, design and risk.</p>
+<button class="rev" type="button" data-ch="ch-7">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-8" open>
+<summary><span class="n">08</span><span class="t">Delivering Software</span><span class="ed">shipping</span></summary>
+<div class="cb">
+<p class="why">Merged code has no value until it is running for users, and getting it there safely is a discipline of its own.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Delivery has four phases.</b> Build turns source into packages. Release publishes a build as available. Deploy puts it on the machines that run it. Rollout shifts users onto it. Keeping deploy and rollout separate is the key idea: code can be on servers without yet serving anyone.</li>
+<li><b>Prefer short-lived branches.</b> In trunk-based development everyone merges small changes into the main branch often, so integration problems surface early. Long-lived feature or release branches postpone merge pain and need extra process. Unfinished work on trunk is hidden behind a flag.</li>
+<li><b>Version and package deliberately.</b> Every build gets a unique version. Package code, configuration and other resources separately, so each can change and ship on its own schedule.</li>
+<li><b>Releases are immutable and frequent.</b> Never republish different contents under an existing version, or two people with "1.4.2" have different software. Release often, because a small release contains fewer changes to suspect when something breaks. Own your release through to production, and publish a changelog.</li>
+<li><b>Automate deployment and make it atomic.</b> A scripted deployment runs the same way each time and records what it did. Atomic means it fully succeeds or leaves the old version intact, with no half-installed state. Services should be deployable independently of each other.</li>
+<li><b>Roll out gradually and watch.</b> Expose the new version to a small share of traffic, compare error rates, latency and business metrics against the old one, then widen. Know how to roll back before you start.</li>
+<li><b>Use the rollout toolkit.</b> A feature flag switches a code path on or off at runtime, for some or all users. A circuit breaker stops calls to a failing dependency and falls back. A canary sends a slice of traffic to the new version. Blue-green runs two full environments and switches between them. Dark launch sends real traffic to new code but discards its output.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Trunk-based development</dt><dd>Everyone integrates small changes into one main branch frequently.</dd>
+<dt>Immutable release</dt><dd>A published version whose contents never change.</dd>
+<dt>Atomic deployment</dt><dd>A deployment that either completes entirely or has no effect.</dd>
+<dt>Feature flag</dt><dd>A runtime switch that enables or disables a code path.</dd>
+<dt>Canary</dt><dd>A new version given a small share of traffic to detect problems early.</dd>
+<dt>Blue-green deployment</dt><dd>Two identical environments, with traffic switched from the old to the new.</dd>
+<dt>Circuit breaker</dt><dd>Logic that stops calling a failing dependency for a while and uses a fallback.</dd>
+<dt>Dark launch</dt><dd>Running new code on real traffic without showing users its results.</dd>
+<dt>CI/CD</dt><dd>Continuous integration and continuous delivery: automated build, test and deployment on every change.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You are replacing the search ranking function. A safe path, in order:
+<br>1. Merge the new ranker to trunk behind a flag that is off. It deploys with the next release and serves nobody.
+<br>2. <b>Dark launch:</b> for 5% of requests, run both rankers, return the old result, and log how the two differ and how long each took.
+<br>3. Turn the flag on for employees, then 1% of users, then 10%, 50%, 100%, checking click-through, latency and errors at each step.
+<pre>if flags.enabled("new_ranker", user):
+    results = new_rank(query)
+else:
+    results = old_rank(query)</pre>
+4. If a metric drops, turn the flag off. No redeploy is needed, so recovery takes seconds.
+<br>5. Once at 100% and stable, delete the flag and the old ranker. Leftover flags are debt.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Treating "merged" as "done" and not watching the change reach production.</li>
+<li>Deploying to all users at once, so the first signal of a problem is an outage.</li>
+<li>Rebuilding or overwriting an existing version number.</li>
+<li>Manual deployment steps that live in one person's memory.</li>
+<li>Leaving old feature flags in the code indefinitely.</li>
+<li>Deploying a change that must go out to two services at the same instant.</li>
+</ul>
+<p class="links">Builds on: versions (Ch. 5), tests (Ch. 6), metrics and configuration (Ch. 4). Leads to: incidents from bad rollouts (Ch. 9), rollout plans in designs (Ch. 10), compatible changes (Ch. 11).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the four delivery phases and what each does.</summary><p>Build: compile and package. Release: publish the package. Deploy: install it where it runs. Rollout: move user traffic onto it.</p></details>
+<details class="q keep"><summary>Why separate deployment from rollout?</summary><p>So new code can sit in production without serving users, be exposed gradually, and be switched off quickly without another deployment.</p></details>
+<details class="q keep"><summary>How does a canary differ from blue-green?</summary><p>A canary gives the new version a small slice of traffic alongside the old. Blue-green stands up a full second environment and switches all traffic to it, with the old one kept for rollback.</p></details>
+<details class="q keep"><summary>Why must releases be immutable?</summary><p>A version number must always mean the same contents. Otherwise builds are not reproducible and you cannot know what is running.</p></details>
+<p class="take">Takeaway: ship small, ship often, and let users onto new code a few at a time.</p>
+<p class="dated"><b>Since 2021:</b> containers and declarative deployment (often called GitOps, where the desired state lives in a repository) are the common default, and many teams track delivery with the DORA measures: deployment frequency, lead time, change failure rate and time to restore. The four-phase model still describes what those tools automate.</p>
+<button class="rev" type="button" data-ch="ch-8">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-9" open>
+<summary><span class="n">09</span><span class="t">Going On-Call</span><span class="ed">operations</span></summary>
+<div class="cb">
+<p class="why">Sooner or later you will be the person responsible when production breaks, and there is a method for that moment.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>On-call is a rotation with an escalation path.</b> Engineers take turns being the first responder for a period. Alerts page the primary; if they do not respond, a secondary and then a manager are paged. You shadow someone before taking a shift alone.</li>
+<li><b>While on-call, be reachable and stay shallow.</b> Keep your laptop and a connection close, and respond within the agreed time. Do not start work needing long concentration, because interruptions are the job. Pass open issues to the next person with written notes.</li>
+<li><b>Prioritise by impact.</b> Teams rank problems by severity, from "critical for many users, act now" down to "minor, handle in working hours". Deal with the highest first and say explicitly what you are deferring.</li>
+<li><b>Communicate clearly and write as you go.</b> Post short, factual updates at regular intervals, even if the update is "no change". Keep a timestamped record of what you saw and did. It coordinates helpers now and becomes the timeline for the review later.</li>
+<li><b>Incidents have five phases.</b> Triage: how bad is it and who is affected. Coordination: get the right people, with one person in charge. Mitigation: reduce the harm. Resolution: remove the underlying cause. Follow-up: analyse and prevent.</li>
+<li><b>Mitigate first, diagnose second.</b> The first goal is to stop the damage, by rolling back, turning off a flag, shifting traffic or adding capacity. You do not need to understand the cause to do that. Capture logs and state for later, but do not make users wait while you investigate.</li>
+<li><b>Follow up without blame.</b> A postmortem records the timeline, the impact, the causes and the actions that will prevent a repeat. It looks at how the system allowed the mistake, not who made it, because people who fear blame hide information.</li>
+<li><b>Support is part of the rotation, and heroics are a warning sign.</b> On-call often includes answering questions from users and other teams; track them and fix repeated ones with documentation. One person repeatedly saving the day burns out and hides a system that needs fixing. Ask for help early and hand over when tired.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Paging</dt><dd>An urgent alert sent to the on-call engineer's phone.</dd>
+<dt>Escalation</dt><dd>Passing an issue to someone with more context or authority when needed.</dd>
+<dt>Runbook</dt><dd>Written steps for diagnosing and handling a known kind of problem.</dd>
+<dt>Incident commander</dt><dd>The one person coordinating the response and making decisions.</dd>
+<dt>Mitigation</dt><dd>Action that reduces the impact without necessarily fixing the cause.</dd>
+<dt>Postmortem</dt><dd>A written review of an incident covering what happened, why, and what will change.</dd>
+<dt>SLO</dt><dd>Service level objective: a target for reliability or speed, such as 99.9% of requests succeeding.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">02:10. You are paged: checkout error rate is 30%.
+<br><b>Triage:</b> the dashboard shows it began at 02:02 and affects all regions. That is top severity.
+<br><b>Coordination:</b> you open an incident channel, state that you are in charge, and page the payments on-call. First update: "Checkout failing for about 30% of users since 02:02. Investigating. Next update 02:25."
+<br><b>Mitigation:</b> the deploy log shows a release at 02:00. You do not know that it is the cause, but it is the cheapest thing to try. You roll it back. By 02:20 errors are at normal levels. You post that.
+<br><b>Resolution:</b> next morning the team finds the release shortened a timeout below the payment provider's normal response time. The timeout is fixed and re-released through a gradual rollout.
+<br><b>Follow-up:</b> the postmortem notes that the release went to everyone at once, and that detection took eight minutes. Actions: canary stage for this service; alert on checkout errors at 5%.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Debugging the root cause while users are still affected and a rollback is available.</li>
+<li>Going quiet during an incident, so others cannot tell if anyone is working on it.</li>
+<li>Several people making changes at once with no one coordinating.</li>
+<li>Not writing down what you did, then being unable to reconstruct the timeline.</li>
+<li>Soldiering on alone for hours instead of escalating.</li>
+<li>Writing a postmortem that names a culprit and lists no system changes.</li>
+</ul>
+<p class="links">Builds on: logs, metrics and traces (Ch. 4), rollbacks and flags (Ch. 8). Leads to: backlog items from follow-up (Ch. 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>Name the five phases of handling an incident.</summary><p>Triage, coordination, mitigation, resolution and follow-up.</p></details>
+<details class="q keep"><summary>What is the difference between mitigation and resolution?</summary><p>Mitigation reduces the impact now, for example by rolling back. Resolution removes the underlying cause so it does not recur.</p></details>
+<details class="q keep"><summary>Why send updates when nothing has changed?</summary><p>Silence looks the same as nobody working on it. Regular updates let others plan and stop them interrupting you to ask.</p></details>
+<details class="q keep"><summary>Why are postmortems blameless?</summary><p>Blame makes people hide mistakes and details. Focusing on how the system let the error through produces honest accounts and fixes that last.</p></details>
+<p class="take">Takeaway: stop the harm first, keep people informed, and fix the system afterward.</p>
+<p class="dated"><b>Since 2021:</b> incident tooling inside chat (automatic channels, timelines, status updates) is widespread, and AI assistants can summarise logs and draft timelines. Decisions about mitigation and the judgment about risk still sit with the on-call engineer.</p>
+<button class="rev" type="button" data-ch="ch-9">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-10" open>
+<summary><span class="n">10</span><span class="t">Technical Design Process</span><span class="ed">design</span></summary>
+<div class="cb">
+<p class="why">Bigger changes need agreement before code is written, and the design process is how a team reaches it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Design moves like a cone, from solitary to shared.</b> You begin with a loose idea and a lot of uncertainty, working mostly alone. As the idea firms up you involve a few teammates, then the team, then other teams. Each widening adds certainty and feedback. It loops back often.</li>
+<li><b>Define the problem before the solution.</b> Write down what is wrong, for whom, why it matters now, and what is out of scope. Many design disagreements are really disagreements about the problem. Ask stakeholders, and do not assume the first statement of the problem is the real one.</li>
+<li><b>Research, then experiment.</b> Find out how others solved it: existing internal systems, open source, papers, colleagues. Then write throwaway prototypes to test the riskiest assumptions. A prototype answers a question and is then discarded.</li>
+<li><b>Give it time.</b> Good design needs stretches of uninterrupted thought and breaks in between. Ideas improve after you step away. A design produced in one afternoon is usually the first idea, not the best.</li>
+<li><b>Write a design document for consequential changes.</b> Not every change needs one. Write one when the work is large, hard to undo, or affects other teams. Writing serves two purposes: it forces you to think clearly, and it tells others what you intend and records why.</li>
+<li><b>Use a template so nothing is skipped.</b> A typical document covers: introduction, current state, motivation, requirements, possible solutions, the proposed solution, design and architecture, test plan, rollout plan, open questions. The alternatives section matters most to reviewers, because it shows the trade-offs you weighed.</li>
+<li><b>Collaborate with no surprises.</b> Talk to the people affected before any formal review, so the review confirms what was already discussed. Hold discussions to generate ideas early. Know how your team approves designs. Contribute to other people's designs by reading and asking questions.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Design document</dt><dd>A written proposal describing a problem, options and a chosen approach. Also called an RFC or design doc.</dd>
+<dt>Stakeholder</dt><dd>Anyone affected by, or with a say in, the change.</dd>
+<dt>Prototype / spike</dt><dd>Throwaway code written to answer a specific question.</dd>
+<dt>Requirements</dt><dd>What the solution must do, including limits on performance, cost and security.</dd>
+<dt>Rollout plan</dt><dd>How the change will be introduced, and reversed if needed.</dd>
+<dt>Design review</dt><dd>The step where others examine and approve the proposal.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Customers complain that CSV exports of large accounts time out.
+<br><b>Problem:</b> exports over about 50,000 rows exceed the 30-second request limit. This affects 4% of accounts, which include the largest customers. Out of scope: new export formats.
+<br><b>Research:</b> the reporting team already runs a job queue. Experiment: a one-day prototype shows a background job writes 1 million rows in 40 seconds.
+<br><b>Options:</b> (a) raise the timeout: quick, but ties up web servers and only moves the limit. (b) paginate the export: simple, but customers get many files. (c) run the export as a background job and email a download link: more work, no size limit, reuses the queue.
+<br><b>Proposal:</b> (c). <b>Test plan:</b> unit tests for the job, a load test at 5 million rows. <b>Rollout:</b> behind a flag, large accounts first, old path kept for two weeks. <b>Open question:</b> how long to keep the files.
+<br>Before the review, you show the draft to the reporting team who own the queue. They raise a capacity limit, and you add it to the requirements.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Starting the document at the solution, with no agreed problem statement.</li>
+<li>Listing no alternatives, or only weak ones to make the choice look obvious.</li>
+<li>Letting a prototype quietly become the production system.</li>
+<li>Surprising a dependent team in the review meeting.</li>
+<li>Writing a design document for a trivial change, or none for a large one.</li>
+<li>Never updating the document after the implementation diverged.</li>
+</ul>
+<p class="links">Builds on: asking and drafts (Ch. 2, 7), boring technology (Ch. 3), tests (Ch. 6), rollouts (Ch. 8). Leads to: what makes a design good (Ch. 11), breaking it into tasks (Ch. 12).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What does the design "cone" describe?</summary><p>How a design starts as uncertain, independent work and progressively involves more people and gains certainty, with loops back along the way.</p></details>
+<details class="q keep"><summary>When does a change deserve a design document?</summary><p>When it is large, hard to reverse, risky, or affects other teams or systems.</p></details>
+<details class="q keep"><summary>What are the two purposes of writing a design document?</summary><p>To clarify your own thinking, and to communicate and record the decision and its reasons for others.</p></details>
+<details class="q keep"><summary>Why talk to stakeholders before the formal review?</summary><p>So objections surface early and privately, while they are cheap to address, and the review does not derail on surprises.</p></details>
+<p class="take">Takeaway: agree on the problem in writing, show the options you rejected, and surprise nobody.</p>
+<p class="dated"><b>Since 2021:</b> many teams also keep short architecture decision records, one page per decision, next to the code. AI tools can draft a design document from notes in minutes. The useful parts, the problem definition and the honest trade-offs, still have to come from you and the people affected.</p>
+<button class="rev" type="button" data-ch="ch-10">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p2" id="ch-11" open>
+<summary><span class="n">11</span><span class="t">Creating Evolvable Architectures</span><span class="ed">architecture</span></summary>
+<div class="cb">
+<p class="why">Requirements always change, so the best design is the one that is cheapest to change later.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Complexity is the enemy, and it has three causes.</b> High dependency: code relies on many other parts, so changes ripple. High obscurity: you cannot tell what a change will do or where behaviour lives. High inertia: the more a thing is used, the harder it is to change. Each makes the next change slower and riskier.</li>
+<li><b>You aren't gonna need it (YAGNI).</b> Do not build for needs you only imagine. Speculative flexibility adds code to maintain now, and the guess is usually wrong. Build the simple thing, and make it easy to extend when a real need appears.</li>
+<li><b>Follow the principle of least astonishment.</b> Code and APIs should behave the way a reasonable user expects. Use conventional names and standard behaviour. Clever, implicit or magical behaviour saves typing and costs every future reader.</li>
+<li><b>Encapsulate domain knowledge.</b> Group code by business area, such as billing or inventory, and keep each area's rules behind a clear interface. A change to how tax works should touch one module. If it touches ten, knowledge has leaked.</li>
+<li><b>Keep APIs small and well defined.</b> Every method or field you expose is a promise you must keep. Expose the minimum, describe it in an explicit schema or interface definition, and add more only when asked.</li>
+<li><b>Keep API changes compatible, and version when you cannot.</b> Backward compatible means new code accepts what old clients send. Forward compatible means old code tolerates what new clients send. Adding optional fields is safe. Removing, renaming or making fields required breaks someone. A breaking change needs a new version and a migration period.</li>
+<li><b>Isolate databases.</b> When several applications read and write the same tables, the schema becomes a shared API that nobody can change. Give each service its own database and let others go through its interface.</li>
+<li><b>Use schemas and migrate them in compatible steps.</b> An explicit schema catches bad data at write time. Schema changes should be scripted, versioned and automated. Since code and database cannot change at the same instant, split a change so each step works with both old and new code.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Evolvability</dt><dd>How easily a system can be changed as needs change.</dd>
+<dt>YAGNI</dt><dd>"You aren't gonna need it": do not build for hypothetical requirements.</dd>
+<dt>Least astonishment</dt><dd>Design so behaviour matches what users would naturally expect.</dd>
+<dt>Encapsulation</dt><dd>Hiding internal details behind an interface.</dd>
+<dt>Backward / forward compatible</dt><dd>New code works with old data or clients / old code works with new data or clients.</dd>
+<dt>Schema migration</dt><dd>A controlled, scripted change to a database's structure.</dd>
+<dt>Coupling</dt><dd>The degree to which one part depends on the details of another.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">Rename the column <code>users.name</code> to <code>full_name</code> without downtime. A single rename breaks every running server that still reads <code>name</code>. Do it as a sequence in which each step is safe to deploy alone and to roll back:
+<pre>1. Migration: ADD COLUMN full_name (nullable)
+2. Deploy code that writes both columns, reads name
+3. Backfill: UPDATE users SET full_name = name
+              WHERE full_name IS NULL   (in batches)
+4. Deploy code that reads full_name, still writes both
+5. Deploy code that writes only full_name
+6. Migration: DROP COLUMN name</pre>
+At every point, the old and new versions of the code both work against the current schema. It is slower than one statement, and it is the price of never taking the system down. The same expand-then-contract pattern applies to changing an API field.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Building a plug-in system, or a generic framework, for a need that has one known case.</li>
+<li>Letting another team read your tables directly "just for now".</li>
+<li>Removing or renaming an API field because your own client no longer uses it.</li>
+<li>Deploying code that needs a schema change before the migration has run.</li>
+<li>Surprising behaviour, such as a getter that writes to the database.</li>
+<li>Exposing internal data structures in a public API.</li>
+</ul>
+<p class="links">Builds on: entropy and debt (Ch. 3), semantic versions (Ch. 5), independent deployment (Ch. 8), design documents (Ch. 10). For depth on data systems, see your DDIA notes on encoding and evolution.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What three things make a system complex?</summary><p>High dependency, high obscurity and high inertia.</p></details>
+<details class="q keep"><summary>Why does YAGNI lead to more evolvable code, not less?</summary><p>Simple code with no speculative features is smaller and easier to change when the real requirement arrives, which rarely matches the guess.</p></details>
+<details class="q keep"><summary>Which API changes are safe, and which break clients?</summary><p>Safe: adding optional fields or new endpoints. Breaking: removing or renaming fields, changing types, or making something required.</p></details>
+<details class="q keep"><summary>Why should services not share a database?</summary><p>The schema becomes an unmanaged API. Any change can break another application, so nobody can evolve it, and one application's load affects the others.</p></details>
+<p class="take">Takeaway: build the simple thing behind a small interface, and change it in compatible steps.</p>
+<p class="dated"><b>Since 2021:</b> the pendulum has swung somewhat back from microservices toward well-structured single deployments ("modular monoliths") for small teams, which fits the chapter's advice on simplicity and encapsulation. The compatibility and migration rules apply whichever shape you choose.</p>
+<button class="rev" type="button" data-ch="ch-11">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-12" open>
+<summary><span class="n">12</span><span class="t">Agile Planning</span><span class="ed">planning</span></summary>
+<div class="cb">
+<p class="why">Your work is scheduled through a planning process, and you take part in its meetings every week, so you should know what each is for.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Agile is a set of values, not a rulebook.</b> It prefers working software, collaboration with customers and responding to change over heavy up-front plans and documents. The practical core is short cycles: build a little, show it, adjust.</li>
+<li><b>Scrum and Kanban are the common frameworks.</b> Scrum works in fixed iterations called sprints, usually two weeks, each with planning, daily check-ins, a review and a retrospective. Kanban has no iterations. Work flows through columns on a board, with a limit on how much can be in progress at once. Most teams run a blend.</li>
+<li><b>User stories describe a need, tasks describe the work.</b> A story says who wants what and why, with acceptance criteria that define "done". It is broken into tasks small enough to finish in a day or two. A spike is a timeboxed task to investigate an unknown.</li>
+<li><b>Story points measure relative size.</b> Points compare items to each other by effort and uncertainty. They are not hours. The team's past points per sprint, its velocity, shows roughly how much fits in the next one. Comparing points between teams is meaningless.</li>
+<li><b>Triage the backlog, then plan the sprint.</b> The backlog is the ordered list of candidate work. Regular triage keeps it sorted, sized and free of stale items. In sprint planning, the team pulls from the top what its capacity allows and commits to it. Leave slack for on-call, support and surprises.</li>
+<li><b>Stand-ups are for coordination.</b> A short daily meeting where each person says what they did, what is next and what is blocking them. Its value is finding blockers and overlaps. Detailed discussion goes to a follow-up with only the people concerned.</li>
+<li><b>Reviews show the work; retrospectives improve the process.</b> In a sprint review the team demonstrates what was finished and gets feedback. In a retrospective it discusses what went well and badly, and picks a small number of concrete changes to try.</li>
+<li><b>Roadmaps cover the longer horizon.</b> Quarterly or yearly plans set direction and priorities. They are coarse estimates that will change, not commitments at task level.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Sprint</dt><dd>A fixed-length iteration, commonly two weeks.</dd>
+<dt>Backlog</dt><dd>The prioritised list of work not yet started.</dd>
+<dt>User story</dt><dd>A short statement of a user's need and the reason for it.</dd>
+<dt>Acceptance criteria</dt><dd>The conditions that must be true for a story to count as done.</dd>
+<dt>Story point</dt><dd>A relative unit of size combining effort, complexity and uncertainty.</dd>
+<dt>Velocity</dt><dd>The points a team typically completes per sprint.</dd>
+<dt>Spike</dt><dd>A timeboxed investigation to reduce uncertainty.</dd>
+<dt>Retrospective</dt><dd>A meeting to reflect on how the team worked and what to change.</dd>
+<dt>Work-in-progress limit</dt><dd>A cap on items in a stage at once, used in Kanban.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex"><b>Story:</b> as an account admin, I want to export users as CSV, so that I can audit access. <b>Acceptance:</b> includes name, email, role and last login; works for 100,000 users; only admins can run it.
+<br><b>Tasks:</b> (1) spike, one day: can the existing job queue handle it? (2) export job, (3) permission check, (4) download page, (5) load test.
+<br><b>Sizing:</b> the team compares it with a past story. "Password reset was a 3. This has more unknowns." They settle on 5.
+<br><b>Planning:</b> velocity is about 30. Two people are on-call or on leave part of the sprint, so the team plans 22 points and takes this story plus four others. Committing to 30 would have meant carrying work over and learning nothing about real capacity.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Converting story points to hours, or comparing velocity across teams.</li>
+<li>Turning stand-up into a status report to the manager or a design debate.</li>
+<li>Planning a sprint at 100% capacity.</li>
+<li>Stories with no acceptance criteria, so "done" is argued at the end.</li>
+<li>Retrospectives that list complaints and change nothing.</li>
+<li>Following the rituals rigidly when they no longer help the team.</li>
+</ul>
+<p class="links">Builds on: timeboxing (Ch. 2), design breakdown (Ch. 10), on-call load (Ch. 9). Leads to: goals and progress with your manager (Ch. 13).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>How do Scrum and Kanban differ?</summary><p>Scrum plans work into fixed-length sprints with set ceremonies. Kanban is a continuous flow across board columns with limits on work in progress.</p></details>
+<details class="q keep"><summary>What do story points measure, and what do they not?</summary><p>Relative size, including effort and uncertainty, compared with other items. They are not hours and are not comparable between teams.</p></details>
+<details class="q keep"><summary>What is a stand-up for?</summary><p>Quick daily coordination: what is done, what is next, and what is blocked, so the team can unblock each other.</p></details>
+<details class="q keep"><summary>How does a sprint review differ from a retrospective?</summary><p>The review looks at the product: what was built. The retrospective looks at the process: how the team worked and what to change.</p></details>
+<p class="take">Takeaway: plan in small pieces, size them relative to each other, and use each meeting for its one purpose.</p>
+<p class="dated"><b>Since 2021:</b> distributed teams often replace the live stand-up with a written, asynchronous update, and there is more open scepticism about ceremony-heavy Scrum. The underlying habits, small batches, visible work and regular reflection, have held up.</p>
+<button class="rev" type="button" data-ch="ch-12">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-13" open>
+<summary><span class="n">13</span><span class="t">Working with Managers</span><span class="ed">people</span></summary>
+<div class="cb">
+<p class="why">Your manager has more effect on your work and growth than any tool, and the relationship works best when you manage your half of it.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Know what a manager does.</b> Managers look after people (hiring, growth, feedback), product (what gets built and why) and process (how the team works). They spend much of their time managing in other directions: upward to their own boss and sideways to other teams. Knowing their pressures helps you give them what they need.</li>
+<li><b>The one-on-one is your meeting.</b> A regular private meeting with your manager. Bring an agenda. Use it for topics that do not fit elsewhere: priorities, feedback, career, concerns, how the team is going. Status belongs in other channels.</li>
+<li><b>Send written updates: progress, plans, problems.</b> A short periodic note listing what you finished, what you will do next, and what is in your way. It keeps your manager informed without a meeting, surfaces blockers early, and builds a record you will want at review time.</li>
+<li><b>Goals are often set as OKRs.</b> An objective is a qualitative aim. Key results are a few measurable outcomes that show whether it was reached. They are set ambitiously, so hitting every one fully usually means the targets were too easy. Know how your work connects to your team's.</li>
+<li><b>Performance reviews should hold no surprises.</b> Formal reviews, often once or twice a year, assess you against your level's expectations. Keep a running list of what you did so you are not relying on memory. If the review surprises you, feedback was missing during the year, so ask for it more often.</li>
+<li><b>Ask for feedback, specifically.</b> "How am I doing?" gets "fine". Ask about one thing: "What could I have done better in that design review?" Then listen without defending, say thanks, and act on it.</li>
+<li><b>Give feedback upward, and bring problems with options.</b> Managers need to hear what is not working, and they get less honest feedback than anyone. Describe the situation, the specific behaviour and its effect, privately and calmly. When you raise a problem, bring what you know and a suggestion.</li>
+<li><b>State your goals, and act if it is not working.</b> Your manager cannot guess what you want to learn or become. Say it, and ask what stands between you and it. If the relationship stays poor after you have raised it directly, use other routes: a skip-level conversation, HR, or a team change.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>One-on-one</dt><dd>A recurring private meeting between you and your manager.</dd>
+<dt>PPP</dt><dd>A status note with three sections: progress, plans, problems.</dd>
+<dt>OKR</dt><dd>Objective and key results: a goal with measurable outcomes.</dd>
+<dt>Managing up</dt><dd>Working deliberately to make the relationship with your manager effective.</dd>
+<dt>Skip-level</dt><dd>A meeting with your manager's manager.</dd>
+<dt>Situation-behaviour-impact</dt><dd>A feedback format: when and where, what the person did, what effect it had.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">A weekly update that takes five minutes to write:
+<pre>Progress
+- Export job merged and running for internal accounts
+- Reviewed 4 PRs; fixed flaky test in billing suite
+Plans
+- Load test export at 5M rows
+- Start rollout to large accounts behind flag
+Problems
+- Blocked on queue capacity increase from the
+  reporting team (asked Tuesday, no reply).
+  Could you raise it in your sync with their lead?</pre>
+In the one-on-one that follows, you skip status and use the time for something else: "I'd like to lead a design this quarter. What would you need to see from me first?" The update handled the reporting. The meeting handled what only a conversation can.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Arriving at one-on-ones with nothing, so they become status meetings or get cancelled.</li>
+<li>Hiding a slipping deadline until it has slipped.</li>
+<li>Assuming your manager sees everything you do.</li>
+<li>Waiting for the annual review to learn how you are doing.</li>
+<li>Bringing complaints with no facts and no proposal.</li>
+<li>Never saying what you want, then resenting not getting it.</li>
+</ul>
+<p class="links">Builds on: asking well (Ch. 2), planning visibility (Ch. 12). Leads to: promotion and career moves (Ch. 14).</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What belongs in a one-on-one, and what does not?</summary><p>Belongs: priorities, feedback, growth, concerns, the bigger picture. Does not: routine status, which a written update covers better.</p></details>
+<details class="q keep"><summary>What are the three parts of a PPP?</summary><p>Progress (what was done), plans (what comes next) and problems (what is blocking or at risk).</p></details>
+<details class="q keep"><summary>What is the difference between an objective and a key result?</summary><p>The objective is the qualitative goal. Key results are the measurable outcomes that show whether it has been achieved.</p></details>
+<details class="q keep"><summary>How do you ask for feedback so that you get a useful answer?</summary><p>Ask about one specific event or skill, soon after it happens, and receive the answer without arguing.</p></details>
+<p class="take">Takeaway: keep your manager informed in writing, and use your time together for feedback and goals.</p>
+<p class="dated"><b>Since 2021:</b> with remote and hybrid teams, a manager sees far less of your work by chance, so the written update and the running record of achievements carry more weight. Reorganisations are also more frequent, and that record is what a new manager will know you by.</p>
+<button class="rev" type="button" data-ch="ch-13">Mark reviewed today</button>
+</div>
+</details>
+
+<details class="ch p3" id="ch-14" open>
+<summary><span class="n">14</span><span class="t">Navigating Your Career</span><span class="ed">career</span></summary>
+<div class="cb">
+<p class="why">A career lasts decades, so a few deliberate choices about breadth, promotion, job changes and pace compound over a long time.</p>
+<h3>Core ideas</h3>
+<ul>
+<li><b>Seniority is about scope, not only skill.</b> Companies define levels on a career ladder. Moving up means handling larger and vaguer problems with less supervision, and affecting more people: first your own tasks, then your team, then several teams. Senior engineers are judged largely on how much better they make those around them.</li>
+<li><b>Above senior, the path forks.</b> One branch is management. The other is the senior individual contributor track, with titles such as staff and principal, where you lead through technical direction instead of reporting lines. Neither is a promotion from the other. Many people never go past senior, and that is a full career.</li>
+<li><b>Be T-shaped.</b> Have working knowledge across many areas (the horizontal bar) and real depth in one (the vertical bar). Breadth lets you work with anyone and see the whole system. Depth gives you something distinctive to offer. Pure generalists and pure specialists are both limited.</li>
+<li><b>Join in beyond your tickets.</b> Take part in the engineering community around you: interviewing, mentoring interns, tech talks, reading groups, on-call improvements, internal tooling. These build skills, reputation and a network that routine tasks do not.</li>
+<li><b>Steer your own promotion.</b> Promotions are usually given to people already working at the next level. Read the ladder, assess yourself honestly against it, ask your manager where the gaps are, and pick up work that closes them. Keep evidence. It often takes longer than you expect, and processes differ by company.</li>
+<li><b>Change jobs carefully.</b> Moving brings new skills, people and often pay. It also resets what you have built: knowledge of the systems, trust, and the chance to see the long-term results of your own decisions. Move toward something specific, not only away from a bad week. An internal move is often a cheaper way to get change.</li>
+<li><b>Pace yourself.</b> Sustained overwork lowers the quality of your thinking and eventually stops you working at all. Rest, interests outside work and reasonable hours are what keep you effective over decades.</li>
+</ul>
+<h3>Key terms</h3>
+<dl>
+<dt>Career ladder</dt><dd>A company's written description of job levels and what is expected at each.</dd>
+<dt>Individual contributor (IC)</dt><dd>An engineer who does not manage people.</dd>
+<dt>Staff / principal engineer</dt><dd>Senior IC levels with responsibility across teams or the organisation.</dd>
+<dt>T-shaped</dt><dd>Broad general knowledge with deep expertise in one area.</dd>
+<dt>Scope</dt><dd>The size and ambiguity of the problems you are trusted with.</dd>
+<dt>Burnout</dt><dd>Exhaustion and loss of motivation from prolonged stress.</dd>
+</dl>
+<h3>Worked example</h3>
+<div class="ex">You want promotion to senior within about a year. Reading the ladder, senior asks for three things you cannot yet show: leading a multi-person project, mentoring, and influence beyond your own code.
+<br>1. In a one-on-one you say so plainly and ask your manager which gaps they see. They add a fourth: your designs are rarely written down.
+<br>2. You agree a plan: lead the export project end to end with a design document (Ch. 10); mentor the next new hire through onboarding; take over the team's flaky-test clean-up, which touches every engineer.
+<br>3. Each week your progress note records concrete results. Every quarter you and your manager check the list against the ladder.
+<br>4. At review time the case is a list of evidence against each expectation, written over months, not reconstructed in a weekend.
+<br>If after that the answer is still no, you have specific feedback, and a clear basis for deciding whether to stay.</div>
+<h3>Common mistakes</h3>
+<ul class="miss">
+<li>Waiting to be noticed and promoted without ever stating the goal.</li>
+<li>Assuming management is the only way up.</li>
+<li>Going deep in one technology and ignoring everything around it, or skimming everything and mastering nothing.</li>
+<li>Changing jobs every year, so you never live with the consequences of your designs.</li>
+<li>Treating long hours as the main lever for advancement.</li>
+<li>Doing only assigned tickets and skipping interviews, mentoring and talks.</li>
+</ul>
+<p class="links">Builds on: the journey in Ch. 1, feedback and goals in Ch. 13. Draws on every skill from Ch. 3 to 12.</p>
+<h3 class="keep">Recall check</h3>
+<details class="q keep"><summary>What changes as you move from junior to senior?</summary><p>Scope and independence: larger, less defined problems, less supervision, and impact on the team and beyond, including making others more effective.</p></details>
+<details class="q keep"><summary>What does "T-shaped" mean?</summary><p>Broad working knowledge across many areas plus deep expertise in one.</p></details>
+<details class="q keep"><summary>On what basis are promotions usually granted?</summary><p>Evidence that you are already performing at the next level, measured against the company's ladder.</p></details>
+<details class="q keep"><summary>What do you lose by changing jobs often?</summary><p>Accumulated context and trust, and the experience of seeing how your own decisions play out over years.</p></details>
+<p class="take">Takeaway: know the ladder, say what you want, build breadth and one depth, and keep a pace you can hold for decades.</p>
+<p class="dated"><b>Since 2021:</b> the hiring market cooled sharply after the 2022 to 2023 layoffs, which raises the cost of a careless job change. AI tools now handle more routine coding, which shifts value toward exactly what this book teaches: judgment, design, operations and communication. The staff-level IC path is also far better documented now than when the book came out.</p>
+<button class="rev" type="button" data-ch="ch-14">Mark reviewed today</button>
+</div>
+</details>
+
+<style>
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.card h3{font:500 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:20px 0 8px}
+.card ul,.card ol.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+footer{font-size:13px;color:var(--muted)}
+@media print{nav,.tools,.rev{display:none}.shell{display:block}.ch,.card{break-inside:avoid-page;margin-bottom:12px}}
+</style>
+<section class="card hide-q" id="cheat-sheet">
+  <h2>Cheat sheet</h2>
+  <h3>If you are in this situation… do this…</h3>
+  <div class="tbl"><table>
+    <tr><th>Situation</th><th>Choice</th><th>Price you pay</th></tr>
+    <tr><td>Stuck on a problem</td><td>Timebox, then ask in a team channel with what you tried</td><td>A moment of feeling exposed</td></tr>
+    <tr><td>Changing code with no tests</td><td>Legacy code change algorithm: pin behaviour first</td><td>Slower start</td></tr>
+    <tr><td>Deadline needs a shortcut</td><td>Take deliberate debt and record it</td><td>Repayment work later</td></tr>
+    <tr><td>Codebase is painful</td><td>Incremental refactoring, not a rewrite</td><td>Living with the old design longer</td></tr>
+    <tr><td>Choosing a tool</td><td>The boring, proven one</td><td>Less novelty, fewer new features</td></tr>
+    <tr><td>Call to a remote service fails</td><td>Retry with backoff and jitter, on an idempotent call</td><td>Extra latency and an idempotency key</td></tr>
+    <tr><td>Need reproducible builds</td><td>Pin every dependency version</td><td>Upgrades are manual work</td></tr>
+    <tr><td>Two libraries need clashing versions</td><td>Align versions, or shade one</td><td>You own the shaded copy's upgrades</td></tr>
+    <tr><td>Test depends on time or randomness</td><td>Inject a clock, seed the generator</td><td>More parameters to pass</td></tr>
+    <tr><td>Unsure of an approach</td><td>Draft review or early design chat</td><td>Showing unfinished work</td></tr>
+    <tr><td>Risky change going live</td><td>Feature flag with a gradual rollout</td><td>Flag to maintain and later remove</td></tr>
+    <tr><td>Production is failing</td><td>Mitigate first (roll back, flag off), diagnose after</td><td>Cause is unknown for a while</td></tr>
+    <tr><td>Large or irreversible change</td><td>Design document with alternatives</td><td>Days of writing and review</td></tr>
+    <tr><td>Tempted to build for a future need</td><td>YAGNI: build the simple version</td><td>Possible rework if the need arrives</td></tr>
+    <tr><td>Schema or API must change</td><td>Expand, migrate, contract in compatible steps</td><td>Several deployments instead of one</td></tr>
+    <tr><td>Manager lacks visibility</td><td>Weekly progress, plans, problems note</td><td>Five minutes a week</td></tr>
+  </table></div>
+  <h3>Which test answers which question</h3>
+  <div class="tbl"><table>
+    <tr><th>Test type</th><th>Question it answers</th><th>Speed</th><th>Touches real dependencies</th></tr>
+    <tr><td>Unit</td><td>Does this one piece behave correctly?</td><td>Milliseconds</td><td>No</td></tr>
+    <tr><td>Integration</td><td>Do these pieces work together?</td><td>Seconds</td><td>Some</td></tr>
+    <tr><td>System</td><td>Does the whole product work from outside?</td><td>Minutes</td><td>Yes</td></tr>
+    <tr><td>Performance</td><td>Is it fast enough, and what happens under load?</td><td>Minutes to hours</td><td>Yes</td></tr>
+    <tr><td>Acceptance</td><td>Does it meet the customer's requirement?</td><td>Varies</td><td>Yes</td></tr>
+  </table></div>
+  <h3>Incident phases</h3>
+  <div class="tbl"><table>
+    <tr><th>Phase</th><th>Question</th><th>Typical action</th></tr>
+    <tr><td>Triage</td><td>How bad, and for whom?</td><td>Check dashboards, set severity</td></tr>
+    <tr><td>Coordination</td><td>Who is needed, and who is in charge?</td><td>Open a channel, name a lead, page owners</td></tr>
+    <tr><td>Mitigation</td><td>How do we stop the harm now?</td><td>Roll back, flag off, shift traffic</td></tr>
+    <tr><td>Resolution</td><td>What is the underlying cause?</td><td>Fix and release it properly</td></tr>
+    <tr><td>Follow-up</td><td>How do we prevent a repeat?</td><td>Blameless postmortem with actions</td></tr>
+  </table></div>
+  <h3>Rules of thumb</h3>
+  <ul>
+    <li>Ask after a timebox, in public, showing your work.</li>
+    <li>One commit does one thing: tidy, refactor or change behaviour.</li>
+    <li>No tests, no safe change. Pin behaviour first.</li>
+    <li>Validate at the boundary. Throw early, catch late.</li>
+    <li>Retry only what is idempotent, with backoff and jitter.</li>
+    <li>Never log secrets or personal data.</li>
+    <li>Pin versions. Declare everything you import.</li>
+    <li>A flaky test gets fixed or deleted, never re-run.</li>
+    <li>Small reviews get good reviews.</li>
+    <li>Label review comments: issue, suggestion or nitpick.</li>
+    <li>Deployed is not released to users. Ramp up and watch.</li>
+    <li>Mitigate before you diagnose.</li>
+    <li>Write the problem down before the solution.</li>
+    <li>Only add optional fields. Never remove or rename in one step.</li>
+    <li>Story points are not hours.</li>
+    <li>Tell your manager what you want.</li>
+  </ul>
+</section>
+
+<section class="card hide-q" id="apply">
+  <h2>Apply it</h2>
+  <ol class="plain">
+    <li>Pick one function you will change this month that has no tests. Apply the legacy code change algorithm: write tests that pin its current behaviour, send them as their own review, and only then make your change.</li>
+    <li>Run your test suite ten times in a row and list every test that failed at least once. For each, name the source of nondeterminism (clock, sleep, order, network, shared state) and fix one.</li>
+    <li>Print the full dependency tree of one service you own. Count direct versus transitive dependencies, find one that is unpinned or duplicated at two versions, and fix it.</li>
+    <li>Take your most recent production change and write down how it was rolled out. Could it have been switched off without a redeploy? If not, sketch the flag and the ramp-up steps you would use next time.</li>
+    <li>Write a progress, plans, problems note for last week and send it to your manager. Bring one specific feedback question to your next one-on-one.</li>
+  </ol>
+</section>
+
+<footer class="hide-q">Review marks are saved in this browser only. Chapter structure from the publisher's table of contents for the 2021 edition; check the book for detail and nuance.</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var chapters=[].slice.call(document.querySelectorAll('details.ch'));
+  var root=document.documentElement,body=document.body;
+  function setAll(open){chapters.forEach(function(c){c.open=open;});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+
+  var quizBtn=document.getElementById('quiz');
+  quizBtn.addEventListener('click',function(){
+    var on=!body.classList.contains('quiz');
+    body.classList.toggle('quiz',on);
+    quizBtn.setAttribute('aria-pressed',on?'true':'false');
+    quizBtn.textContent=on?'Exit quiz mode':'Quiz mode';
+    if(on){setAll(true);document.querySelectorAll('details.q').forEach(function(q){q.open=false;});}
+  });
+
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+    root.setAttribute('data-theme',cur==='dark'?'light':'dark');
+  });
+
+  function openTarget(){
+    var id=location.hash.slice(1);if(!id)return;
+    var el=document.getElementById(id);
+    if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+  }
+  window.addEventListener('hashchange',openTarget);openTarget();
+
+  var links={};
+  document.querySelectorAll('nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          Object.keys(links).forEach(function(k){links[k].classList.remove('on');});
+          if(links[e.target.id])links[e.target.id].classList.add('on');
+        }
+      });
+    },{rootMargin:'-15% 0px -75% 0px'});
+    Object.keys(links).forEach(function(k){var el=document.getElementById(k);if(el)io.observe(el);});
+  }
+
+  var KEY='missing-readme-reviewed',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function fmt(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
+  function paint(btn){
+    var id=btn.getAttribute('data-ch'),when=saved[id];
+    btn.classList.toggle('done',!!when);
+    btn.textContent=when?'Reviewed '+fmt(when)+' · mark again':'Mark reviewed today';
+    if(links[id])links[id].classList.toggle('done',!!when);
+  }
+  document.querySelectorAll('.rev').forEach(function(btn){
+    paint(btn);
+    btn.addEventListener('click',function(){
+      saved[btn.getAttribute('data-ch')]=new Date().toISOString();
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      paint(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
