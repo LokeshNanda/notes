@@ -71,6 +71,8 @@ python tools/fetch_covers.py books/some-book.html 9780321125217
 
 It looks at Open Library, then Google Books. Pass `--url <image link>` in place of the ISBN to use another image, and run it with no arguments to list the book notes that have no cover. `/add-note` does this for a new book note.
 
+A note with no image gets a drawn cover on the index: a pattern of circles over its title (without a "revision notes" ending). The pattern comes from the title, so each note has its own and keeps it, and notes in the same folder share a colour. Nothing needs to be added for it.
+
 The date shown is the date the file was first committed. The build prints a warning (an annotation on the GitHub Action run) for a note with no description and for two notes with the same title, since those are hard to tell apart on the index.
 
 ### Progress on the index
