@@ -343,6 +343,8 @@ def collect():
         sections = sections_of(text)
         cover = cover_of(path)
         items, questions = study_of(text, progress[1] if len(progress) > 2 else "")
+        # The section to open for a quick look: the first one headed "Cheat sheet" that has an id.
+        cheat = next((s["a"] for s in sections if s["a"] and re.match(r"\s*cheat[\s-]*sheet", s["h"], re.I)), "")
         # What makes a note work worse in the app (tools/check_notes.py lists the smaller things too).
         for level, message in check_notes.check(text, meta, title, sections):
             if level == "error":
@@ -361,6 +363,7 @@ def collect():
             "key": progress[0] if len(progress) > 2 else "",
             "items": items,
             "folder": folders[0] if folders else "",
+            "cheat": cheat,
             "questions": questions,
             "cover": cover.relative_to(ROOT).as_posix() if cover else "",
             "sections": sections,
@@ -383,6 +386,8 @@ def collect():
 # registration (so a note opened directly also works offline later).
 NOTE_HEAD = '<script src="__ROOT__sync.js"></script>'
 HEAD_RE = re.compile(rb"<head(\s[^>]*)?>", re.I)
+NOTE_ICON = '<link rel="icon" href="__ROOT__icons/icon-192.png">'
+ICON_RE = re.compile(rb"""<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\bicon\b""", re.I)
 
 NOTE_EXTRA = """
 <a id="notes-home" href="__ROOT__index.html" aria-label="Back to all notes">&larr; Notes</a>
@@ -502,6 +507,8 @@ def inject(page, prefix, cover=""):
     cover is the file name of the note's cover, which sits in the same folder.
     """
     head = NOTE_HEAD.replace("__ROOT__", prefix).encode("utf-8")
+    if not ICON_RE.search(page):   # the site's icon for the browser tab, unless the note brings its own
+        head += NOTE_ICON.replace("__ROOT__", prefix).encode("utf-8")
     extra = NOTE_EXTRA.replace("__ROOT__", prefix).encode("utf-8")
     if cover:
         extra = NOTE_COVER.replace("__COVER__", quote(cover)).encode("utf-8") + extra
@@ -592,6 +599,38 @@ def write_sync(notes):
     (OUT / "sync.js").write_text(script.replace(marker, data), encoding="utf-8", newline="\n")
 
 
+REDIRECT = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>This note has moved</title>
+<link rel="canonical" href="__TO__">
+<script>location.replace("__TO__" + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=__TO__">
+</head>
+<body><p>This note has moved. <a href="__TO__">Open it at its new address</a>.</p></body>
+</html>
+"""
+
+
+def write_redirects(notes):
+    """Leave a page at the old address of every moved note (tools/moved.json) that sends
+    the reader on to the new one, so old links and bookmarks keep working."""
+    moved_file = ROOT / "tools" / "moved.json"
+    moved = json.loads(moved_file.read_text(encoding="utf-8")) if moved_file.exists() else {}
+    urls = {note["url"] for note in notes}
+    for old, new in moved.items():
+        dest = OUT / (old + "index.html" if old.endswith("/") else old)
+        if new not in urls or dest.exists() or not dest.resolve().is_relative_to(OUT.resolve()):
+            continue
+        depth = len(Path(old).parts) - (0 if old.endswith("/") else 1)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(REDIRECT.replace("__TO__", html.escape("../" * depth + quote(new), quote=True)),
+                        encoding="utf-8", newline="\n")
+
+
 def main():
     notes, sections, questions = collect()
     if OUT.exists():
@@ -610,6 +649,7 @@ def main():
     for name in SCRIPTS:
         shutil.copy2(ROOT / "tools" / name, OUT / name)
     write_sync(notes)
+    write_redirects(notes)
     (OUT / "icons").mkdir()
     for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
         (OUT / "icons" / name).write_bytes(png(size))

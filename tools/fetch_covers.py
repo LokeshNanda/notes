@@ -10,7 +10,7 @@ it on the index and at the top of the note, and it is stored for offline reading
 every other file. A note is never changed by this.
 
 Given an ISBN, the cover is looked for at Open Library first, then at Google Books (whose
-image is smaller). Look at the saved image afterwards: a wrong edition or a "no image"
+image is smaller, about 300 pixels wide). Look at the saved image afterwards: a wrong edition or a "no image"
 placeholder cannot be told apart here. Run it again with another ISBN or --url to replace it.
 
 No dependencies beyond the Python standard library.
@@ -27,7 +27,7 @@ import build
 
 SOURCES = (
     ("Open Library", "https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"),
-    ("Google Books", "https://books.google.com/books/content?vid=ISBN{isbn}&printsec=frontcover&img=1&zoom=1"),
+    ("Google Books", "https://books.google.com/books/content?vid=ISBN{isbn}&printsec=frontcover&img=1&zoom=1&fife=w600-h900"),
 )
 KINDS = {b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"RIFF": ".webp"}
 MAX_BYTES = 600_000

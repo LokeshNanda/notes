@@ -144,10 +144,28 @@
   .tile .bar { flex:none; margin-top:7px; height:4px; }
   .tile .tm { margin-top:4px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
 
+  /* the numbers under the title, the other notes in progress, and the highlight of the day */
+  .stats { display:flex; flex-wrap:wrap; gap:4px 18px; margin:-8px 0 16px; color:var(--muted); font-size:13.5px; }
+  .stats b { color:var(--fg); font-weight:650; font-variant-numeric:tabular-nums; }
+  .recent { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-2px 0 12px; font-size:13px; color:var(--muted); }
+  .recent a { max-width:100%; }
+  .recent a span { overflow:hidden; text-overflow:ellipsis; }
+  .recent a small { flex:none; font-size:12px; opacity:.8; font-variant-numeric:tabular-nums; }
+  .hl-day { display:block; margin:0 0 12px; padding:13px 18px 13px 16px; background:var(--card); border:1px solid var(--line); border-left:3px solid var(--edge); border-radius:14px; color:inherit; text-decoration:none; transition:border-color .2s, box-shadow .25s; }
+  .hl-day:hover { box-shadow:var(--shadow); }
+  .hl-day q { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; margin:3px 0 5px; font-size:15px; line-height:1.5; quotes:none; }
+  .hl-day small { color:var(--muted); font-size:13px; }
+  .fin { color:var(--ok); font-weight:600; }
+  .revise-actions { display:flex; gap:6px; }
+  #cheats-open { min-height:30px; padding:4px 12px; font-size:13px; }
+  .empty .chips { justify-content:center; margin-top:4px; }
+  .box.slim { padding:6px 8px 6px 14px; font-size:13.5px; margin-bottom:12px; }
+  .box.slim button { min-height:30px; padding:3px 11px; font-size:13px; }
+
   /* "revise today": chapters that are due, and the way into the quiz */
   .revise { margin:0 0 12px; padding:14px 18px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
-  .revise-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .revise-head h2 { margin:0; font-size:12px; }
+  .revise-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
+  .revise-head h2 { margin:0; font-size:12px; white-space:nowrap; }
   .revise-head .badge { margin-left:8px; letter-spacing:0; }
   #quiz-open { min-height:30px; padding:4px 12px; font-size:13px; }
   .rv { display:flex; align-items:baseline; gap:10px; margin:0 -8px; padding:7px 8px; border-radius:9px; color:inherit; text-decoration:none; transition:background-color .15s; }
@@ -231,10 +249,12 @@
     .chips { flex-wrap:nowrap; overflow-x:auto; margin:-4px -20px; padding:4px 20px; scrollbar-width:none; scroll-snap-type:x proximity; -webkit-mask-image:linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent); }
     .chips::-webkit-scrollbar { display:none; }
     .chips button { flex:none; scroll-snap-align:center; }
-    .tools { align-self:flex-end; }
     .subs { margin:-4px -20px 14px; }
     ul.grid { grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:18px 12px; }
     .revise { padding:13px 15px 10px; }
+    .hl-day { padding:12px 15px 12px 13px; }
+    .tools select { min-width:0; flex:1; }
+    .tools { align-self:stretch; }
     .row, .continue { padding:14px 15px; }
     .row.covered { gap:13px; }
     .row .cover { width:54px; }
@@ -270,23 +290,36 @@
       <button id="install-no" type="button">Not now</button>
     </span>
   </div>
+  <p class="stats" id="stats" hidden></p>
   <a class="continue" id="continue" hidden></a>
+  <div class="recent" id="recent" hidden></div>
   <section class="revise" id="revise" aria-labelledby="revise-title" hidden>
     <div class="revise-head">
       <h2 class="eyebrow" id="revise-title">Revise today</h2>
-      <button id="quiz-open" type="button">Quiz me</button>
+      <span class="revise-actions">
+        <button id="cheats-open" type="button" hidden>Cheat sheets</button>
+        <button id="quiz-open" type="button">Quiz me</button>
+      </span>
     </div>
     <div id="revise-list"></div>
   </section>
+  <a class="hl-day" id="hl-day" hidden></a>
   <div class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search everything in your notes" aria-label="Search notes" aria-keyshortcuts="/" autocomplete="off" autofocus>
+    <input id="q" type="search" placeholder="Search everything in your notes" aria-label="Search notes" aria-keyshortcuts="/" autocomplete="off" list="recent-q" autofocus>
+    <datalist id="recent-q"></datalist>
     <kbd aria-hidden="true">/</kbd>
   </div>
   <div class="filters">
     <div class="chips" id="chips" role="group" aria-label="Category"></div>
     <div class="tools">
       <button id="view" type="button"></button>
+      <select id="state" aria-label="Show notes by how far along they are">
+        <option value="any">Any state</option>
+        <option value="doing">In progress</option>
+        <option value="new">Not started</option>
+        <option value="done">Finished</option>
+      </select>
       <select id="sort" aria-label="Sort notes">
         <option value="new">Newest first</option>
         <option value="opened">Recently opened</option>
@@ -298,6 +331,14 @@
   <div class="chips subs" id="subs" role="group" aria-label="Topic" hidden></div>
   <ul id="list"></ul>
 </main>
+<dialog id="cheats" aria-labelledby="cheats-title" tabindex="-1">
+  <div class="dlg-head">
+    <h2 id="cheats-title">Cheat sheets</h2>
+    <button class="x" id="cheats-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <p class="d" id="cheats-note"></p>
+  <div id="cheats-list"></div>
+</dialog>
 <dialog id="quiz" aria-labelledby="quiz-title" tabindex="-1">
   <div class="dlg-head">
     <h2 id="quiz-title">Quiz</h2>
@@ -343,7 +384,7 @@
 const NOTES = __NOTES__;
 const DAY = 86400000;
 const $ = id => document.getElementById(id);
-const q = $("q"), list = $("list"), chips = $("chips"), count = $("count"), sortBy = $("sort");
+const q = $("q"), list = $("list"), chips = $("chips"), count = $("count"), sortBy = $("sort"), stateBy = $("state");
 const sync = window.NotesSync;
 const cats = ["all", ...[...new Set(NOTES.map(n => n.category))].sort((a, b) => a.localeCompare(b))];
 
@@ -426,18 +467,27 @@ function ago(at) {
 // Reading history (track.js keeps it, one entry per note) and highlights (annotate.js, one key per note).
 let lib = {};
 const highlights = {};
+let marks = [];   // every highlight on this device, for the highlight of the day
 function readState() {
   lib = stored("notes-lib") || {};
   let total = 0;
+  marks = [];
   NOTES.forEach(n => {
-    highlights[n.url] = Object.keys(stored("notes-hl:" + n.url) || {}).length;
+    const kept = stored("notes-hl:" + n.url) || {};
+    highlights[n.url] = Object.keys(kept).length;
     total += highlights[n.url];
+    Object.keys(kept).forEach(id => { if (kept[id] && typeof kept[id].q === "string" && kept[id].q) marks.push({ n, id, q: kept[id].q }); });
   });
   $("hl-count").textContent = total;
   $("hl-count").hidden = !total;
   $("hl-link").setAttribute("aria-label", total ? "Highlights, " + total : "Highlights");
 }
 function past(n) { const e = lib[n.url]; return e && typeof e === "object" ? e : {}; }
+// How far along a note is: "done" (everything in it reviewed), "doing" (opened, or some of it done) or "new".
+function stateOf(n) {
+  const e = past(n);
+  return e.n && e.d >= e.n ? "done" : e.d || e.o ? "doing" : "new";
+}
 
 // ---------- what is due for revision ----------
 
@@ -450,6 +500,22 @@ function past(n) { const e = lib[n.url]; return e && typeof e === "object" ? e :
 // A chapter with a question missed since its last review is due at once.
 const STEPS = [3, 7, 16, 35, 75];
 let reviews = {}, quizzed = {};
+// The days on which something was revised (a chapter marked as reviewed, or a quiz question
+// answered), under "notes-days" as "2026-12-21" -> 1. The streak is counted from it.
+let days = {};
+function dayKey(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function markDay(t) {
+  if (days[dayKey(t)]) return false;
+  days[dayKey(t)] = 1;
+  return true;
+}
+function saveDays() { try { localStorage.setItem("notes-days", JSON.stringify(days)); } catch (e) {} }
+function streak() {
+  let count = 0, t = Date.now();
+  if (!days[dayKey(t)]) t -= DAY;   // today can still be added to a streak that reached yesterday
+  while (days[dayKey(t)]) { count++; t -= DAY; }
+  return count;
+}
 function reviewDates(n) {
   const out = {}, v = n.key && n.items.length ? stored(n.key) : null;
   if (v && !Array.isArray(v)) n.items.forEach(([id]) => {
@@ -461,10 +527,12 @@ function reviewDates(n) {
 function readReviews() {
   reviews = stored("notes-revise") || {};
   quizzed = stored("notes-quiz") || {};
-  let changed = false;
+  days = stored("notes-days") || {};
+  let changed = false, newDay = false;
   NOTES.forEach(n => {
     n.dates = reviewDates(n);
     Object.entries(n.dates).forEach(([id, t]) => {
+      if (markDay(t)) newDay = true;
       const k = n.key + "|" + id, was = reviews[k];
       if (!Array.isArray(was)) reviews[k] = [1, t];
       else if (t - was[1] > DAY / 2) reviews[k] = [was[0] + 1, t];   // marking twice in one sitting counts once
@@ -472,6 +540,7 @@ function readReviews() {
     });
   });
   if (changed) try { localStorage.setItem("notes-revise", JSON.stringify(reviews)); } catch (e) {}
+  if (newDay) saveDays();
 }
 // The chapters to show under "Revise today": first those with a missed quiz question, then
 // the ones most overdue. With fewer than three, the next unread chapter of the notes opened
@@ -516,6 +585,7 @@ let kept = "";
 try { kept = sessionStorage.getItem("notes-filters") || ""; } catch (e) {}
 const start = new URLSearchParams(location.search.length > 1 ? location.search : kept);
 let active = cats.includes(start.get("cat")) ? start.get("cat") : "all";
+if ([...stateBy.options].some(o => o.value === start.get("state"))) stateBy.value = start.get("state");
 let sub = start.get("sub") || "";   // a sub-folder of the category, from the second row of filters
 let view = "list";                  // "list" or "grid", kept on this device
 try { if (localStorage.getItem("notes-view") === "grid") view = "grid"; } catch (e) {}
@@ -526,6 +596,7 @@ function remember() {
   if (q.value.trim()) p.set("q", q.value.trim());
   if (active !== "all") p.set("cat", active);
   if (sub) p.set("sub", sub);
+  if (stateBy.value !== "any") p.set("state", stateBy.value);
   if (sortBy.value !== "new") p.set("sort", sortBy.value);
   const s = p.toString();
   try { sessionStorage.setItem("notes-filters", s); } catch (e) {}
@@ -634,6 +705,7 @@ function row(n) {
   if (e.o && sortBy.value === "opened") parts.push("opened " + ago(e.o));
   m.append(el("span", "cat", pretty(n.category)), ...parts.map(t => el("span", t[0] === "#" ? "tags" : "", t)));
   if (late) m.append(el("span", "due", late));
+  if (stateOf(n) === "done") m.append(el("span", "fin", "Finished"));
   a.append(m);
   if (e.n) a.append(progressBar(e, progressText(n)));
   return link;
@@ -649,7 +721,7 @@ function tile(n) {
     const bar = el("div", "bar"), fill = el("i");
     fill.style.width = Math.round(100 * e.d / e.n) + "%";
     bar.append(fill);
-    a.append(bar, el("div", "tm", e.d + " of " + e.n));
+    a.append(bar, el("div", "tm" + (e.d >= e.n ? " fin" : ""), e.d >= e.n ? "Finished" : e.d + " of " + e.n));
   }
   return a;
 }
@@ -671,10 +743,20 @@ function hitList(n, hits, terms) {
   return box;
 }
 
+const short = n => n.title.replace(/\s+revision notes\b/i, "");
 function showContinue(searching) {
-  const box = $("continue");
-  const last = NOTES.filter(n => past(n).o).sort(sorters.opened)[0];
+  const box = $("continue"), also = $("recent");
+  const opened = NOTES.filter(n => past(n).o).sort(sorters.opened), last = opened[0];
   box.hidden = !last || searching;
+  // The two notes opened before that one, for reading several side by side.
+  also.hidden = box.hidden || opened.length < 2;
+  if (!also.hidden) also.replaceChildren("Also open:", ...opened.slice(1, 3).map(n => {
+    const a = el("a", "pill"), e = past(n);
+    a.href = n.url;
+    a.append(el("span", "", short(n)));
+    if (e.n) a.append(el("small", "", e.d + "/" + e.n));
+    return a;
+  }));
   if (box.hidden) return;
   const e = past(last);
   box.href = last.url;
@@ -717,6 +799,34 @@ function reviseRow(x, close) {
   if (close) a.onclick = close;
   return a;
 }
+// The numbers under the title: how many notes are under way or finished, how many chapters
+// were reviewed in the last seven days, and for how many days in a row something was revised.
+function showStats() {
+  const box = $("stats"), now = Date.now();
+  const doing = NOTES.filter(n => stateOf(n) === "doing").length, done = NOTES.filter(n => stateOf(n) === "done").length;
+  const week = NOTES.reduce((sum, n) => sum + Object.values(n.dates).filter(t => now - t < 7 * DAY).length, 0), run = streak();
+  const part = (n, text) => { const span = el("span"); span.append(el("b", "", String(n)), " " + text); return span; };
+  box.hidden = !doing && !done && !week;
+  if (box.hidden) return;
+  box.replaceChildren(...[
+    part(doing, "in progress"),
+    done ? part(done, "finished") : "",
+    part(week, (week === 1 ? "chapter" : "chapters") + " this week"),
+    run > 1 ? part(run, "days in a row") : "",
+  ].filter(Boolean));
+}
+
+// One highlight a day, picked by the date, as something to read again.
+function showHighlight(searching) {
+  const box = $("hl-day");
+  box.hidden = searching || !marks.length;
+  if (box.hidden) return;
+  const all = [...marks].sort((a, b) => (a.n.url + a.id).localeCompare(b.n.url + b.id));
+  const today = new Date(), pick = all[Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY) % all.length];
+  box.href = pick.n.url + "?hl=" + encodeURIComponent(pick.id);
+  box.replaceChildren(el("div", "eyebrow", "From your highlights"), el("q", "", pick.q.length > 420 ? pick.q.slice(0, 420).trimEnd() + "..." : pick.q), el("small", "", short(pick.n)));
+}
+
 let allDue = false;   // the whole list of due chapters is shown, not only the first three
 function showRevise(searching) {
   const box = $("revise"), rows = $("revise-list"), title = $("revise-title");
@@ -762,7 +872,7 @@ function render() {
   }
   paintSubs();
   const shown = NOTES.filter(n => {
-    if (!inScope(n)) return false;
+    if (!inScope(n) || (stateBy.value !== "any" && stateOf(n) !== stateBy.value)) return false;
     const hay = [n.title, n.description, n.category, ...n.tags].join(" ").toLowerCase();
     return terms.every(t => hay.includes(t)) || found.has(n);
   }).sort(sorters[sortBy.value] || sorters.new);
@@ -778,12 +888,30 @@ function render() {
   }));
   if (!shown.length) {
     const none = el("li", "empty");
+    const searching = deep && !sections;
     none.append(icon("none"), el("span", "", !NOTES.length ? "No notes yet. Add an HTML file to a category folder and push."
-      : deep && !sections ? "Searching inside the notes..." : "Nothing matches. Try fewer or different words."));
+      : searching ? "Searching inside the notes..."
+      : terms.length ? "Nothing matches \u201c" + q.value.trim() + "\u201d" + (active !== "all" || sub || stateBy.value !== "any" ? " with these filters." : ".") + " Try fewer or different words, or one of these:"
+      : "No notes match these filters."));
+    if (NOTES.length && !searching && terms.length) {
+      // The tags used most, as searches to try.
+      const uses = new Map();
+      NOTES.forEach(n => n.tags.forEach(t => uses.set(t, (uses.get(t) || 0) + 1)));
+      const tags = el("div", "chips");
+      [...uses].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).forEach(([t]) => {
+        const b = el("button", "", t);
+        b.type = "button";
+        b.onclick = () => { q.value = t; expanded.clear(); remember(); render(); };
+        tags.append(b);
+      });
+      none.append(tags);
+    }
     list.append(none);
   }
   showContinue(terms.length > 0);
   showRevise(terms.length > 0);
+  showHighlight(terms.length > 0);
+  showStats();
   first = false;
   shownCount = shown.length;
   paintCount();
@@ -807,6 +935,40 @@ cats.forEach(c => {
 });
 q.addEventListener("input", () => { expanded.clear(); remember(); render(); });
 sortBy.addEventListener("change", () => { remember(); shift(); });
+stateBy.addEventListener("change", () => { remember(); shift(); });
+
+// The last few searches are offered again under the search box (kept on this device).
+let searches = [];
+try { const v = JSON.parse(localStorage.getItem("notes-searches")); if (Array.isArray(v)) searches = v.filter(x => typeof x === "string").slice(0, 6); } catch (e) {}
+function paintSearches() { $("recent-q").replaceChildren(...searches.map(text => { const o = el("option"); o.value = text; return o; })); }
+function keepSearch() {
+  const text = q.value.trim();
+  if (text.length < 2 || !list.querySelector(".row, .tile")) return;   // only searches that found something
+  searches = [text, ...searches.filter(x => x.toLowerCase() !== text.toLowerCase())].slice(0, 6);
+  try { localStorage.setItem("notes-searches", JSON.stringify(searches)); } catch (e) {}
+  paintSearches();
+}
+q.addEventListener("change", keepSearch);
+list.addEventListener("click", e => { if (e.target.closest("a")) keepSearch(); });
+paintSearches();
+
+// Cheat sheets: a list of the notes that have one, each opening at that section.
+const cheats = $("cheats");
+$("cheats-open").hidden = !NOTES.some(n => n.cheat);
+$("cheats-open").onclick = () => {
+  const scoped = NOTES.filter(n => n.cheat && inScope(n)), shown = scoped.length ? scoped : NOTES.filter(n => n.cheat);
+  $("cheats-note").textContent = scoped.length && (active !== "all" || sub) ? "From the notes the filters show." : "";
+  $("cheats-list").replaceChildren(...[...shown].sort((a, b) => a.title.localeCompare(b.title)).map(n => {
+    const a = el("a", "rv"), text = el("span");
+    a.href = n.url + "?at=" + encodeURIComponent(n.cheat);
+    text.append(el("b", "", short(n)), el("small", "", pretty(n.category)));
+    a.append(text);
+    return a;
+  }));
+  cheats.showModal();
+};
+$("cheats-close").onclick = () => cheats.close();
+cheats.addEventListener("click", e => { if (e.target === cheats) cheats.close(); });
 // "/" jumps to the search box; Escape clears it.
 addEventListener("keydown", e => {
   if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")) {
@@ -882,6 +1044,7 @@ function startQuiz() {
     const x = round[i], k = qid(x), was = Array.isArray(quizzed[k]) ? quizzed[k] : [0, 0];
     quizzed[k] = [was[0] + ok, was[1] + 1 - ok, Date.now(), ok];
     try { localStorage.setItem("notes-quiz", JSON.stringify(quizzed)); } catch (e) {}
+    if (markDay(Date.now())) saveDays();
     if (ok) right++; else missed.push(x);
     if (++i < round.length) ask(); else finish();
   }
@@ -925,6 +1088,11 @@ const box = $("install"), go = $("install-go");
 const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let dismissed = false, installPrompt = null;
 try { dismissed = localStorage.getItem("install-dismissed") === "1"; } catch (e) {}
+// After the first visit that showed it, the box is one small line.
+try {
+  if (localStorage.getItem("install-seen") === "1") { box.classList.add("slim"); $("install-text").textContent = "Install Notes as an app"; }
+  new MutationObserver(() => { if (!box.hidden) try { localStorage.setItem("install-seen", "1"); } catch (e) {} }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+} catch (e) {}
 if (!installed && !dismissed) {
   // Chrome, Edge and Android fire this when the site can be installed.
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; go.hidden = false; box.hidden = false; });
@@ -1027,7 +1195,7 @@ if (sync) {
   sync.watch("notes-lib", redraw);
   NOTES.forEach(n => sync.watch("notes-hl:" + n.url, redraw));
   NOTES.forEach(n => { if (n.key) sync.watch(n.key, redraw); });
-  ["notes-revise", "notes-quiz"].forEach(k => sync.watch(k, redraw));
+  ["notes-revise", "notes-quiz", "notes-days"].forEach(k => sync.watch(k, redraw));
 
   // Backup: everything the notes keep in this browser, as one file.
   const said = text => { $("backup-status").textContent = text; };

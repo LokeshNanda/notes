@@ -13,19 +13,19 @@ Status: `[ ]` not started, `[x]` done.
 
 ## Medium value
 
-- [ ] **5. Progress at a glance.** A small summary at the top: notes started, chapters reviewed this week, a streak. Gives motivation and makes neglected notes visible.
-- [ ] **6. States on the list.** Not started, in progress and finished look nearly the same. Add a filter or sort for "in progress" and a clear "finished" mark.
-- [ ] **7. Highlights as revision material.** Highlights are collected but passive. Show a "highlight of the day", or include them in the quiz.
-- [ ] **8. Cheat sheets in one place.** Each note has a cheat sheet section. Add a home-page shortcut straight to it, for a quick look before an interview.
+- [x] **5. Progress at a glance.** A small summary at the top: notes started, chapters reviewed this week, a streak. Gives motivation and makes neglected notes visible.
+- [x] **6. States on the list.** Not started, in progress and finished look nearly the same. Add a filter or sort for "in progress" and a clear "finished" mark.
+- [x] **7. Highlights as revision material.** Highlights are collected but passive. Show a "highlight of the day", or include them in the quiz.
+- [x] **8. Cheat sheets in one place.** Each note has a cheat sheet section. Add a home-page shortcut straight to it, for a quick look before an interview.
 
 ## Smaller polish
 
-- [ ] **Several "Continue reading" items.** Show the last two or three notes, for reading several books in parallel.
-- [ ] **Search.** Recent searches, and a clearer empty state with suggested tags.
-- [ ] **Install banner.** It takes prime space on every visit until dismissed. Shrink it after the first view.
-- [ ] **Low-resolution covers.** Three covers (DDIA second edition, Data Engineering Design Patterns, A Philosophy of Software Design) are 128px wide and look soft inside the note. Replace them with `python tools/fetch_covers.py <note> --url <image link>`.
-- [ ] **Old links.** A moved note breaks old bookmarks. Leave a redirect page at the old address.
-- [ ] **Favicon.** The browser tab asks for `favicon.ico`, which does not exist.
+- [x] **Several "Continue reading" items.** Show the last two or three notes, for reading several books in parallel.
+- [x] **Search.** Recent searches, and a clearer empty state with suggested tags.
+- [x] **Install banner.** It takes prime space on every visit until dismissed. Shrink it after the first view.
+- [x] **Low-resolution covers.** Three covers (DDIA second edition, Data Engineering Design Patterns, A Philosophy of Software Design) are 128px wide and look soft inside the note. Replace them with `python tools/fetch_covers.py <note> --url <image link>`.
+- [x] **Old links.** A moved note breaks old bookmarks. Leave a redirect page at the old address.
+- [x] **Favicon.** The browser tab asks for `favicon.ico`, which does not exist.
 
 ## What was built for 1 to 4 (2026-12-21)
 
@@ -35,6 +35,21 @@ Status: `[ ]` not started, `[x]` done.
 - **Grid view:** a button next to the sort box switches between the list and a grid of covers. A search always shows the list.
 
 Not done yet in these four: the quiz does not use highlights (item 7), and the intervals cannot be changed from the app.
+
+## What was built for the rest (2026-12-21)
+
+- **5. Progress at a glance:** a line under the title with notes in progress, notes finished, chapters reviewed in the last seven days, and days in a row with a review or a quiz answer.
+- **6. States:** an "Any state / In progress / Not started / Finished" box next to the sort box, and a green "Finished" mark on finished notes.
+- **7. Highlights:** one highlight a day is shown on the home page and opens the note at that highlight. Highlights are not part of the quiz.
+- **8. Cheat sheets:** a "Cheat sheets" button on the Revise today card lists the notes that have one and opens each at that section.
+- **Continue reading:** the two notes opened before the last one are listed under it as "Also open".
+- **Search:** the last six searches that found something are offered again in the search box, and an empty result suggests the most used tags.
+- **Install banner:** one small line after the first visit that showed it.
+- **Covers:** the three soft covers were replaced with 300 pixel wide ones from Google Books, and `tools/fetch_covers.py` now asks for that size.
+- **Old links:** every moved note leaves a page at its old address that sends the reader on.
+- **Favicon:** notes now carry the site's icon, so the browser stops asking for `favicon.ico`.
+
+Open after this: the home page is long on a phone (the list starts well below the first screen), highlights in the quiz, and a setting for the revision intervals.
 
 ## Order
 

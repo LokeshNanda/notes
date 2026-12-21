@@ -26,7 +26,7 @@ That is all. On push, a GitHub Action rebuilds the searchable index page and pub
 - **Sub-folder = specific technology or sub-topic.** Its name becomes a searchable tag automatically, so `data-engineering/kafka/consumer-groups.html` is found by searching "kafka".
 - **File names:** lowercase, hyphenated, descriptive: `consumer-groups.html`.
 - **Book notes** go by subject, in a `books/` sub-folder of the category the book is about: `data-engineering/books/fode-revision-notes.html`. The category filter then shows them with the other notes on that subject, and searching "books" lists every book.
-- **Moving or renaming a note that is already published:** add a line to `tools/moved.json`, `"old/path.html": "new/path.html"`. Reading history and highlights are stored in the browser under the note's path, and this list is how they follow the note. Move its cover image with it.
+- **Moving or renaming a note that is already published:** add a line to `tools/moved.json`, `"old/path.html": "new/path.html"`. Reading history and highlights are stored in the browser under the note's path, and this list is how they follow the note. The build also leaves a page at the old address that sends old links on to the new one. Move the note's cover image with it.
 - **Notes with assets** (images, separate CSS or JS) get their own folder with an `index.html`: `system-design/url-shortener/index.html`.
 
 ## Checking a note
@@ -98,6 +98,12 @@ The three parts are the `localStorage` key the note saves to (a list of ids, or 
 - **Continue reading** shows the note you opened last, and where you were in it.
 - **Revise today** lists the chapters that are due. A chapter marked as reviewed in a note comes back 3 days later, then 7, 16, 35 and 75 days after each further review. With little due, the next unread chapter of the notes you opened recently is listed too.
 - **Quiz me** asks ten recall questions from the notes the filters show, from chapters you have reviewed when there are enough of them. Answer in your head, show the answer, and mark it "Got it" or "Missed it". A missed question puts its chapter at the top of Revise today until you mark that chapter as reviewed again.
+- **The line under the title** counts notes in progress and finished, chapters reviewed in the last seven days, and days in a row on which you reviewed a chapter or answered a quiz question.
+- **Also open** under Continue reading lists the two notes opened before that one.
+- **Cheat sheets** (on the Revise today card) lists the notes that have a section headed "Cheat sheet" with an id, and opens each one there.
+- **From your highlights** shows one of your highlights each day and opens the note at it.
+- **State:** the box next to the sort box shows only notes that are in progress, not started or finished. A finished note is marked "Finished".
+- **Search** offers your last few searches again, and suggests common tags when nothing matches.
 - **Filters:** the first row is the category. A second row appears with the category's sub-folders (and with "Books" across all categories).
 - **List or grid:** the button next to the sort box switches between the list and a grid of covers. The choice is kept on that device.
 - The **sun or moon button** at the top switches between light and dark. The choice is kept on that device and also applies to the highlights page and to every note that supports `data-theme="light"` or `"dark"` on `<html>`. Switching back to what the device itself uses makes the site follow the device again.
