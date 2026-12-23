@@ -834,6 +834,40 @@ dl.gl dd{display:inline;margin:0;color:var(--muted)}
 
 </main>
 
+<style>
+/* Phones: one column, tables become stacked cards (labels come from the column headings, set by the script below). */
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+dl.gl{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+#uc{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
+@media (max-width:640px){
+html{scroll-padding-top:58px;-webkit-text-size-adjust:100%}
+body{font-size:16.5px;overflow-wrap:break-word}
+main{padding:0 16px 96px}
+section{padding-top:40px}
+h3{margin-top:30px}
+.lede{font-size:17.5px}
+.bar{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bar::-webkit-scrollbar{display:none}
+.bar nav{padding:6px 10px;gap:2px}
+.bar a{padding:12px 10px}
+.chain div{flex-basis:130px}
+.note{padding:12px 14px}
+.card,.uc{padding:13px 14px}
+.src a,a.src{display:inline-block;padding:5px 2px}
+.fg button{padding:9px 13px}
+.tw{overflow:visible;border:0;border-radius:0;background:none}
+table{display:block;min-width:0;font-size:15px}
+tr.hd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0;margin:0}
+tbody{display:block}
+tr{display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+td{display:block;border:0;padding:0}
+td:first-child{white-space:normal;font-size:16px;line-height:1.3}
+td+td{margin-top:8px}
+td[data-label]::before{content:attr(data-label);display:block;font-weight:700;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--lc,var(--muted));margin-bottom:1px}
+.lv{grid-template-columns:repeat(3,1fr);min-width:0}
+}
+</style>
+
 <script>
 // [industry, name, problem, what we build, data needed, capabilities (first = lead), buyer, metric, speed 1-3, star]
 const UC=[
@@ -954,6 +988,17 @@ for(const [id,key] of [["f-ind","ind"],["f-cap","cap"],["f-spd","spd"]]){
   });
 }
 draw();
+// Give every table cell after the first its column heading, shown as a label when tables stack on a phone.
+for(const t of document.querySelectorAll(".tw table")){
+  const hs=[...t.rows[0].cells];
+  if(!hs.length||hs[0].tagName!=="TH")continue;
+  t.rows[0].classList.add("hd");
+  for(const r of t.rows)[...r.cells].forEach((c,i)=>{
+    if(!i||!hs[i]||c.tagName!=="TD")return;
+    c.dataset.label=hs[i].textContent.trim();
+    if(hs[i].style.color)c.style.setProperty("--lc",hs[i].style.color);
+  });
+}
 </script>
 </body>
 </html>
