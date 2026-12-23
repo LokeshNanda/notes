@@ -1,96 +1,54 @@
 # notes
 
-Reading material I generate while learning. Any topic, one HTML file per note.
+A personal library of study notes, published as a small web app for revising them. Each note is one self-contained HTML file (mostly chapter-by-chapter revision notes on books and engineering topics, written with an LLM while learning). A build script turns the folder of notes into a static site with full-text search, spaced revision, a quiz, highlights and offline reading. There is no server and no framework: plain HTML, CSS and JavaScript, built with the Python standard library and hosted on GitHub Pages.
 
-## Adding a note
+**Live site:** https://lokeshnanda.github.io/notes/
 
-1. Save the HTML into a category folder (create the folder if it is new):
+![The index: continue reading, chapters to revise today, a highlight of the day, search and filters](docs/screenshots/index.png)
 
-   ```
-   system-design/url-shortener.html
-   data-engineering/kafka/consumer-groups.html
-   finance/compound-interest.html
-   ```
-
-2. Commit and push:
-
-   ```
-   git add . && git commit -m "Add url-shortener" && git push
-   ```
-
-That is all. On push, a GitHub Action rebuilds the searchable index page and publishes the site with GitHub Pages.
-
-## Conventions
-
-- **Top-level folder = category.** Keep them broad. Use `inbox/` when you do not want to decide yet, and move the file later.
-- **Sub-folder = specific technology or sub-topic.** Its name becomes a searchable tag automatically, so `data-engineering/kafka/consumer-groups.html` is found by searching "kafka".
-- **File names:** lowercase, hyphenated, descriptive: `consumer-groups.html`.
-- **Book notes** go by subject, in a `books/` sub-folder of the category the book is about: `data-engineering/books/fode-revision-notes.html`. The category filter then shows them with the other notes on that subject, and searching "books" lists every book.
-- **Moving or renaming a note that is already published:** add a line to `tools/moved.json`, `"old/path.html": "new/path.html"`. Reading history and highlights are stored in the browser under the note's path, and this list is how they follow the note. The build also leaves a page at the old address that sends old links on to the new one. Move the note's cover image with it.
-- **Notes with assets** (images, separate CSS or JS) get their own folder with an `index.html`: `system-design/url-shortener/index.html`.
-
-## Checking a note
-
-`python tools/check_notes.py` lists what each note is missing for the site to use it fully: title, description, viewport, ids on its sections (search results and "continue reading" open a note at an id), a well-formed progress tag. Pass file paths to check only those, and `--new` to check a new file's folder and file names too. It only reads; nothing is changed. The build prints the same errors as warnings on the GitHub Action run.
-
-In Claude Code, `/add-note path/to/file.html` runs the check on a new note, files it in the right folder and fixes what is missing, without touching the note's design.
-
-## Categories
-
-| Folder | What goes in it |
+| Reading a note, with the highlight toolbar | Grid of covers, dark theme |
 | --- | --- |
-| `system-design/` | Designing whole systems: case studies, trade-offs, interview-style designs |
-| `distributed-systems/` | The theory underneath: consensus, replication, partitioning, consistency |
-| `ai-engineering/` | `llms/`, `rag/`, `agents/`, plus evals, prompting, fine-tuning |
-| `data-engineering/` | `kafka/`, `spark/`, `pipelines/`, plus orchestration, lakehouse formats |
-| `databases/` | `hbase/`, `internals/` (storage engines, indexing), plus any other database |
-| `cloud-devops/` | Cloud services, Kubernetes, Docker, CI/CD, observability |
-| `programming/` | Languages, patterns, tooling |
-| `cs-fundamentals/` | Algorithms, data structures, networking, operating systems |
-| `finance/`, `science/`, `misc/` | Non-tech reading |
-| `inbox/` | Unsorted |
+| ![A note with a highlighted line and the colour toolbar over a selection](docs/screenshots/note-highlight.png) | ![The index as a grid of covers in the dark theme](docs/screenshots/grid-dark.png) |
 
-Add a new folder whenever nothing fits. A new technology usually belongs as a sub-folder of an existing category (for example `databases/cassandra/`).
+<p>
+  <img src="docs/screenshots/phone-index.png" alt="The index on a phone" width="260">
+  <img src="docs/screenshots/phone-note.png" alt="A note on a phone, reopened where reading stopped" width="260">
+</p>
 
-## What the index reads from each file
+## What it does
 
-Nothing is required, but the index looks better when the HTML has these (ask the LLM to include them):
+- **Finds things.** Search looks inside every note and opens the note at the matching section.
+- **Tells you what to revise.** Chapters you mark as reviewed come back at growing intervals under "Revise today", and "Quiz me" asks recall questions taken from the notes.
+- **Remembers where you were.** Continue reading, progress per note, and each note reopens where you stopped.
+- **Lets you mark up notes.** Highlights and comments on any note, collected on one page and copyable as Markdown.
+- **Works offline.** The site installs as an app on a phone or computer and stores every note on the device.
+- **Syncs if you want it to.** Progress and highlights stay in the browser by default; an optional Cloudflare Worker syncs them between devices.
 
-| In the HTML | Used for |
-| --- | --- |
-| `<title>` | Note title (falls back to the file name) |
-| `<meta name="description" content="...">` | One-line summary. Without it, the first sentence of `<meta name="claude:search">` is used, if the note has one |
-| `<meta name="keywords" content="a, b">` | Searchable tags |
-| `<meta name="notes:progress" content="key; selector; word">` | Progress on the index (see below) |
+## Contents
 
-### Covers
+Using the site:
 
-A note can have a cover image, meant for book notes: an image next to the note with the same name (`programming/books/some-book.html` and `programming/books/some-book.jpg`; `cover.jpg` inside a note's own folder). The index shows it beside the note, and the site adds it at the top of the note next to its main heading. To download one by ISBN:
+- [The index](#the-index)
+- [Reading offline (installing as an app)](#reading-offline-installing-as-an-app)
+- [Highlights and comments](#highlights-and-comments)
+- [Syncing progress and highlights across devices (optional)](#syncing-progress-and-highlights-across-devices-optional)
+- [Backup without sync](#backup-without-sync)
 
-```
-python tools/fetch_covers.py programming/books/some-book.html 9780321125217
-```
+Adding notes:
 
-It looks at Open Library, then Google Books. Pass `--url <image link>` in place of the ISBN to use another image, and run it with no arguments to list the book notes that have no cover. `/add-note` does this for a new book note.
+- [Adding a note](#adding-a-note)
+- [Conventions](#conventions)
+- [Categories](#categories)
+- [Checking a note](#checking-a-note)
+- [What the index reads from each file](#what-the-index-reads-from-each-file)
 
-A note with no image gets a drawn cover on the index: a pattern of circles over its title (without a "revision notes" ending). The pattern comes from the title, so each note has its own and keeps it, and notes in the same folder share a colour. Nothing needs to be added for it.
+For developers:
 
-The date shown is the date the file was first committed. The build prints a warning (an annotation on the GitHub Action run) for a note with no description and for two notes with the same title, since those are hard to tell apart on the index.
-
-### Progress on the index
-
-A note that tracks progress ("mark reviewed", "done" checkboxes) saves it in `localStorage`. To show that on the index as "7 of 12 reviewed" with a bar, tell the site where to look:
-
-```html
-<meta name="notes:progress" content="fode-reviewed; .rev[data-ch]; reviewed">
-```
-
-Revise today and Quiz me read two more things from a note, and need nothing else:
-
-- **Chapters.** The selector in the tag has the form `.rev[data-ch]` (an optional tag and class, then one attribute). The value of that attribute is the `id` of the chapter's element, and the note saves `{chapter id: date reviewed}` under the key. The chapter's name is its `<summary>` or first heading.
-- **Questions.** Each recall question is a `<details class="q">` inside its chapter: the `<summary>` is the question and the rest is the answer.
-
-The three parts are the `localStorage` key the note saves to (a list of ids, or an object of id to value), a CSS selector that matches one element per item (it gives the total), and the word to show after the numbers. Without the tag, a note that uses a single `localStorage` key still gets a count ("7 done"), just no total and no bar.
+- [How it is built](#how-it-is-built)
+- [Repository layout](#repository-layout)
+- [Previewing locally](#previewing-locally)
+- [Using this for your own notes](#using-this-for-your-own-notes)
+- [Roadmap](#roadmap)
 
 ## The index
 
@@ -111,15 +69,11 @@ The three parts are the `localStorage` key the note saves to (a list of ids, or 
 - **Sort** by newest, recently opened, longest since progress, or title. The search, category and sort are kept while you visit a note and come back.
 
 A note reopens where you stopped reading, with a "Start from top" button in case that is not what you wanted. A link to a section, a search result or a highlight always wins over the saved position.
+- **On a phone** the cards above the list take one line each, so the list starts sooner: Revise today opens when its title is tapped, the highlight shows its first line, and "Also open" scrolls sideways.
 
-## Previewing locally
+![Searching for "replication": matching sections are listed under each note](docs/screenshots/search.png)
 
-```
-python tools/build.py
-python -m http.server -d _site
-```
-
-This writes the whole site to `_site/` (git-ignored, since CI regenerates it) and serves it at http://localhost:8000. Opening `_site/index.html` directly also works, but without the offline support.
+![Quiz me, with the answer shown](docs/screenshots/quiz.png)
 
 ## Reading offline (installing as an app)
 
@@ -143,8 +97,10 @@ Every published note can be marked up. Nothing in the repo changes; `tools/annot
 Highlights are saved in the browser, and they sync between devices once sync is set up (next section). A few things to know:
 
 - A highlight is remembered by its text, not by its position, so it stays in place when a note is edited around it. If the highlighted sentence itself is rewritten, the highlight stays in the list, marked as no longer in the note, with its comment intact.
-- Highlights are stored per note path. Renaming or moving a note file starts it with a clean slate.
+- Highlights are stored per note path. When a note is renamed or moved, list the move in `tools/moved.json` (see [Conventions](#conventions)) and its highlights follow it; without that line the note starts with a clean slate.
 - One highlight can cover up to 4,000 characters. Text on buttons and inside diagrams cannot be highlighted. A highlight inside a link or a collapsible heading is opened from the list, since tapping it there follows the link or toggles the section.
+
+![The Highlights page, listing highlights from every note](docs/screenshots/highlights.png)
 
 ## Syncing progress and highlights across devices (optional)
 
@@ -203,6 +159,153 @@ New notes need nothing special: anything a note saves with `localStorage` is pic
 
 Everything above lives in the browser's storage, which a browser may clear (Safari does after about a week without a visit, unless the site is installed as an app). If you do not use sync, press **Sync: off** on the index and use **Download backup** now and then. **Restore from a file** adds whatever is missing on the device and never removes or overwrites what is there.
 
-## One-time setup
+## Adding a note
 
-In the GitHub repo: Settings > Pages > Source: **GitHub Actions**.
+1. Save the HTML into a category folder (create the folder if it is new):
+
+   ```
+   system-design/url-shortener.html
+   data-engineering/kafka/consumer-groups.html
+   finance/compound-interest.html
+   ```
+
+2. Commit and push:
+
+   ```
+   git add . && git commit -m "Add url-shortener" && git push
+   ```
+
+That is all. A note is any self-contained HTML file; nothing in it is required (see [What the index reads from each file](#what-the-index-reads-from-each-file) for what makes it show up better). On push, a GitHub Action rebuilds the searchable index page and publishes the site with GitHub Pages.
+
+## Conventions
+
+- **Top-level folder = category.** Keep them broad. Use `inbox/` when you do not want to decide yet, and move the file later.
+- **Sub-folder = specific technology or sub-topic.** Its name becomes a searchable tag automatically, so `data-engineering/kafka/consumer-groups.html` is found by searching "kafka".
+- **File names:** lowercase, hyphenated, descriptive: `consumer-groups.html`.
+- **Book notes** go by subject, in a `books/` sub-folder of the category the book is about: `data-engineering/books/fode-revision-notes.html`. The category filter then shows them with the other notes on that subject, and searching "books" lists every book.
+- **Moving or renaming a note that is already published:** add a line to `tools/moved.json`, `"old/path.html": "new/path.html"`. Reading history and highlights are stored in the browser under the note's path, and this list is how they follow the note. The build also leaves a page at the old address that sends old links on to the new one. Move the note's cover image with it.
+- **Notes with assets** (images, separate CSS or JS) get their own folder with an `index.html`: `system-design/url-shortener/index.html`.
+
+## Categories
+
+| Folder | What goes in it |
+| --- | --- |
+| `system-design/` | Designing whole systems: case studies, trade-offs, interview-style designs |
+| `distributed-systems/` | The theory underneath: consensus, replication, partitioning, consistency |
+| `ai-engineering/` | `llms/`, `rag/`, `agents/`, plus evals, prompting, fine-tuning |
+| `data-engineering/` | `kafka/`, `spark/`, `pipelines/`, plus orchestration, lakehouse formats |
+| `databases/` | `hbase/`, `internals/` (storage engines, indexing), plus any other database |
+| `cloud-devops/` | Cloud services, Kubernetes, Docker, CI/CD, observability |
+| `programming/` | Languages, patterns, tooling |
+| `cs-fundamentals/` | Algorithms, data structures, networking, operating systems |
+| `industries/` | How an industry works: business model, systems, metrics, buyers |
+| `finance/`, `science/`, `misc/` | Non-tech reading |
+| `inbox/` | Unsorted |
+
+Add a new folder whenever nothing fits. A new technology usually belongs as a sub-folder of an existing category (for example `databases/cassandra/`).
+
+`tools/`, `docs/` and folders whose name starts with `.` or `_` are not categories; the build skips them.
+
+## Checking a note
+
+`python tools/check_notes.py` lists what each note is missing for the site to use it fully: title, description, viewport, ids on its sections (search results and "continue reading" open a note at an id), a well-formed progress tag. Pass file paths to check only those, and `--new` to check a new file's folder and file names too. It only reads; nothing is changed. The build prints the same errors as warnings on the GitHub Action run.
+
+In Claude Code, `/add-note path/to/file.html` runs the check on a new note, files it in the right folder and fixes what is missing, without touching the note's design.
+
+## What the index reads from each file
+
+Nothing is required, but the index looks better when the HTML has these (ask the LLM to include them):
+
+| In the HTML | Used for |
+| --- | --- |
+| `<title>` | Note title (falls back to the file name) |
+| `<meta name="description" content="...">` | One-line summary. Without it, the first sentence of `<meta name="claude:search">` is used, if the note has one |
+| `<meta name="keywords" content="a, b">` | Searchable tags |
+| `<meta name="notes:progress" content="key; selector; word">` | Progress on the index (see below) |
+
+### Covers
+
+A note can have a cover image, meant for book notes: an image next to the note with the same name (`programming/books/some-book.html` and `programming/books/some-book.jpg`; `cover.jpg` inside a note's own folder). The index shows it beside the note, and the site adds it at the top of the note next to its main heading. To download one by ISBN:
+
+```
+python tools/fetch_covers.py programming/books/some-book.html 9780321125217
+```
+
+It looks at Open Library, then Google Books. Pass `--url <image link>` in place of the ISBN to use another image, and run it with no arguments to list the book notes that have no cover. `/add-note` does this for a new book note.
+
+A note with no image gets a drawn cover on the index: a pattern of circles over its title (without a "revision notes" ending). The pattern comes from the title, so each note has its own and keeps it, and notes in the same folder share a colour. Nothing needs to be added for it.
+
+The date shown is the date the file was first committed. The build prints a warning (an annotation on the GitHub Action run) for a note with no description and for two notes with the same title, since those are hard to tell apart on the index.
+
+### Progress on the index
+
+A note that tracks progress ("mark reviewed", "done" checkboxes) saves it in `localStorage`. To show that on the index as "7 of 12 reviewed" with a bar, tell the site where to look:
+
+```html
+<meta name="notes:progress" content="fode-reviewed; .rev[data-ch]; reviewed">
+```
+
+Revise today and Quiz me read two more things from a note, and need nothing else:
+
+- **Chapters.** The selector in the tag has the form `.rev[data-ch]` (an optional tag and class, then one attribute). The value of that attribute is the `id` of the chapter's element, and the note saves `{chapter id: date reviewed}` under the key. The chapter's name is its `<summary>` or first heading.
+- **Questions.** Each recall question is a `<details class="q">` inside its chapter: the `<summary>` is the question and the rest is the answer.
+
+The three parts are the `localStorage` key the note saves to (a list of ids, or an object of id to value), a CSS selector that matches one element per item (it gives the total), and the word to show after the numbers. Without the tag, a note that uses a single `localStorage` key still gets a count ("7 done"), just no total and no bar.
+
+## How it is built
+
+`python tools/build.py` writes the whole site to `_site/`. It needs Python 3 and nothing else: no packages to install and no Node.js (Node is only needed to deploy the optional sync Worker from the command line).
+
+What the build does:
+
+1. Walks every category folder for notes (`*.html`, or a folder with an `index.html`).
+2. Reads each note's title, description, keywords, progress tag and cover, and takes the date it was first committed from git.
+3. Cuts the text of each note into sections for the search (`search.json`) and collects its recall questions (`quiz.json`).
+4. Fills that data into the two page templates in `tools/pages/` to make the index and the Highlights page.
+5. Copies each note into `_site/` and adds the scripts for reading history, highlights and sync, plus the "← Notes" link and the cover. The files in the repo are never modified.
+6. Leaves a redirect page at the old address of every note listed in `tools/moved.json`.
+7. Generates the app manifest, icons and a service worker that stores every file for offline reading.
+
+On every push to `main`, `.github/workflows/pages.yml` runs the build and publishes `_site/` to GitHub Pages. The build prints the note checker's errors as warnings on that run.
+
+All state (progress, reading history, highlights, settings) lives in the browser's `localStorage`. The comments at the top of each file in `tools/` describe its storage keys and data shapes.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `<category>/...` | The notes. Every top-level folder not listed below is a category |
+| `tools/build.py` | The site build |
+| `tools/check_notes.py` | The note checker; also run by the build |
+| `tools/fetch_covers.py` | Downloads a book cover by ISBN or from a link |
+| `tools/pages/index.html`, `tools/pages/highlights.html` | Templates of the index and the Highlights page, with their CSS and JavaScript inline |
+| `tools/track.js` | Reading history, progress counts and "resume where you stopped"; added to every note |
+| `tools/annotate.js` | Highlights and comments; added to every note |
+| `tools/sync.js` | Optional sync of progress and highlights; added to the index and every note |
+| `tools/qr.js` | Draws the QR code of the sync setup link |
+| `tools/sync-worker/` | The Cloudflare Worker and its `wrangler.toml` |
+| `tools/moved.json` | Old path to new path, for notes that were renamed or moved |
+| `.github/workflows/pages.yml` | Builds and publishes the site on push |
+| `.claude/skills/add-note/` | The `/add-note` skill for Claude Code |
+| `docs/` | The roadmap and the screenshots used in this README; not published |
+| `_site/` | Build output, git-ignored |
+
+## Previewing locally
+
+```
+python tools/build.py
+python -m http.server -d _site
+```
+
+This writes the whole site to `_site/` (git-ignored, since CI regenerates it) and serves it at http://localhost:8000. Opening `_site/index.html` directly also works, but without the offline support.
+
+## Using this for your own notes
+
+1. Fork the repo and delete the note folders you do not want (keep `tools/`, `.github/` and `.claude/`).
+2. In the fork: Settings > Pages > Source: **GitHub Actions**. This is the only setup the site needs.
+3. Add your own HTML notes as described in [Adding a note](#adding-a-note) and push. The site is published at `https://<your user>.github.io/<repo>/`.
+4. Sync is off until you deploy your own Worker, so a fork never talks to anyone else's.
+
+## Roadmap
+
+[docs/ROADMAP.md](docs/ROADMAP.md) lists what was planned, what was built and what is still open.

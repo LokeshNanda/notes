@@ -48,7 +48,7 @@ import check_notes
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
 PAGES = ROOT / "tools" / "pages"
-SKIP_DIRS = {"tools", "node_modules"}
+SKIP_DIRS = {"tools", "docs", "node_modules"}
 SCRIPTS = ("sync.js", "track.js", "annotate.js", "qr.js")
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
