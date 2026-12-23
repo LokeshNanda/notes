@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports, media and telecom field guide</title>
+<meta name="keywords" content="telecom, media, sports, streaming, consulting, use cases, industry primer, data and ai">
+<meta name="claude:search" content="A long-form field guide to Data and AI in the sports, media and telecom industries, written for a consulting firm entering the domain. It explains how each industry makes money, its systems, metrics, buyers and current problems, then gives a getting-started playbook and a filterable catalogue of about eighty use cases. Reads like an industry primer or domain handbook with a sticky section menu, tables and cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column with a sticky section bar; each industry carries its own colour through every table, card and tag. */
+:root{--bg:#f3f5f8;--surface:#fff;--ink:#17212c;--muted:#566370;--line:#d7dde4;--accent:#0b5a9e;--tel:#1561b3;--med:#a12d78;--spo:#1c7548;--x:#85600f;--tint:rgba(20,40,70,.045);
+--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Source Serif 4",Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f151b;--surface:#172029;--ink:#e5eaf0;--muted:#9ba8b5;--line:#2b3742;--accent:#72b6f2;--tel:#6fb1f2;--med:#e88fc4;--spo:#72d19d;--x:#e2bb63;--tint:rgba(255,255,255,.05)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f151b;--surface:#172029;--ink:#e5eaf0;--muted:#9ba8b5;--line:#2b3742;--accent:#72b6f2;--tel:#6fb1f2;--med:#e88fc4;--spo:#72d19d;--x:#e2bb63;--tint:rgba(255,255,255,.05)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--body)}
+h1,h2,h3,h4,.ui{font-family:var(--display);text-wrap:balance}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto}
+.bar nav{display:flex;gap:4px;padding:8px 16px;max-width:1080px;margin:0 auto;white-space:nowrap}
+.bar a{font:500 14px/1 var(--display);padding:9px 12px;border-radius:6px;text-decoration:none;color:var(--ink)}
+.bar a:hover{background:var(--tint)}
+.bar a[data-c="tel"]{color:var(--tel)}.bar a[data-c="med"]{color:var(--med)}.bar a[data-c="spo"]{color:var(--spo)}
+main{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:56px}
+.col{max-width:70ch}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 14px;font-weight:700}
+h2{font-size:clamp(25px,3.6vw,33px);line-height:1.15;margin:0 0 6px;font-weight:700}
+h3{font-size:20px;margin:38px 0 8px;font-weight:700}
+h4{font-size:15px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin-bottom:6px}
+.eyebrow{font:500 13px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.lede{font-size:19px;color:var(--muted)}
+.tel{--c:var(--tel)}.med{--c:var(--med)}.spo{--c:var(--spo)}.xx{--c:var(--x)}
+.ind h2{color:var(--c)}
+.ind h3{border-left:4px solid var(--c);padding-left:10px}
+.tw{overflow-x:auto;margin:10px 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font:14.5px/1.45 var(--display);min-width:560px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--tint)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+td.wrap{white-space:normal}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:10px 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font:14.5px/1.5 var(--display)}
+.card p{margin:0 0 6px}.card p:last-child{margin:0}
+.card.top{border-top:3px solid var(--c)}
+.note{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c,var(--accent));border-radius:6px;padding:12px 16px;margin:14px 0 18px;font:15px/1.55 var(--display);max-width:76ch}
+.note b{display:block;margin-bottom:2px}
+.say{font:15px/1.55 var(--display);max-width:76ch}
+.say li{margin-bottom:8px}
+.src{font:12.5px var(--display);color:var(--muted)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px;font:14px/1.35 var(--display)}
+.chain div{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:10px 12px}
+.chain b{display:block;margin-bottom:3px}
+.chain span{color:var(--muted)}
+.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0 4px;font:13px/1.3 var(--display);min-width:560px}
+.lv div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px}
+.lv b{display:block}
+.lv .now{border-color:var(--tel);box-shadow:inset 0 -4px 0 var(--tel)}
+.lv .goal{border-style:dashed;border-color:var(--tel)}
+dl.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 26px;font:14.5px/1.5 var(--display);margin:10px 0}
+dl.gl div{padding:7px 0;border-bottom:1px solid var(--line)}
+dl.gl dt{font-weight:700;display:inline}
+dl.gl dd{display:inline;margin:0;color:var(--muted)}
+</style>
+
+<div class="bar"><nav aria-label="Sections">
+<a href="#start">Overview</a>
+<a href="#telecom" data-c="tel">Telecom</a>
+<a href="#media" data-c="med">Media</a>
+<a href="#sports" data-c="spo">Sports</a>
+<a href="#trends">Shared trends</a>
+<a href="#playbook">Getting started</a>
+<a href="#usecases">Use cases</a>
+<a href="#glossary">Glossary</a>
+<a href="#sources">Sources</a>
+</nav></div>
+
+<main>
+
+<section id="start">
+<div class="col">
+<div class="eyebrow">Field guide · December 2026</div>
+<h1>Data and AI for sports, media and telecom</h1>
+<p class="lede">A working primer for a consulting team entering these three industries. Read parts 1 to 4 to understand the client's business, part 5 to plan your entry, and part 6 to choose what to build.</p>
+<p>The three industries are sold as one domain because they sit on a single chain. Someone creates an event or a story, someone packages and sells it, and someone carries it to a screen. Money flows back along the same chain as subscriptions, advertising and rights fees.</p>
+</div>
+<div class="chain" style="--c:var(--muted)">
+<div style="--c:var(--spo)"><b>1. Create</b><span>Leagues, clubs, studios, newsrooms, creators. They own the rights.</span></div>
+<div style="--c:var(--med)"><b>2. Package</b><span>Broadcasters and streamers buy rights, produce the feed, schedule and brand it.</span></div>
+<div style="--c:var(--med)"><b>3. Monetise</b><span>Subscriptions, advertising, sponsorship, licensing, tickets.</span></div>
+<div style="--c:var(--tel)"><b>4. Deliver</b><span>Telecom networks, CDNs, cable and satellite carry it to the home and phone.</span></div>
+<div style="--c:var(--x)"><b>5. Consume</b><span>One person who is a subscriber, a viewer and a fan at once.</span></div>
+</div>
+<div class="col">
+<p>Three things are true of all of them, and they explain most Data and AI work you will be asked to do:</p>
+<ul>
+<li><b>Recurring revenue with easy exit.</b> Mobile plans, streaming subscriptions and season tickets all renew or lapse. Churn is the number every executive watches.</li>
+<li><b>High fixed cost, low marginal cost.</b> A network, a show or a squad costs the same whether one person or ten million use it. Growth in usage is nearly pure margin, and under-use is nearly pure loss.</li>
+<li><b>Rich data, poor joins.</b> Each company holds detailed behavioural data that sits in separate systems bought over decades. Most projects begin as an integration problem before they become an AI problem.</li>
+</ul>
+<div class="note"><b>How to use this page</b>Each industry chapter follows the same order: how the business makes money, how it runs day to day, the numbers people quote, who you will meet, what hurts right now, and questions to ask in a first meeting. Figures carry a link to their source. The guide is written for a firm selling mainly into the United States and Europe, so each chapter has a <i>US and Europe lens</i> box, followed by a shorter note on Asia-Pacific and India for opportunistic work there.</div>
+</div>
+</section>
+
+<!-- ================= TELECOM ================= -->
+<section id="telecom" class="ind tel">
+<div class="col">
+<div class="eyebrow">Part 1</div>
+<h2>Telecom</h2>
+<p class="lede">A telecom operator is an infrastructure business that sells access by the month. People in the industry say CSP (communications service provider), telco or operator.</p>
+
+<h3>How the business makes money</h3>
+<p>An operator buys the right to use radio spectrum from the government, builds or leases a network, and sells connectivity. The network is paid for years before the revenue arrives, so the business is judged on how much of each rupee or dollar of revenue must be reinvested.</p>
+</div>
+<div class="tw"><table>
+<tr><th>Revenue line</th><th>What it is</th><th>What matters commercially</th></tr>
+<tr><td>Consumer mobile</td><td class="wrap">Prepaid (pay first, recharge) and postpaid (monthly bill). Postpaid dominates in the US and much of Western Europe. Prepaid dominates in India, Africa and South-East Asia.</td><td class="wrap">ARPU, churn, moving customers from 4G to 5G plans and from prepaid to postpaid.</td></tr>
+<tr><td>Home broadband</td><td class="wrap">Fibre to the home, and fixed wireless access (FWA), which delivers home broadband over 5G with no fibre to the house.</td><td class="wrap">Homes passed against homes connected, installation cost, bundling with TV and streaming.</td></tr>
+<tr><td>Enterprise (B2B)</td><td class="wrap">Leased lines, SD-WAN, IoT connections, private 5G, cloud, security, data-centre services.</td><td class="wrap">Higher growth than consumer. Long sales cycles, service-level agreements (SLAs), quote-to-cash speed.</td></tr>
+<tr><td>Wholesale</td><td class="wrap">Roaming, interconnect, capacity sold to virtual operators (MVNOs), tower and fibre leasing.</td><td class="wrap">Settlement accuracy, partner disputes, asset utilisation.</td></tr>
+<tr><td>Digital services</td><td class="wrap">Content bundles, payments, advertising, cloud gaming, and newer AI or data products.</td><td class="wrap">Usually small today. Executives want it to become the growth story.</td></tr>
+</table></div>
+<div class="col">
+<p><b>Where the money goes.</b> Spectrum fees, network capital expenditure (the radio network is the largest part), energy, site rent, staff, dealer commissions and device subsidies, customer care, and content costs for bundles. Globally, Deloitte reports earnings margins holding near 35% and capital intensity near 18% of revenue. <a class="src" href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/telecommunications-industry-outlook.html">Deloitte telecom outlook 2026</a></p>
+
+<h3>Who is in the ecosystem</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>Operators</h4><p>Mobile network operators own spectrum and network. MVNOs rent capacity and sell under their own brand. Many operators also run low-cost digital sub-brands.</p></div>
+<div class="card top"><h4>Infrastructure companies</h4><p>Tower companies and fibre companies own passive assets and lease them to several operators. Satellite providers now add direct-to-device coverage.</p></div>
+<div class="card top"><h4>Equipment vendors</h4><p>Ericsson, Nokia, Huawei, Samsung, ZTE. They sell radios and core software, and increasingly the automation and AI that runs on them. They are your competitor and your partner.</p></div>
+<div class="card top"><h4>IT and software vendors</h4><p>Amdocs, Netcracker, Oracle, Salesforce, ServiceNow and others supply billing, CRM and operations software. System integrators run large parts of operator IT.</p></div>
+<div class="card top"><h4>Cloud providers</h4><p>AWS, Google Cloud and Microsoft host operator workloads and sell telecom-specific data and AI platforms. They co-sell with partners.</p></div>
+<div class="card top"><h4>Regulators</h4><p>They set spectrum rules, quality-of-service targets, tariffs oversight, data privacy and lawful-intercept duties. The FCC in the US, national regulators coordinated at EU level in Europe, Ofcom in the UK.</p></div>
+</div>
+<div class="col">
+<h3>How the operation runs</h3>
+<p>You need a mental picture of two halves: the network that carries traffic, and the IT stack that sells and bills it.</p>
+<p><b>The network</b> has three layers. The <b>RAN</b> (radio access network) is the cell sites and antennas that talk to phones. <b>Transport</b> is the fibre and microwave that connects sites to data centres. The <b>core</b> authenticates subscribers, applies policy and routes traffic. The RAN is the most expensive layer and uses the most energy.</p>
+<p><b>OSS</b> (operations support systems) runs the network: inventory of every element, fault management (alarms), performance management (counters and KPIs), provisioning and orchestration. The <b>NOC</b> (network operations centre) is the team that watches the alarms and dispatches engineers.</p>
+<p><b>BSS</b> (business support systems) runs the commercial side: CRM, product catalogue, order management, charging (real-time balance deduction for prepaid), billing, and <b>mediation</b>, which collects raw usage records from the network and turns them into billable events. <b>Revenue assurance</b> checks that nothing is lost between those steps.</p>
+<p>The gap between OSS and BSS is the source of many problems. Marketing does not know which customers had a bad network week, and network planning does not know which sites carry the most valuable customers. A lot of high-value analytics is simply joining the two.</p>
+
+<h3>The data they hold</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Data</th><th>Where it comes from</th><th>What it is used for</th></tr>
+<tr><td>CDRs and xDRs</td><td class="wrap">Call and data detail records from the core and mediation. Billions of rows a day at a large operator.</td><td class="wrap">Billing, usage profiles, fraud, churn features.</td></tr>
+<tr><td>Performance counters</td><td class="wrap">Per-cell KPIs every 15 minutes: throughput, drops, congestion.</td><td class="wrap">Capacity planning, optimisation, anomaly detection.</td></tr>
+<tr><td>Alarms and tickets</td><td class="wrap">Fault management and the trouble-ticket system.</td><td class="wrap">Root-cause analysis, predictive maintenance.</td></tr>
+<tr><td>Probes and deep packet inspection</td><td class="wrap">Taps on the network that see per-session quality and app type.</td><td class="wrap">Per-customer experience scores.</td></tr>
+<tr><td>CRM, billing, recharges</td><td class="wrap">BSS.</td><td class="wrap">Segmentation, offers, credit risk.</td></tr>
+<tr><td>Care interactions</td><td class="wrap">Call recordings, chat logs, app events, store visits.</td><td class="wrap">Call-reason mining, agent assist, churn signals.</td></tr>
+<tr><td>Location and device</td><td class="wrap">Cell-level location, handset type.</td><td class="wrap">Planning, device upgrade offers, anonymised mobility products.</td></tr>
+</table></div>
+<div class="col">
+<h3>Numbers people quote</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Metric</th><th>Meaning</th><th>How to use it in conversation</th></tr>
+<tr><td>ARPU</td><td class="wrap">Average revenue per user per month.</td><td class="wrap">The headline commercial number. Ask whether growth is coming from price rises or from customers upgrading.</td></tr>
+<tr><td>Churn</td><td class="wrap">Share of customers leaving in a period. Prepaid churn is far higher than postpaid.</td><td class="wrap">Ask how they define a churned prepaid customer. The definition (30, 60 or 90 days inactive) changes every model.</td></tr>
+<tr><td>Net adds</td><td class="wrap">Gross additions minus churn.</td><td class="wrap">Tells you if the client is in growth or defence mode.</td></tr>
+<tr><td>Capex intensity</td><td class="wrap">Capital expenditure as a share of revenue.</td><td class="wrap">After a 5G build this falls and the board asks for returns.</td></tr>
+<tr><td>EBITDA margin</td><td class="wrap">Operating profit before depreciation, as a share of revenue.</td><td class="wrap">Cost programmes are framed as margin points.</td></tr>
+<tr><td>MTTR</td><td class="wrap">Mean time to repair a fault.</td><td class="wrap">The main NOC metric. Any network AI case should name its effect on MTTR.</td></tr>
+<tr><td>NPS</td><td class="wrap">Net promoter score.</td><td class="wrap">Often split into network NPS and care NPS.</td></tr>
+<tr><td>AHT and FCR</td><td class="wrap">Average handling time and first-contact resolution in customer care.</td><td class="wrap">The two numbers every contact-centre AI project is measured on.</td></tr>
+<tr><td>Cost to serve</td><td class="wrap">Care and operations cost per customer.</td><td class="wrap">Digital sub-brands exist to cut this.</td></tr>
+</table></div>
+<div class="col">
+<h3>What hurts right now</h3>
+<ul>
+<li><b>Revenue grows slowly while traffic keeps rising.</b> PwC projects global service revenue moving from $1.15 trillion in 2024 to about $1.32 trillion in 2029, roughly 2.8% a year, with revenue per user flat or falling. <a class="src" href="https://www.pwc.com/gx/en/industries/tmt/assets/pwc-global-telecom-outlook-2026.pdf">PwC Global Telecom Outlook</a></li>
+<li><b>5G has not yet paid back.</b> Consumers did not pay much more for 5G. Operators now look to FWA, enterprise services and network APIs for the return.</li>
+<li><b>AI spend is ahead of AI results.</b> Oliver Wyman's research found gains are scattered and not yet visible in earnings, and executives expect only a 1% to 2% lift in core revenue over three years. The same study names governance and data readiness as the gaps. <a class="src" href="https://www.oliverwyman.com/en/insights/2026/ai-telecom-value-equation/">Oliver Wyman</a></li>
+<li><b>Operations are still labour-heavy.</b> Thousands of alarms a day, manual ticket handling, truck rolls that find no fault.</li>
+<li><b>Fraud and spam.</b> SIM-box bypass, subscription fraud, mule accounts and scam calls bring both revenue loss and regulatory pressure.</li>
+<li><b>Trust in automation.</b> A network is national infrastructure. A University of Bristol briefing sums up the operator stance: nothing gets deployed that cannot be audited, explained and reversed. <a class="src" href="https://www.bristol.ac.uk/business/bristol-innovations/news/2025/bi-foresight-briefing-may132026.html">Bristol briefing</a></li>
+</ul>
+
+<h3>Where AI is working</h3>
+<p>In NVIDIA's 2026 operator survey, respondents ranked autonomous networks first for return (50%), then customer service (41%), then internal process optimisation (33%). 89% planned to raise AI budgets. <a class="src" href="https://blogs.nvidia.com/blog/ai-in-telco-survey-2026">NVIDIA survey</a></p>
+<p><b>Autonomous networks</b> is the phrase you will hear most. TM Forum, the industry body for operator IT, defines six levels of network autonomy. It is the shared yardstick, so learn it.</p>
+</div>
+<div class="tw" style="border:0;background:none"><div class="lv">
+<div><b>L0</b>Manual</div>
+<div><b>L1</b>Assisted</div>
+<div class="now"><b>L2</b>Partial</div>
+<div class="now"><b>L3</b>Conditional</div>
+<div class="goal"><b>L4</b>High autonomy</div>
+<div><b>L5</b>Full</div>
+</div></div>
+<div class="col">
+<p class="src">Solid underline: where TM Forum says most operators sit today. Dashed: the target. 81% of operators aim for Level 4 or above by 2030, and about 20% expect to reach it by 2027. Level 4 is being reached one use case and one domain at a time, not across whole networks. <a href="https://www.fierce-network.com/cloud/telcos-hit-level-4-autonomous-network-milestone-says-tm-forum">Fierce Network</a> · <a href="https://telecomlead.com/5g/autonomous-telecom-networks-2026-deutsche-telekom-telefonica-china-mobile-and-verizon-push-toward-level-4-127994?noamp=mobile">TelecomLead</a></p>
+<p>Be careful with the word agentic. The Bristol briefing observes that much of what vendors label agentic AI is supervised learning on known workflows. Operators know this. You gain credibility by describing exactly what a system decides alone, what it proposes for approval, and how it is rolled back.</p>
+<p>Two further shifts are useful to know. TCS reports operators moving from general models to smaller telecom-specific ones, and GSMA describes operators packaging their own data as products for enterprise buyers. <a class="src" href="https://www.tcs.com/insights/blogs/telecom-technology-shifts-2026-for-csps">TCS</a> <a class="src" href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/external-affairs/wp-content/uploads/2026/01/AI4I_AI_Monetisation_Models.pdf">GSMA</a></p>
+
+<h3>US and Europe lens</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>United States: three carriers and a convergence race</h4>
+<p>Verizon, AT&amp;T and T-Mobile dominate a mature, mostly postpaid market with high revenue per customer. Cable companies such as Comcast and Charter sell mobile service and are losing broadband customers.</p>
+<p><b>Convergence</b> is the strategy word: selling mobile and home broadband to the same household to cut churn. Verizon bought Frontier, AT&amp;T bought Lumen's consumer fibre business, T-Mobile reaches fibre through joint ventures, and Charter and Cox agreed to merge. AT&amp;T reported that 42% of its home internet customers also took its wireless service in early 2026. <a class="src" href="https://tbri.com/?p=18947">TBR</a> <a class="src" href="https://finance.yahoo.com/markets/stocks/articles/q1-2026-telecom-wars-analyst-124000770.html">Yahoo Finance</a></p>
+<p><b>Fixed wireless</b> changed broadband. At the end of 2025 cable held 59% of broadband subscribers, telephone companies 27% and fixed wireless 14% and rising. <a class="src" href="https://rcrwireless.com/?p=432587">RCR Wireless</a></p>
+<p><b>What this means for you.</b> Household-level analytics, cross-sell between mobile and broadband, account-level churn where monthly rates are under 1%, and capacity management for fixed wireless. Customer network data is protected by FCC rules on customer proprietary information and by state privacy laws.</p></div>
+<div class="card top"><h4>Europe: many operators, thin margins, heavy regulation</h4>
+<p>Most countries have three or four mobile operators, prices are low and returns are weak. Large groups (Deutsche Telekom, Orange, Vodafone, Telefónica) run national operating companies that often buy separately.</p>
+<p><b>The policy debate is scale.</b> The European Commission published its Digital Networks Act proposal on 21 January 2026. It adds a single authorisation that lets an operator serve several member states from one notification, but legal commentators found it more cautious on consolidation than the industry expected, and it is still moving through Parliament and Council. <a class="src" href="https://cms.law/en/int/legal-updates/the-digital-networks-act-a-new-framework-for-eu-connectivity-and-investment">CMS</a> <a class="src" href="https://www.ibanet.org/The-digital-network-act-proposal-new-developments">IBA</a></p>
+<p><b>Privacy and AI law shape every project.</b> GDPR and ePrivacy rules restrict use of traffic and location data. Under the EU AI Act, the Digital Omnibus moved high-risk obligations to 2 December 2027 for stand-alone systems and 2 August 2028 for AI embedded in regulated products. Critical infrastructure is one of the high-risk categories, so network AI needs documented risk management and human oversight. <a class="src" href="https://www.orrick.com/en/Insights/2026/07/EU-AI-Act-Update-Digital-Omnibus-Finalizes-8-Compliance-Changes">Orrick</a></p>
+<p><b>What this means for you.</b> Cost and efficiency cases sell better than growth cases. Lead with energy, care automation and operations, and bring a compliance story with every proposal.</p></div>
+</div>
+<div class="col">
+<div class="note"><b>Asia-Pacific and India, if an opportunity appears</b>These are scale markets with very low revenue per customer. India had 1.288 billion wireless connections in July 2026, Jio held about 39% share, and industry ARPU was about ₹196 a month, so every use case must work at high volume and low unit cost. Prepaid dominates, capex has fallen after the 5G build, and the priority is monetisation through tariff increases, fixed wireless and premium plans. <a class="src" href="https://telecomlead.com/4g-lte/india-telecom-market-2026-jio-vs-airtel-vs-vi-vs-bsnl-on-subscribers-arpu-5g-and-capex-127881">TelecomLead</a> <a class="src" href="https://telecomtalk.info/telecom-sector-arpu-india-up-yet-telcos-tariff-hike/1008982/">TelecomTalk on TRAI data</a></div>
+
+<h3>Who you will meet</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Role</th><th>Owns</th><th>Cares about</th></tr>
+<tr><td>CTO / CNO</td><td class="wrap">Network build and operations.</td><td class="wrap">Availability, MTTR, energy, capex efficiency, autonomy level.</td></tr>
+<tr><td>CIO</td><td class="wrap">BSS, IT, data platforms.</td><td class="wrap">Legacy modernisation, cloud cost, vendor lock-in, delivery risk.</td></tr>
+<tr><td>CMO / head of CVM</td><td class="wrap">Customer value management: offers, retention, base revenue.</td><td class="wrap">ARPU uplift, churn, campaign conversion.</td></tr>
+<tr><td>Head of customer experience</td><td class="wrap">Care channels and NPS.</td><td class="wrap">AHT, FCR, digital containment, complaints.</td></tr>
+<tr><td>CFO / revenue assurance</td><td class="wrap">Leakage, fraud, collections.</td><td class="wrap">Recovered revenue with audit evidence.</td></tr>
+<tr><td>Enterprise business head</td><td class="wrap">B2B sales and delivery.</td><td class="wrap">Quote turnaround, SLA penalties, new products.</td></tr>
+<tr><td>Chief data / AI officer</td><td class="wrap">Platform, governance, AI portfolio.</td><td class="wrap">Moving pilots to production, model risk, measurable value.</td></tr>
+</table></div>
+<div class="col">
+<h3>First-meeting questions</h3>
+<ul class="say">
+<li>Where do you place yourselves on the TM Forum autonomy levels, and in which domains?</li>
+<li>Can marketing see network experience at the level of an individual customer today?</li>
+<li>How do you define churn for prepaid, and how early can you see it coming?</li>
+<li>What share of care contacts are repeat contacts, and what are the top five call reasons?</li>
+<li>Which AI pilots from the last two years reached production, and what stopped the rest?</li>
+<li>What is the approval path for a model that changes network configuration?</li>
+<li>Is your data platform on premises, in a public cloud, or both? Are there data-residency constraints?</li>
+</ul>
+<div class="note"><b>Habits that mark you as an outsider</b>Calling everything 5G. Proposing a model that needs real-time CDR access in the first phase. Applying prepaid thinking to a postpaid market or the reverse. Proposing location or traffic-data analytics in Europe without a consent and legal-basis plan. Promising full automation of network changes. Treating OSS and BSS data as one clean warehouse.</div>
+</div>
+</section>
+
+<!-- ================= MEDIA ================= -->
+<section id="media" class="ind med">
+<div class="col">
+<div class="eyebrow">Part 2</div>
+<h2>Media and entertainment</h2>
+<p class="lede">Media companies buy or make content, win attention with it, and convert attention into subscriptions and advertising. The industry is in the middle of a move from broadcast economics to streaming economics.</p>
+
+<h3>How the business makes money</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Model</th><th>What it is</th><th>What drives it</th></tr>
+<tr><td>Subscription (SVOD, pay TV)</td><td class="wrap">Monthly fee for a catalogue or channel pack.</td><td class="wrap">Subscriber count, price, churn, bundling.</td></tr>
+<tr><td>Advertising (linear, AVOD, FAST)</td><td class="wrap">Selling audience attention to brands. FAST means free ad-supported streaming channels that look like linear TV.</td><td class="wrap">Reach, time spent, CPM, fill rate, targeting data.</td></tr>
+<tr><td>Hybrid tiers</td><td class="wrap">A cheaper subscription that also carries ads.</td><td class="wrap">Now the main growth engine for streamers.</td></tr>
+<tr><td>Licensing and syndication</td><td class="wrap">Selling shows, formats and libraries to other platforms and territories.</td><td class="wrap">Rights windows, library value.</td></tr>
+<tr><td>Carriage fees</td><td class="wrap">Distributors pay channel owners to carry channels.</td><td class="wrap">Declining with cord-cutting.</td></tr>
+<tr><td>Theatrical and transactional</td><td class="wrap">Box office, rentals, pay-per-view.</td><td class="wrap">Hit-driven and volatile.</td></tr>
+<tr><td>Experiences and commerce</td><td class="wrap">Live events, parks, merchandise, games.</td><td class="wrap">Growing as companies look beyond the screen.</td></tr>
+</table></div>
+<div class="col">
+<p><b>Where the money goes.</b> Content is the largest cost by far, followed by sports and other rights, marketing to acquire subscribers, technology and delivery, and people. Content cost is spread over several years in the accounts, so a company can look profitable while its cash position is tight. Finance teams care a great deal about content return on investment.</p>
+<p><b>Scale.</b> PwC sizes total entertainment and media revenue at $3.5 trillion in 2025, rising at 3.4% a year to $4.2 trillion in 2030. <a class="src" href="https://www.pwc.com/outlook">PwC Global E&amp;M Outlook</a> Ampere puts streaming alone at $177 billion in 2025, of which $157 billion was subscriptions and $20 billion advertising on ad tiers. <a class="src" href="https://www.emarketer.com/content/streaming-s-ad-tiers-power-its-next-phase">eMarketer citing Ampere</a></p>
+
+<h3>Who is in the ecosystem</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>Studios and producers</h4><p>Make films and series. Sell to their own platforms or to others.</p></div>
+<div class="card top"><h4>Broadcasters</h4><p>Run scheduled linear channels. Earn advertising and carriage fees. Most now run a streaming service too.</p></div>
+<div class="card top"><h4>Distributors</h4><p>Cable, satellite (DTH) and telecom TV services. They own the home connection and the bill.</p></div>
+<div class="card top"><h4>Streamers</h4><p>Global platforms and regional ones. They own the customer relationship and the viewing data.</p></div>
+<div class="card top"><h4>Publishers and audio</h4><p>News, magazines, music, podcasts. Mix of advertising, subscriptions and licensing.</p></div>
+<div class="card top"><h4>Social and creator platforms</h4><p>YouTube, short video, creators. They compete for the same hours and the same ad budgets.</p></div>
+<div class="card top"><h4>Advertising chain</h4><p>Brands, agencies, ad-tech vendors and measurement firms sit between the audience and the money.</p></div>
+<div class="card top"><h4>Technology suppliers</h4><p>Cloud, encoding, CDN, asset management, playout and ad-server vendors.</p></div>
+</div>
+<div class="col">
+<h3>How the operation runs</h3>
+<p><b>The content life cycle</b> has seven steps: develop, approve (greenlight), produce, post-produce, distribute, monetise, archive. Each has its own tools and its own data, and they rarely connect.</p>
+<p><b>Rights and windows.</b> A piece of content is a bundle of rights: by territory, platform, language and time period. A film may go to cinemas, then paid rental, then one streamer, then free TV. Knowing which rights the company holds, and when they expire, is harder than it sounds because the answers sit in contracts.</p>
+<p><b>The supply chain.</b> Finished content goes into a media asset management system (MAM), gets metadata, subtitles and language tracks, passes compliance checks, and is transcoded into many formats. For streaming it is packaged, protected with DRM, pushed to a content delivery network (CDN) and played in an app. For linear TV a scheduling system and a playout system put it on air.</p>
+<p><b>The advertising stack.</b> An ad server decides which ad to show. On streaming, server-side ad insertion (SSAI) stitches ads into the video stream. Inventory is sold directly by a sales team, or programmatically through a supply-side platform (SSP) to buyers using demand-side platforms (DSPs). Measurement companies report who watched, which sets the price. Nielsen is the main TV currency in the US, BARB in the UK, and each European country has its own panel.</p>
+<p><b>The subscriber stack.</b> Identity, entitlement, billing, a customer data platform (CDP), a recommendation engine, and messaging tools for retention.</p>
+
+<h3>The data they hold</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Data</th><th>Detail</th><th>Typical state</th></tr>
+<tr><td>Viewing events</td><td class="wrap">Play, pause, seek, complete, by device and time.</td><td class="wrap">Plentiful on streaming. Sampled and delayed on linear.</td></tr>
+<tr><td>Subscriber records</td><td class="wrap">Plan, payment history, tenure, acquisition channel.</td><td class="wrap">Often split by partner: app store, telecom bundle, direct.</td></tr>
+<tr><td>Content metadata</td><td class="wrap">Genre, cast, mood, scene-level tags.</td><td class="wrap">Thin and inconsistent. A common first project.</td></tr>
+<tr><td>Ad logs</td><td class="wrap">Impressions, completions, clicks, campaign delivery.</td><td class="wrap">Large, held in vendor systems.</td></tr>
+<tr><td>Rights and contracts</td><td class="wrap">What can be shown where and until when.</td><td class="wrap">Documents and spreadsheets.</td></tr>
+<tr><td>Archive</td><td class="wrap">Decades of video and audio.</td><td class="wrap">Poorly indexed and under-used.</td></tr>
+<tr><td>Quality of experience</td><td class="wrap">Start time, buffering, bitrate, errors.</td><td class="wrap">Collected, rarely joined to churn.</td></tr>
+</table></div>
+<div class="col">
+<h3>Numbers people quote</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Metric</th><th>Meaning</th><th>How to use it in conversation</th></tr>
+<tr><td>Subscribers, MAU, DAU</td><td class="wrap">Paying base, monthly and daily active users.</td><td class="wrap">Ask for the ratio of daily to monthly actives. It shows habit.</td></tr>
+<tr><td>ARPU or ARM</td><td class="wrap">Average revenue per user or per membership.</td><td class="wrap">Blends subscription and ad revenue on hybrid tiers.</td></tr>
+<tr><td>Churn</td><td class="wrap">Monthly cancellations. Many customers cancel and return around specific shows or seasons.</td><td class="wrap">Ask about serial churners and whether they offer a pause option.</td></tr>
+<tr><td>CAC and LTV</td><td class="wrap">Cost to acquire a subscriber and lifetime value.</td><td class="wrap">The test for marketing spend and for content investment.</td></tr>
+<tr><td>Engagement hours</td><td class="wrap">Time spent viewing.</td><td class="wrap">Leading indicator of both churn and ad revenue.</td></tr>
+<tr><td>CPM</td><td class="wrap">Price per thousand ad impressions.</td><td class="wrap">Better targeting data raises it.</td></tr>
+<tr><td>Fill rate and ad load</td><td class="wrap">Share of ad slots sold, and minutes of ads per hour.</td><td class="wrap">The trade-off between revenue and viewer tolerance.</td></tr>
+<tr><td>Ratings and reach</td><td class="wrap">Audience size for linear TV.</td><td class="wrap">Still the currency for a large share of ad money.</td></tr>
+<tr><td>Cost per viewed hour</td><td class="wrap">Content cost divided by hours watched.</td><td class="wrap">The efficiency number content finance teams use.</td></tr>
+<tr><td>Rebuffer ratio, start time</td><td class="wrap">Streaming quality.</td><td class="wrap">Critical for live sport, where peak load is extreme.</td></tr>
+</table></div>
+<div class="col">
+<h3>What hurts right now</h3>
+<ul>
+<li><b>The growth phase of streaming is over.</b> The focus has moved from subscriber counts to profit, retention and price. Deloitte's fall 2026 survey found 43% of US consumers had cancelled at least one paid service in six months, up from 39%, and 45% say they pay too much. <a class="src" href="https://www.deloitte.com/global/en/insights/industry/technology/streaming-portfolio-strategy.html">Deloitte streaming strategy</a></li>
+<li><b>Advertising is carrying the next phase.</b> Enders reports close to half of new sign-ups choosing ad tiers, although the revenue is still maturing. That makes ad technology and audience data central for companies that used to be pure subscription businesses. <a class="src" href="https://www.endersanalysis.com/reports/middle-disappears-streamers-and-studios-tracker-h1-2026">Enders Analysis</a></li>
+<li><b>Linear is shrinking while it still pays the bills.</b> Companies must run two businesses at once on one cost base.</li>
+<li><b>Competition for time now includes creators.</b> Deloitte points out that generative AI lowers the barrier to making content, so independent creators and small studios produce at scale. <a class="src" href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/media-entertainment-industry-outlook.html">Deloitte M&amp;E outlook</a></li>
+<li><b>No single view of the audience.</b> The same Deloitte outlook describes viewers moving between social, streaming, linear, gaming and live events while each touchpoint lands in a separate system.</li>
+<li><b>Production economics.</b> L.E.K. notes North American scripted commissioning is still around three-quarters of its 2021 level. Budgets are tight and efficiency projects get funded. <a class="src" href="https://www.lek.com/insights/media-entertainment/how-ai-redrawing-content-production-value-chain">L.E.K.</a></li>
+<li><b>Consolidation.</b> Mergers and spin-offs mean duplicate platforms, catalogue migrations and data integration work.</li>
+</ul>
+
+<h3>Where AI is working</h3>
+<ul>
+<li><b>Content operations.</b> Tagging, transcription, subtitling, dubbing, compliance checks and clip creation are the most mature area because the output can be reviewed by a person before release.</li>
+<li><b>Production.</b> According to L.E.K., Netflix disclosed that about 300 titles touched generative AI workflows in the first half of 2026. Use is concentrated in pre-visualisation, visual effects assistance and localisation.</li>
+<li><b>Personalisation.</b> Recommendation is long established. The current work is conversational discovery and personalised artwork, trailers and notifications.</li>
+<li><b>Advertising.</b> Contextual targeting from scene-level understanding, inventory forecasting and automated campaign reporting.</li>
+</ul>
+<p>The sensitive topics are talent and copyright. Unions, creators and rights owners watch how AI is trained and used. EY describes authenticity as becoming scarce as AI raises volume. <a class="src" href="https://ey.com/en_us/insights/media-entertainment/2026-media-and-entertainment-trends-simplicity-authenticity-and-the-rise-of-experiences">EY 2026 trends</a> Position your work as assisting editors and producers, with human sign-off, and be precise about what data a model was trained on.</p>
+
+<h3>US and Europe lens</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>United States: consolidation and the linear wind-down</h4>
+<p>The studio map was redrawn in 2026. Paramount Skydance closed its roughly $110 billion acquisition of Warner Bros. Discovery on 6 October 2026. Comcast spun its cable networks into a separate company, Versant, whose first report showed 2025 revenue down 5.3%. <a class="src" href="https://news.bgov.com/mergers-and-acquisitions/paramount-closes-warner-bros-merger-in-historic-hollywood-deal">Bloomberg Government</a> <a class="src" href="https://www.axios.com/newsletters/axios-media-trends-d466bb90-13ef-11f1-92a5-bd82b9449f9e.html">Axios</a></p>
+<p><b>What follows a merger.</b> Two streaming platforms, two subscriber bases, two catalogues, two ad stacks and two data platforms must become one. That is years of data engineering and analytics work.</p>
+<p><b>Other US specifics.</b> Advertising is sold in annual upfronts and increasingly on connected TV. Writers' and actors' union agreements set terms for AI use in production. Local station groups are also merging.</p>
+<p><b>What this means for you.</b> Lead with integration, cost per title, ad yield and churn. Budgets exist where a merger or spin-off has created a deadline.</p></div>
+<div class="card top"><h4>Europe: national markets and public broadcasters</h4>
+<p>Each country is its own market by language and regulation. Public service broadcasters (BBC, ARD and ZDF, France Télévisions, RAI and others) sit beside commercial groups such as RTL, ITV, ProSieben, Canal+ and Sky. Budgets are smaller than in the US and procurement at public broadcasters follows public tender rules.</p>
+<p><b>Distribution.</b> Enders notes that US streamers rely on bundling, while scale in Europe depends on wholesale deals with pay-TV incumbents. <a class="src" href="https://www.endersanalysis.com/reports/middle-disappears-streamers-and-studios-tracker-h1-2026">Enders Analysis</a></p>
+<p><b>Regulation.</b> EU audiovisual rules require on-demand services to carry a quota of European works. GDPR governs personalisation and ad targeting. The AI Act adds marking duties for AI-generated content.</p>
+<p><b>What this means for you.</b> Multi-language localisation, archive value, consent-based audience data, and efficiency for public broadcasters under funding pressure. Expect a proof of concept before any tender.</p></div>
+</div>
+<div class="col">
+<div class="note"><b>Asia-Pacific and India, if an opportunity appears</b>Price-sensitive, advertising-led and multi-language. Much streaming reach comes through telecom bundles, so the operator often holds the billing relationship. Cricket anchors the market: JioStar ran IPL 2026 across more than 20 feeds with over 150 presenters, which shows how far regional-language feeds have gone. <a class="src" href="https://bestmediainfo.com/mediainfo/mediainfo-digital/jiostar-sharpens-ipl-2026-digital-play-with-dedicated-hindi-feed-and-20-viewing-options-11403249">BestMediaInfo</a></div>
+
+<h3>Who you will meet</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Role</th><th>Owns</th><th>Cares about</th></tr>
+<tr><td>Chief product / digital officer</td><td class="wrap">The streaming app and subscriber experience.</td><td class="wrap">Engagement, conversion, churn, release velocity.</td></tr>
+<tr><td>Head of ad sales / revenue</td><td class="wrap">Advertising yield.</td><td class="wrap">Sell-through, CPM, advertiser reporting, new ad formats.</td></tr>
+<tr><td>Head of content / programming</td><td class="wrap">What gets made and bought.</td><td class="wrap">Hit rate, cost per viewed hour, slate planning.</td></tr>
+<tr><td>CTO / head of broadcast ops</td><td class="wrap">Supply chain, playout, streaming delivery.</td><td class="wrap">Cost per title processed, reliability at peak, cloud spend.</td></tr>
+<tr><td>CMO / growth lead</td><td class="wrap">Acquisition and retention marketing.</td><td class="wrap">CAC, LTV, campaign attribution.</td></tr>
+<tr><td>Editor-in-chief (news)</td><td class="wrap">Newsroom output and standards.</td><td class="wrap">Speed, accuracy, trust, reader revenue.</td></tr>
+<tr><td>Legal and rights</td><td class="wrap">Contracts and clearances.</td><td class="wrap">Avoiding breaches, finding unused rights.</td></tr>
+</table></div>
+<div class="col">
+<h3>First-meeting questions</h3>
+<ul class="say">
+<li>What is the split between subscription and advertising revenue, and which is growing faster?</li>
+<li>How many of your subscribers arrive through partners, and what data do you get back about them?</li>
+<li>Can you identify the same person across the app, linear viewing and social?</li>
+<li>How long does it take a new title to go from delivery to live in all languages?</li>
+<li>How searchable is the archive, and who is asking for clips today?</li>
+<li>How do you forecast ad inventory for a live event?</li>
+<li>What is your policy on generative AI in production and in the newsroom?</li>
+</ul>
+<div class="note"><b>Habits that mark you as an outsider</b>Treating a broadcaster as an IT shop. Saying AI will write or replace creative work. Ignoring rights when proposing to reuse archive footage. Forgetting that linear TV still earns most of the money at many clients.</div>
+</div>
+</section>
+
+<!-- ================= SPORTS ================= -->
+<section id="sports" class="ind spo">
+<div class="col">
+<div class="eyebrow">Part 3</div>
+<h2>Sports</h2>
+<p class="lede">A sports organisation is two businesses under one badge. The sporting side tries to win. The business side sells the attention that winning, and the competition itself, creates.</p>
+
+<h3>How the business makes money</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Revenue line</th><th>What it is</th><th>Who controls it</th></tr>
+<tr><td>Media rights</td><td class="wrap">Broadcasters and streamers pay to show matches. Sold in cycles of three to five years, split by territory and package.</td><td class="wrap">Usually the league or federation, which shares proceeds with clubs.</td></tr>
+<tr><td>Sponsorship</td><td class="wrap">Brands pay for association: shirt, title, stadium naming, digital content.</td><td class="wrap">League for central deals, club for its own.</td></tr>
+<tr><td>Matchday</td><td class="wrap">Tickets, hospitality, food and drink, parking.</td><td class="wrap">Club or venue operator.</td></tr>
+<tr><td>Merchandise and licensing</td><td class="wrap">Kits, products, games licences.</td><td class="wrap">Club and league.</td></tr>
+<tr><td>Data and betting rights</td><td class="wrap">Official data feeds sold to media and betting operators where betting is legal.</td><td class="wrap">League, through a data partner.</td></tr>
+<tr><td>Direct to consumer</td><td class="wrap">Club or league apps, memberships, own streaming.</td><td class="wrap">Whoever owns the fan relationship.</td></tr>
+</table></div>
+<div class="col">
+<p><b>Where the money goes.</b> Player and coaching wages dominate. Then venue operations, travel, academy, and a small central staff. The technology team at even a famous club may be ten people.</p>
+<p><b>Scale.</b> S&amp;P Global puts worldwide sports rights payments above $67 billion in 2026. <a class="src" href="https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/04/global-sports-rights-climb-to-ove-67-billion-in-2026">S&amp;P Global</a> Ampere expects streaming services to account for $14.2 billion of rights spend in 2026. <a class="src" href="https://www.thewrap.com/industry-news/business/streaming-sports-fandom-national-research-group-survey/?rand=13097">TheWrap citing Ampere</a></p>
+
+<h3>Who is in the ecosystem</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>Rights holders</h4><p>Leagues, federations, tournaments, clubs and franchises. They own the competition and its intellectual property.</p></div>
+<div class="card top"><h4>Broadcasters and streamers</h4><p>Buy rights and produce coverage. They hold most viewing data.</p></div>
+<div class="card top"><h4>Sponsors and agencies</h4><p>Brands buy association. Agencies broker and value the deals.</p></div>
+<div class="card top"><h4>Data and tracking companies</h4><p>Sportradar, Stats Perform, Genius Sports, Hudl and others collect official data and sell it to teams, media and betting firms. Camera and wearable firms supply tracking.</p></div>
+<div class="card top"><h4>Venues and ticketing</h4><p>Stadium operators and ticketing platforms. Ticketing firms often hold the buyer record.</p></div>
+<div class="card top"><h4>Investors</h4><p>Private equity and multi-club ownership groups. They bring corporate reporting discipline and want scalable platforms.</p></div>
+</div>
+<div class="col">
+<h3>How the operation runs</h3>
+<p><b>The rights cycle sets the calendar.</b> A league tenders its rights, bidders compete, and the result fixes most revenue for several years. Arctos counts US bidders for premium rights more than doubling since 2015, from five to eleven, as streaming platforms entered. <a class="src" href="https://www.kkr.com/insights/arctos-sports-media-update-2026">Arctos / KKR</a> Everything else in the commercial plan is built around that cycle.</p>
+<p><b>The sporting side</b> runs a weekly loop: train, play, review, recruit. Staff include coaches, performance analysts, sports scientists, medical staff and scouts. Their data falls into two families:</p>
+<ul>
+<li><b>Event data.</b> A log of what happened on the ball: pass, shot, tackle, with location and time. Collected by trained operators from video.</li>
+<li><b>Tracking data.</b> The position of every player and the ball many times a second, from stadium cameras or GPS wearables. Much larger and more expensive.</li>
+</ul>
+<p>Add video, fitness and wellness readings, and medical records. This data is confidential and the analysts are protective of it.</p>
+<p><b>The business side</b> runs ticketing, memberships, partnerships, retail, digital content and venue operations. Its systems are a ticketing platform, a CRM, an e-commerce store, an app, social accounts, access control and point-of-sale. They are usually supplied by different vendors and do not share an identity for the fan.</p>
+
+<h3>The fan data problem</h3>
+<p>A club may have hundreds of millions of followers and know the names of a tiny fraction. The broadcaster knows who watches. The ticketing company knows who buys. The social platform knows who follows. The club's own first-party data is the strategic gap, which is why fan data platforms and direct-to-consumer products are high on the agenda. PwC's sports outlook describes future rights deals in which leagues share ownership of fan data with their distributors. <a class="src" href="https://www.pwc.com/us/en/industries/entertainment-media/publications/sports-Outlook-north-america.html">PwC sports outlook</a></p>
+
+<h3>Numbers people quote</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Metric</th><th>Meaning</th><th>How to use it in conversation</th></tr>
+<tr><td>Rights value per season</td><td class="wrap">Annual media income.</td><td class="wrap">Ask where the client is in the cycle. Appetite for investment changes with it.</td></tr>
+<tr><td>Attendance and utilisation</td><td class="wrap">Seats filled against capacity.</td><td class="wrap">No-show rate matters as much as sales.</td></tr>
+<tr><td>Yield per seat</td><td class="wrap">Revenue per seat per match including food and retail.</td><td class="wrap">The target of dynamic pricing.</td></tr>
+<tr><td>Renewal rate</td><td class="wrap">Season-ticket and membership renewals.</td><td class="wrap">The sports version of churn.</td></tr>
+<tr><td>Known fans</td><td class="wrap">Fans with a contactable, consented record.</td><td class="wrap">The first number a fan data project should move.</td></tr>
+<tr><td>Sponsorship media value</td><td class="wrap">Estimated worth of brand exposure.</td><td class="wrap">Sponsors increasingly ask for proof of outcomes, not just exposure.</td></tr>
+<tr><td>Expected goals (xG) and similar</td><td class="wrap">Model-based measures of chance quality. Each sport has equivalents.</td><td class="wrap">Shows you understand that performance analysis is already statistical.</td></tr>
+<tr><td>Player availability and load</td><td class="wrap">Share of squad fit, and training load ratios.</td><td class="wrap">The currency of injury-risk work.</td></tr>
+</table></div>
+<div class="col">
+<h3>What hurts right now</h3>
+<ul>
+<li><b>Fragmented viewing.</b> Rights are spread across more platforms, which raises income for top properties and makes it harder for fans to find matches.</li>
+<li><b>Dependence on rights money.</b> PwC's global survey shows executives expecting stronger growth in most revenue lines, with media rights the main exception. Smaller properties feel this first. <a class="src" href="https://www.pwc.ch/en/publications/2026/ch-pwc-global-sports-survey-2026.pdf">PwC Global Sports Survey</a></li>
+<li><b>Younger fans watch differently.</b> Short clips, creators and social video. Stats Perform's survey of sports media executives expects owned apps and social video to overtake websites as the main digital touchpoints by 2030. <a class="src" href="https://www.statsperform.com/2026-sports-fan-engagement-monetisation-ai-trends-survey/">Stats Perform</a></li>
+<li><b>Sponsors want measurable return.</b> Logo exposure is no longer enough.</li>
+<li><b>Thin teams and scattered data.</b> Deloitte's first question to sports organisations is whether critical datasets are consolidated, governed and trusted. <a class="src" href="https://www.deloitte.com/us/en/insights/industry/technology/technology-media-telecom-outlooks/sports-industry-outlook.html">Deloitte sports outlook</a></li>
+<li><b>Integrity and piracy.</b> Match-fixing monitoring and illegal streams both need data work.</li>
+</ul>
+
+<h3>Where AI is working</h3>
+<ul>
+<li><b>Adoption is broad.</b> The 2026 SportsPro and Sportradar report found 98% of organisations planning to increase AI use within a year. <a class="src" href="https://www.cityam.com/?p=2401131">City AM</a></li>
+<li><b>Content at volume.</b> Automated highlights, clips, match reports and multilingual output. Stats Perform found 81% of sports media organisations raised their AI use in the past year. <a class="src" href="https://www.statsperform.com/news/how-ai-turns-data-into-emotion-in-modern-sport-insights-from-stats-peform/">Stats Perform</a></li>
+<li><b>Performance analysis for more teams.</b> Tracking that once needed over a hundred cameras now runs on 32, and video-only tools bring analysis to smaller clubs and academies. <a class="src" href="https://www.inkl.com/news/why-2026-marks-a-turning-point-for-ai-in-sports-and-beyond">International Business Times</a></li>
+<li><b>Back office first.</b> Deloitte's outlook says the next wave starts with finance, ticketing and fan outreach before it shows up on a broadcast.</li>
+<li><b>Venues.</b> Crowd flow, queue prediction and demand forecasting for food and staffing.</li>
+</ul>
+
+<h3>US and Europe lens</h3>
+</div>
+<div class="grid">
+<div class="card top"><h4>United States: closed leagues, rich rights, local disruption</h4>
+<p>North America accounts for 52% of global rights spend in 2026, with the US alone at $32.8 billion. <a class="src" href="https://insidersport.com/2026/04/10/sports-rights-surge-masks-media-power/">Insider Sport citing S&amp;P Global</a> Leagues are closed (no relegation), franchises are well funded, and most already employ analytics staff.</p>
+<p><b>National rights are booming.</b> The NBA is in year two of an 11-year, $76 billion deal with Disney, NBCUniversal and Amazon, and the NFL took a 10% stake in ESPN as part of a deal finalised in January 2026. <a class="src" href="https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/10/nba-tips-off-2nd-year-of-media-deals-with-surging-viewership-and-expansion-plans">S&amp;P Global on the NBA</a> <a class="src" href="https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/04/global-sports-rights-climb-to-ove-67-billion-in-2026">S&amp;P Global</a></p>
+<p><b>Local rights are being rebuilt.</b> Regional sports networks have failed. Thirteen NBA teams needed new local homes after their network operator began winding down in 2026, and teams are moving to free-to-air stations plus streaming partners. Baseball is launching team-branded channels. <a class="src" href="https://www.sportcal.com/newsletters/cox-sweeps-up-local-rights-for-nbas-hornets-magic-as-dazn-looms">Sportcal</a></p>
+<p><b>What this means for you.</b> Teams suddenly own a direct viewer relationship and need fan data, streaming analytics and local ad sales tools. Betting is legal in many states, which supports official-data and integrity work. Good first targets are newer and smaller leagues, college athletic departments and individual franchises.</p></div>
+<div class="card top"><h4>Europe: football first, rights flat, piracy high</h4>
+<p>Football dominates. Leagues are open, so relegation makes club finances volatile and owners cautious. Domestic rights have plateaued: Omdia puts the Premier League at about €1.6 billion a year, with LaLiga, Serie A and the Bundesliga each near €900 million. <a class="src" href="https://omdia.tech.informa.com/om149225/french-football-stabilizes-with-15bn-bein-sports-tv-deal-though-revenue-trails-european-rivals">Omdia</a></p>
+<p><b>Direct-to-consumer is proving hard.</b> France's league ran its own streaming service for two seasons and has now sold its 2027 to 2032 rights to beIN Sports. LaLiga is closing its own platform. <a class="src" href="https://www.cityam.com/?p=2425037">City AM</a></p>
+<p><b>Other specifics.</b> Multi-club ownership groups want shared platforms across their clubs. GDPR governs fan data. Financial sustainability rules tie spending to revenue, so commercial growth matters to the sporting side.</p>
+<p><b>What this means for you.</b> Help clubs grow revenue they control: known fans, sponsorship proof, matchday yield, content output. Anti-piracy is a funded priority for leagues. Federations, second-tier leagues and multi-club groups are reachable buyers.</p></div>
+</div>
+<div class="col">
+<div class="note"><b>Asia-Pacific and India, if an opportunity appears</b>Cricket dominates in India. The IPL sold its 2023 to 2027 media rights for about ₹48,390 crore, each franchise is a business with its own sponsors, and smaller franchise leagues have short decision chains. Peak streaming load is extreme: the 2026 T20 World Cup semi-final between India and England drew 619 million views on JioHotstar. Check current law before proposing fantasy or betting features in India. <a class="src" href="https://www.business-standard.com/amp/topic/hotstar">Business Standard</a></div>
+
+<h3>Who you will meet</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Role</th><th>Owns</th><th>Cares about</th></tr>
+<tr><td>Chief commercial officer</td><td class="wrap">Sponsorship, tickets, retail.</td><td class="wrap">Revenue per fan, sponsor renewals, new inventory to sell.</td></tr>
+<tr><td>Head of digital / fan engagement</td><td class="wrap">App, content, CRM.</td><td class="wrap">Known fans, engagement, content output per person.</td></tr>
+<tr><td>Head of ticketing</td><td class="wrap">Pricing and sales.</td><td class="wrap">Sell-out rate, yield, resale leakage.</td></tr>
+<tr><td>Partnerships director</td><td class="wrap">Sponsor sales and servicing.</td><td class="wrap">Proof of value for sponsors.</td></tr>
+<tr><td>Sporting director</td><td class="wrap">Recruitment and squad planning.</td><td class="wrap">Finding undervalued players, availability.</td></tr>
+<tr><td>Head of performance / analysis</td><td class="wrap">Match and training analysis.</td><td class="wrap">Time saved for analysts, insight coaches will use.</td></tr>
+<tr><td>League or federation CTO / CDO</td><td class="wrap">Shared platforms for all clubs.</td><td class="wrap">One build that serves many teams. Often the best entry point.</td></tr>
+</table></div>
+<div class="col">
+<h3>First-meeting questions</h3>
+<ul class="say">
+<li>How many fans can you contact directly today, and where does that data live?</li>
+<li>Who owns the ticket buyer record, you or the ticketing platform?</li>
+<li>When does your current media rights cycle end?</li>
+<li>What do sponsors ask you to prove, and how do you report it now?</li>
+<li>How many people produce your digital content, and how much is clipped by hand?</li>
+<li>Which data providers and tracking systems does the performance team use?</li>
+<li>Would a coach act on this output? Who would explain it to them?</li>
+</ul>
+<div class="note"><b>Habits that mark you as an outsider</b>Pitching performance analytics to the commercial team or the reverse. Assuming enterprise-size budgets. Proposing models coaches cannot interpret. Treating one sport's metrics as universal.</div>
+</div>
+</section>
+
+<!-- ================= TRENDS ================= -->
+<section id="trends">
+<div class="col">
+<div class="eyebrow">Part 4</div>
+<h2>Trends shared across all three</h2>
+<p class="lede">These are the themes a senior client will raise whichever industry they are in.</p>
+</div>
+<div class="grid">
+<div class="card"><h4>1. Data foundations first</h4><p>The repeated finding in every outlook is that scattered, ungoverned data blocks AI. Modernising the platform and building a single customer identity is the most dependable way in.</p></div>
+<div class="card"><h4>2. From pilots to production</h4><p>Clients have run proofs of concept for two years. They now ask how a model is monitored, who approves its actions and what it earned. Bring a production plan to the first pitch.</p></div>
+<div class="card"><h4>3. Agents under supervision</h4><p>Systems that plan and act across tools are arriving in care, network operations and content operations. Real deployments keep a person in the approval path for consequential actions.</p></div>
+<div class="card"><h4>4. One person, three identities</h4><p>Subscriber, viewer and fan are the same individual. Identity resolution, consent and clean-room data sharing between telecom, media and sports partners are growing fast.</p></div>
+<div class="card"><h4>5. Live sport anchors streaming</h4><p>Rights are moving to streaming platforms, which stresses networks at peak, lifts ad-tech needs and ties the three industries together commercially.</p></div>
+<div class="card"><h4>6. Advertising returns</h4><p>Ad-supported tiers, free channels and telecom ad platforms all need forecasting, targeting and measurement.</p></div>
+<div class="card"><h4>7. Personalised everything</h4><p>Feeds, highlights, offers and plans tailored per person. Language is part of personalisation in multilingual markets.</p></div>
+<div class="card"><h4>8. Governance as a buying criterion</h4><p>Audit trails, explainability, privacy law, copyright and talent rights decide whether a project is approved. Treat governance as a deliverable.</p></div>
+<div class="card"><h4>9. Smaller, specialised models</h4><p>Domain-tuned models that are cheaper to run and easier to control are preferred over general ones for operational tasks.</p></div>
+</div>
+</section>
+
+<!-- ================= PLAYBOOK ================= -->
+<section id="playbook">
+<div class="col">
+<div class="eyebrow">Part 5</div>
+<h2>Getting started</h2>
+<p class="lede">Five steps, expanded from the earlier summary, followed by a 90-day plan.</p>
+
+<h3>Step 1. Pick one wedge</h3>
+<p>A wedge is one industry, one buyer and one problem. It gives you a story, a demo and a reference. You can widen afterwards. Compare the three on the factors that matter to a firm without domain references:</p>
+</div>
+<div class="tw"><table>
+<tr><th>Factor</th><th style="color:var(--tel)">Telecom</th><th style="color:var(--med)">Media</th><th style="color:var(--spo)">Sports</th></tr>
+<tr><td>Typical deal size</td><td class="wrap">Large</td><td class="wrap">Medium</td><td class="wrap">Small to medium</td></tr>
+<tr><td>Sales cycle</td><td class="wrap">6 to 18 months, formal procurement</td><td class="wrap">3 to 9 months</td><td class="wrap">1 to 4 months</td></tr>
+<tr><td>Access to decision maker</td><td class="wrap">Hard, many layers</td><td class="wrap">Moderate</td><td class="wrap">Easy, small teams</td></tr>
+<tr><td>Data access for a pilot</td><td class="wrap">Slow: privacy, security, scale</td><td class="wrap">Moderate</td><td class="wrap">Fast, and public data exists</td></tr>
+<tr><td>Incumbent competition</td><td class="wrap">Heavy: equipment vendors, global integrators</td><td class="wrap">Moderate: specialist vendors</td><td class="wrap">Light outside the top properties</td></tr>
+<tr><td>Reference value</td><td class="wrap">High within telecom</td><td class="wrap">High, visible</td><td class="wrap">Very visible and easy to talk about publicly</td></tr>
+<tr><td>Best entry</td><td class="wrap">Customer-side analytics or care AI through a business owner, or as a subcontractor to an integrator</td><td class="wrap">Content operations or audience data for a regional broadcaster or streamer</td><td class="wrap">Fan data platform or content automation for a league or franchise</td></tr>
+</table></div>
+<div class="col">
+<p><b>A sequence that works for a full-service firm.</b> Start in sports or mid-size media to win quick references, since the same customer-360 and churn capability transfers directly. Use those references to reach the customer-value and care teams at a telecom operator. Leave network operations for later or pursue it with a partner.</p>
+<p><b>Reachable first targets in your primary markets.</b> In the US: newer and smaller leagues, individual franchises rebuilding local distribution, college athletic departments, free streaming channel operators, station groups, regional and cable operators, and virtual mobile operators. In Europe: federations, second-tier leagues, multi-club ownership groups, public and regional broadcasters, and challenger or second-brand operators inside the large telecom groups.</p>
+<p><b>Scoring a candidate wedge.</b> Rate each from 1 to 5 and pick the highest total: size of the pain, a named budget owner, data you can get within four weeks, a result you can measure within three months, how little it depends on core-system changes, and whether you can reuse it for the next client.</p>
+
+<h3>Selling by region</h3>
+<p>The same use case is bought differently in each region. Plan your offer, your contract and your delivery model around these differences.</p>
+</div>
+<div class="tw"><table>
+<tr><th>Factor</th><th>United States</th><th>Europe (EU and UK)</th><th>Asia-Pacific and India</th></tr>
+<tr><td>Priority for you</td><td class="wrap">Primary</td><td class="wrap">Primary</td><td class="wrap">Opportunistic</td></tr>
+<tr><td>What buyers fund</td><td class="wrap">Growth and speed: revenue per customer, ad yield, fan monetisation, post-merger integration.</td><td class="wrap">Efficiency and compliance: cost to serve, energy, automation, audit readiness.</td><td class="wrap">Scale at low unit cost.</td></tr>
+<tr><td>Buying style</td><td class="wrap">Fast pilots, business-unit budgets, results-driven. Master service agreements and security reviews at large companies.</td><td class="wrap">Slower and more formal. Public tenders at public broadcasters and some federations. Works councils may review AI that affects staff.</td><td class="wrap">Price-led, relationship-led, often through large local integrators.</td></tr>
+<tr><td>Market shape</td><td class="wrap">Few very large companies plus a long tail of teams, stations and regional operators.</td><td class="wrap">Many mid-size national companies, in several languages.</td><td class="wrap">A few giants per country.</td></tr>
+<tr><td>Key rules</td><td class="wrap">State privacy laws, FCC rules on telecom customer data, union AI terms in media, state betting rules.</td><td class="wrap">GDPR, ePrivacy, EU AI Act, audiovisual quotas, the proposed Digital Networks Act. UK has its own versions after Brexit.</td><td class="wrap">Country-specific data protection and localisation rules.</td></tr>
+<tr><td>Data location</td><td class="wrap">US cloud regions usually acceptable. Offshore access is negotiated per client.</td><td class="wrap">EU hosting is often required, and transfers outside the EU need a legal mechanism.</td><td class="wrap">Often in-country.</td></tr>
+<tr><td>What to lead with</td><td class="wrap">A measurable revenue or cost result and a quick pilot.</td><td class="wrap">The same result, plus privacy design, model documentation and human oversight.</td><td class="wrap">Proven accelerators at a low price.</td></tr>
+</table></div>
+<div class="col">
+<p><b>Delivery from an offshore team.</b> Clients in both primary markets will ask where their data goes and who can see it. Prepare a standard answer: data stays in the client's cloud tenant and region, engineers work through controlled access, development uses masked or synthetic data, and a named person in the client's time zone leads the engagement. Security certifications such as ISO 27001 and SOC 2 are asked for early in US and European procurement.</p>
+<p><b>EU AI Act dates to know.</b> High-risk obligations now apply from 2 December 2027 for stand-alone systems and 2 August 2028 for AI embedded in regulated products. <a class="src" href="https://www.orrick.com/en/Insights/2026/07/EU-AI-Act-Update-Digital-Omnibus-Finalizes-8-Compliance-Changes">Orrick</a> European clients are preparing now, which makes AI governance a sellable service and a required part of every technical proposal. This is general information, not legal advice. Clients will rely on their own counsel.</p>
+
+<h3>Step 2. Learn the vocabulary and the frameworks</h3>
+<p>The glossary at the end covers the terms. The frameworks below are what clients use to organise their own thinking, so they are worth real study.</p>
+</div>
+<div class="grid">
+<div class="card top tel"><h4>Telecom</h4>
+<p><b>TM Forum Open Digital Architecture (ODA).</b> The reference blueprint for operator IT. Includes the business process framework (eTOM), the shared information model (SID) and Open APIs.</p>
+<p><b>Autonomous network levels.</b> The L0 to L5 scale described above, with TM Forum's assessment tools.</p>
+<p><b>3GPP and O-RAN.</b> The standards bodies for mobile networks and for open radio interfaces. You need awareness, not depth.</p>
+<p><b>GSMA Open Gateway.</b> Standard network APIs (location, SIM swap, quality on demand) that operators expose to developers.</p></div>
+<div class="card top med"><h4>Media</h4>
+<p><b>The streaming stack.</b> Encode, package, protect, deliver, play. Know what each stage does.</p>
+<p><b>The ad-tech stack.</b> Ad server, SSAI, SSP, DSP, measurement. Know who pays whom.</p>
+<p><b>Rights and windows.</b> How one title is sold several times.</p>
+<p><b>Subscriber funnel.</b> Acquire, activate, engage, retain, win back.</p></div>
+<div class="card top spo"><h4>Sports</h4>
+<p><b>Rights structure.</b> Central against club rights, cycles, packages and territories.</p>
+<p><b>Sponsorship inventory.</b> What a club can sell and how it is valued.</p>
+<p><b>Event and tracking data.</b> Formats, providers and typical metrics for the sport you target.</p>
+<p><b>The fan funnel.</b> Follower, known fan, buyer, member.</p></div>
+</div>
+<div class="col">
+<h3>Step 3. Read what your buyers read</h3>
+<p>Read the current edition of each. They are free, and quoting them in a meeting shows you follow the client's world.</p>
+</div>
+<div class="tw"><table>
+<tr><th>Industry</th><th>Read</th><th>What you take from it</th></tr>
+<tr><td style="color:var(--tel)">Telecom</td><td class="wrap"><a href="https://www.pwc.com/gx/en/industries/tmt/assets/pwc-global-telecom-outlook-2026.pdf">PwC Global Telecom Outlook</a></td><td class="wrap">Revenue and ARPU forecasts, the business-model debate.</td></tr>
+<tr><td style="color:var(--tel)">Telecom</td><td class="wrap"><a href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/telecommunications-industry-outlook.html">Deloitte telecom outlook</a></td><td class="wrap">Customer experience and sub-brand strategy.</td></tr>
+<tr><td style="color:var(--tel)">Telecom</td><td class="wrap"><a href="https://www.oliverwyman.com/en/insights/2026/ai-telecom-value-equation/">Oliver Wyman on the AI value equation</a></td><td class="wrap">Why AI has not moved earnings yet. Use it to frame your value case.</td></tr>
+<tr><td style="color:var(--tel)">Telecom</td><td class="wrap"><a href="https://blogs.nvidia.com/blog/ai-in-telco-survey-2026">NVIDIA State of AI in Telecom</a></td><td class="wrap">Which use cases operators say pay back.</td></tr>
+<tr><td style="color:var(--tel)">Telecom</td><td class="wrap"><a href="https://inform.tmforum.org/research-and-analysis/reports/assessing-csps-progress-towards-level-4-autonomous-networks/">TM Forum on Level 4 progress</a> and <a href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/external-affairs/wp-content/uploads/2026/01/AI4I_AI_Monetisation_Models.pdf">GSMA on AI monetisation</a></td><td class="wrap">The autonomy roadmap and operator revenue models for AI.</td></tr>
+<tr><td style="color:var(--med)">Media</td><td class="wrap"><a href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/media-entertainment-industry-outlook.html">Deloitte M&amp;E outlook</a> and <a href="https://www.deloitte.com/global/en/insights/industry/technology/streaming-portfolio-strategy.html">streaming strategy</a></td><td class="wrap">Competition for attention, churn behaviour.</td></tr>
+<tr><td style="color:var(--med)">Media</td><td class="wrap"><a href="https://www.pwc.com/outlook">PwC Global Entertainment &amp; Media Outlook</a></td><td class="wrap">Segment sizes and growth rates.</td></tr>
+<tr><td style="color:var(--med)">Media</td><td class="wrap"><a href="https://www.lek.com/insights/media-entertainment/how-ai-redrawing-content-production-value-chain">L.E.K. on AI in production</a></td><td class="wrap">Where AI sits in the production chain.</td></tr>
+<tr><td style="color:var(--med)">Media</td><td class="wrap"><a href="https://ey.com/en_us/insights/media-entertainment/2026-media-and-entertainment-trends-simplicity-authenticity-and-the-rise-of-experiences">EY M&amp;E trends</a></td><td class="wrap">Consumer simplicity and authenticity themes.</td></tr>
+<tr><td style="color:var(--spo)">Sports</td><td class="wrap"><a href="https://www.deloitte.com/us/en/insights/industry/technology/technology-media-telecom-outlooks/sports-industry-outlook.html">Deloitte sports outlook</a></td><td class="wrap">AI as operating backbone, investor-led ownership.</td></tr>
+<tr><td style="color:var(--spo)">Sports</td><td class="wrap"><a href="https://www.pwc.com/us/en/industries/entertainment-media/publications/sports-Outlook-north-america.html">PwC sports outlook</a> and <a href="https://www.pwc.ch/en/publications/2026/ch-pwc-global-sports-survey-2026.pdf">global sports survey</a></td><td class="wrap">Rights models, fan data, executive expectations.</td></tr>
+<tr><td style="color:var(--spo)">Sports</td><td class="wrap"><a href="https://www.statsperform.com/2026-sports-fan-engagement-monetisation-ai-trends-survey/">Stats Perform fan engagement and AI survey</a></td><td class="wrap">What sports media teams are doing with AI.</td></tr>
+<tr><td style="color:var(--spo)">Sports</td><td class="wrap"><a href="https://www.kkr.com/insights/arctos-sports-media-update-2026">Arctos sports media update</a></td><td class="wrap">How investors value media rights.</td></tr>
+</table></div>
+<div class="col">
+<p>For weekly reading, follow Light Reading, Fierce Network and TM Forum Inform for telecom; Variety's business coverage and TVBEurope for media; SportsPro, Sports Business Journal, Front Office Sports and SportBusiness for sports. Axios Media Trends covers US media deals well, and Enders Analysis and Ampere cover Europe. For India add ET Telecom, TelecomTalk and exchange4media.</p>
+
+<h3>Step 4. Build demonstrators on public data</h3>
+<p>A working demo on realistic data does more than any slide. Build three, one per industry, each small enough to finish in two to four weeks. Check the licence of every dataset before showing it commercially.</p>
+</div>
+<div class="grid">
+<div class="card top spo"><h4>Sports: match insight and content engine</h4>
+<p><b>Data.</b> The <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a> repository offers football event data, including some 360 frames, as JSON. It is released for research and non-commercial use, so treat it as a learning and demonstration set. For cricket, public ball-by-ball archives such as Cricsheet serve the same purpose.</p>
+<p><b>Build.</b> Ingest to a lakehouse, compute team and player metrics, then generate an automatic match report and a natural-language question interface over the stats.</p>
+<p><b>Shows.</b> Data engineering, analytics and generative AI in one flow.</p></div>
+<div class="card top med"><h4>Media: content intelligence</h4>
+<p><b>Data.</b> Openly licensed video, plus a public ratings set such as MovieLens for recommendation.</p>
+<p><b>Build.</b> Transcribe and tag video scene by scene, enable semantic search, cut short clips with captions, and translate into two or three languages.</p>
+<p><b>Shows.</b> The archive and localisation story every broadcaster recognises.</p></div>
+<div class="card top tel"><h4>Telecom: retention and care</h4>
+<p><b>Data.</b> A public telecom churn dataset for the model, and synthetic call transcripts for the care side.</p>
+<p><b>Build.</b> A churn model with explanations, a next-best-offer step, and an agent-assist panel that summarises a call and suggests the offer.</p>
+<p><b>Shows.</b> Machine learning and generative AI joined in a business workflow, with a value estimate.</p></div>
+</div>
+<div class="col">
+<p>For each demonstrator, prepare the production story as well: target architecture, monitoring, cost per unit, human review points and a rollout plan. Clients have seen many demos and few production plans.</p>
+
+<h3>Step 5. Decide how you will go to market</h3>
+<ul>
+<li><b>Cloud partner programmes.</b> AWS, Google Cloud and Microsoft each run telecom and media industry teams and fund proofs of concept with partners. A competency badge and a listing put you in front of their account managers.</li>
+<li><b>Data platform partners.</b> Snowflake and Databricks both market industry solutions for communications and media. Building an accelerator on one of them gives you a co-sell route.</li>
+<li><b>Industry bodies.</b> TM Forum membership gives access to its frameworks and Catalyst projects, where vendors and operators build proofs of concept together. It is a legitimate way to work alongside an operator before winning a contract.</li>
+<li><b>Sub-contracting.</b> Large integrators hold telecom master agreements and need specialist AI teams. This shortens the procurement path.</li>
+<li><b>Sports data providers.</b> A commercial licence with a data provider lets you build products on official data.</li>
+<li><b>Events.</b> In Europe: Mobile World Congress in Barcelona and TM Forum's DTW for telecom, IBC in Amsterdam for media, SportsPro and Sportel events for sports. In the US: the NAB Show in Las Vegas for media, the MIT Sloan Sports Analytics Conference and Sports Business Journal events for sports. For India: India Mobile Congress and FICCI Frames.</li>
+</ul>
+
+<h3>A 90-day plan</h3>
+</div>
+<div class="tw"><table>
+<tr><th>Days</th><th>Learn</th><th>Build</th><th>Sell</th></tr>
+<tr><td>1 to 30</td><td class="wrap">Each team member reads the outlooks for one industry and presents back. Learn the glossary. Map ten target accounts per industry.</td><td class="wrap">Choose the wedge. Start the first demonstrator.</td><td class="wrap">Ten discovery conversations using the first-meeting questions. No pitching.</td></tr>
+<tr><td>31 to 60</td><td class="wrap">Study the frameworks for the chosen wedge. Shadow a domain expert or hire an adviser for a few days a month.</td><td class="wrap">Finish demonstrator one with its production plan. Start the second.</td><td class="wrap">Register with one cloud partner programme. Publish one point-of-view article per industry.</td></tr>
+<tr><td>61 to 90</td><td class="wrap">Review what discovery calls taught you. Adjust the wedge.</td><td class="wrap">Package the demonstrator as a fixed-scope four-to-six-week pilot offer.</td><td class="wrap">Propose two paid pilots. Aim for one signed.</td></tr>
+</table></div>
+<div class="col">
+<div class="note"><b>One hire that pays for itself</b>A part-time adviser who has worked inside an operator, broadcaster or league. They correct your language, open doors and prevent the avoidable mistakes in your first proposals.</div>
+</div>
+</section>
+
+<!-- ================= USE CASES ================= -->
+<section id="usecases">
+<div class="col">
+<div class="eyebrow">Part 6</div>
+<h2>Use-case catalogue</h2>
+<p class="lede">Everything a firm with data engineering, analytics, machine learning, generative AI and consulting can build in this domain. Filter by industry and by the capability that leads the work.</p>
+<p>Prototype time assumes a small team and either public or client-provided sample data. <b>Fast</b> is two to four weeks, <b>Medium</b> four to eight, <b>Heavy</b> more than eight or dependent on access to core client systems. A star marks a good first build for a new entrant.</p>
+</div>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:16px 28px;margin:16px 0 10px;font:14px var(--display)}
+.fg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fg span{color:var(--muted);margin-right:4px}
+.fg button{font:500 13.5px var(--display);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.fg button:hover{border-color:var(--muted)}
+.fg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#count{font:14px var(--display);color:var(--muted);margin:0 0 12px}
+#uc{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.uc{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:14px 16px;font:14.5px/1.5 var(--display);display:flex;flex-direction:column;gap:6px}
+.uc h4{font-size:16px;margin:0}
+.uc .tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font:500 11.5px/1 var(--display);padding:4px 7px;border-radius:4px;background:var(--tint);color:var(--muted);letter-spacing:.02em}
+.tag.i{color:var(--c);border:1px solid var(--c);background:none}
+.tag.s{color:var(--ink);font-weight:700}
+.uc p{margin:0}
+.uc .k{color:var(--muted)}
+</style>
+
+<div class="filters">
+<div class="fg" id="f-ind"><span>Industry</span>
+<button type="button" data-v="all" aria-pressed="true">All</button>
+<button type="button" data-v="T" aria-pressed="false">Telecom</button>
+<button type="button" data-v="M" aria-pressed="false">Media</button>
+<button type="button" data-v="S" aria-pressed="false">Sports</button>
+<button type="button" data-v="X" aria-pressed="false">Cross-industry</button></div>
+<div class="fg" id="f-cap"><span>Lead capability</span>
+<button type="button" data-v="all" aria-pressed="true">All</button>
+<button type="button" data-v="DE" aria-pressed="false">Data engineering</button>
+<button type="button" data-v="AN" aria-pressed="false">Analytics</button>
+<button type="button" data-v="ML" aria-pressed="false">Machine learning</button>
+<button type="button" data-v="GEN" aria-pressed="false">Generative AI</button>
+<button type="button" data-v="CON" aria-pressed="false">Consulting</button></div>
+<div class="fg" id="f-spd"><span>Prototype</span>
+<button type="button" data-v="all" aria-pressed="true">All</button>
+<button type="button" data-v="1" aria-pressed="false">Fast</button>
+<button type="button" data-v="2" aria-pressed="false">Medium</button>
+<button type="button" data-v="3" aria-pressed="false">Heavy</button>
+<button type="button" data-v="star" aria-pressed="false">★ First builds</button></div>
+</div>
+<p id="count"></p>
+<div id="uc"></div>
+
+<div class="col">
+<h3>Six to build first</h3>
+<p>These reuse the same core assets (identity resolution, a churn model, a media-understanding pipeline and a retrieval assistant), so each one makes the next cheaper.</p>
+<ol>
+<li><b>Fan 360 with segmentation</b> for a league or franchise. Fast to pilot and the base for every other sports commercial case.</li>
+<li><b>Automated highlights and multilingual match content.</b> Visible, easy to demonstrate, relevant to both sports and media buyers.</li>
+<li><b>Archive search and metadata tagging</b> for a broadcaster. Same pipeline as the highlights work.</li>
+<li><b>Subscriber churn and win-back</b> for a streaming service. Transfers directly to telecom.</li>
+<li><b>Telecom churn plus next best offer</b> with an agent-assist front end. Your route into an operator through the customer-value team.</li>
+<li><b>Knowledge assistant over operational documents.</b> Network procedures at an operator, rights contracts at a broadcaster, sponsor contracts at a club. One build, three markets.</li>
+</ol>
+
+<h3>How to scope a pilot</h3>
+<ul>
+<li><b>One metric, agreed in writing.</b> Churn points, handling time, hours saved per title, known fans added.</li>
+<li><b>A baseline before you start.</b> Without it the client cannot prove value internally.</li>
+<li><b>Four to six weeks, fixed price.</b> Long enough to show a result, short enough to approve without a tender.</li>
+<li><b>A named business owner.</b> Pilots sponsored only by IT or an innovation team rarely reach production.</li>
+<li><b>The production plan in the final readout.</b> Architecture, run cost, monitoring, controls, team.</li>
+</ul>
+</div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glossary">
+<div class="col">
+<div class="eyebrow">Reference</div>
+<h2>Glossary</h2>
+</div>
+<h3 style="color:var(--tel)">Telecom</h3>
+<dl class="gl">
+<div><dt>ARPU</dt> <dd>Average revenue per user per month.</dd></div>
+<div><dt>BSS</dt> <dd>Business support systems: CRM, catalogue, charging, billing.</dd></div>
+<div><dt>OSS</dt> <dd>Operations support systems: inventory, fault, performance, provisioning.</dd></div>
+<div><dt>RAN</dt> <dd>Radio access network: cell sites and antennas.</dd></div>
+<div><dt>Core</dt> <dd>Central network functions that authenticate and route.</dd></div>
+<div><dt>Backhaul</dt> <dd>Links from cell sites to the core.</dd></div>
+<div><dt>CDR / xDR</dt> <dd>Usage records for calls, messages and data sessions.</dd></div>
+<div><dt>Mediation</dt> <dd>System that collects and normalises usage records for billing.</dd></div>
+<div><dt>NOC</dt> <dd>Network operations centre.</dd></div>
+<div><dt>MTTR</dt> <dd>Mean time to repair.</dd></div>
+<div><dt>FWA</dt> <dd>Fixed wireless access: home broadband over mobile radio.</dd></div>
+<div><dt>FTTH</dt> <dd>Fibre to the home.</dd></div>
+<div><dt>MVNO</dt> <dd>Virtual operator that rents network capacity.</dd></div>
+<div><dt>CVM</dt> <dd>Customer value management: offers and retention on the existing base.</dd></div>
+<div><dt>NBO</dt> <dd>Next best offer.</dd></div>
+<div><dt>QoS / QoE</dt> <dd>Quality of service measured by the network, and quality as the customer experiences it.</dd></div>
+<div><dt>SLA</dt> <dd>Service-level agreement, common in enterprise contracts.</dd></div>
+<div><dt>SIM box</dt> <dd>Fraud that routes international calls as local ones.</dd></div>
+<div><dt>Network slicing</dt> <dd>Reserved virtual networks with guaranteed performance on 5G.</dd></div>
+<div><dt>O-RAN</dt> <dd>Open interfaces between radio components from different vendors.</dd></div>
+<div><dt>SON</dt> <dd>Self-organising network: earlier generation of radio automation.</dd></div>
+<div><dt>Closed loop</dt> <dd>Automation that detects, decides and acts without a person.</dd></div>
+<div><dt>Intent-based</dt> <dd>Operators state a goal and the system works out the configuration.</dd></div>
+<div><dt>TM Forum</dt> <dd>Industry association for operator IT standards.</dd></div>
+</dl>
+<h3 style="color:var(--med)">Media</h3>
+<dl class="gl">
+<div><dt>Linear</dt> <dd>Scheduled broadcast channels.</dd></div>
+<div><dt>OTT</dt> <dd>Video delivered over the internet.</dd></div>
+<div><dt>SVOD</dt> <dd>Subscription video on demand.</dd></div>
+<div><dt>AVOD</dt> <dd>Ad-supported video on demand.</dd></div>
+<div><dt>FAST</dt> <dd>Free ad-supported streaming channels.</dd></div>
+<div><dt>TVOD</dt> <dd>Pay per title.</dd></div>
+<div><dt>DTC</dt> <dd>Direct to consumer.</dd></div>
+<div><dt>MVPD</dt> <dd>Pay-TV distributor: cable, satellite or telecom TV.</dd></div>
+<div><dt>CTV</dt> <dd>Connected TV: streaming on a television set.</dd></div>
+<div><dt>CPM</dt> <dd>Cost per thousand ad impressions.</dd></div>
+<div><dt>SSAI</dt> <dd>Server-side ad insertion.</dd></div>
+<div><dt>SSP / DSP</dt> <dd>Platforms that sell and buy ad inventory automatically.</dd></div>
+<div><dt>Upfront</dt> <dd>Annual advance sale of TV advertising.</dd></div>
+<div><dt>Addressable</dt> <dd>Different ads to different households in the same programme.</dd></div>
+<div><dt>Clean room</dt> <dd>Environment where two parties match data without exposing raw records.</dd></div>
+<div><dt>CDP</dt> <dd>Customer data platform.</dd></div>
+<div><dt>MAM</dt> <dd>Media asset management.</dd></div>
+<div><dt>Playout</dt> <dd>System that puts a channel on air.</dd></div>
+<div><dt>CDN</dt> <dd>Content delivery network.</dd></div>
+<div><dt>DRM</dt> <dd>Digital rights management: encryption and licence control.</dd></div>
+<div><dt>Transcoding</dt> <dd>Converting video into the formats devices need.</dd></div>
+<div><dt>Window</dt> <dd>Period in which a platform holds the right to show a title.</dd></div>
+<div><dt>Greenlight</dt> <dd>Approval to produce.</dd></div>
+<div><dt>S&amp;P</dt> <dd>Standards and practices: content compliance review.</dd></div>
+</dl>
+<h3 style="color:var(--spo)">Sports</h3>
+<dl class="gl">
+<div><dt>Rights holder</dt> <dd>The league, federation or club that owns the property.</dd></div>
+<div><dt>Rights cycle</dt> <dd>The multi-year term of a media deal.</dd></div>
+<div><dt>Central rights</dt> <dd>Sold by the league for all clubs.</dd></div>
+<div><dt>Inventory</dt> <dd>Everything a property can sell to sponsors.</dd></div>
+<div><dt>Activation</dt> <dd>What a sponsor does to use its rights.</dd></div>
+<div><dt>Hospitality</dt> <dd>Premium seating and corporate packages.</dd></div>
+<div><dt>Event data</dt> <dd>Log of on-ball actions with time and location.</dd></div>
+<div><dt>Tracking data</dt> <dd>Continuous positions of players and ball.</dd></div>
+<div><dt>xG</dt> <dd>Expected goals: probability that a shot scores.</dd></div>
+<div><dt>Load management</dt> <dd>Controlling training and match strain to reduce injury.</dd></div>
+<div><dt>Known fan</dt> <dd>A fan with an identified, consented record.</dd></div>
+<div><dt>Dynamic pricing</dt> <dd>Ticket prices that move with demand.</dd></div>
+<div><dt>Secondary market</dt> <dd>Ticket resale.</dd></div>
+<div><dt>Shoulder content</dt> <dd>Programming around the live match.</dd></div>
+<div><dt>Integrity</dt> <dd>Monitoring for match-fixing and suspicious betting.</dd></div>
+<div><dt>Multi-club ownership</dt> <dd>One investor group holding several clubs.</dd></div>
+</dl>
+</section>
+
+<section id="sources">
+<div class="col">
+<div class="eyebrow">Reference</div>
+<h2>Sources</h2>
+<p>Market figures were checked in December 2026 and link to their source where they appear. Descriptions of how each industry operates are general industry knowledge. Company figures change every quarter, so confirm any number before putting it in a client document.</p>
+<ul class="say">
+<li>Telecom: <a href="https://www.pwc.com/gx/en/industries/tmt/assets/pwc-global-telecom-outlook-2026.pdf">PwC</a>, <a href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/telecommunications-industry-outlook.html">Deloitte</a>, <a href="https://www.oliverwyman.com/en/insights/2026/ai-telecom-value-equation/">Oliver Wyman</a>, <a href="https://blogs.nvidia.com/blog/ai-in-telco-survey-2026">NVIDIA</a>, <a href="https://www.fierce-network.com/cloud/telcos-hit-level-4-autonomous-network-milestone-says-tm-forum">Fierce Network on TM Forum</a>, <a href="https://www.bristol.ac.uk/business/bristol-innovations/news/2025/bi-foresight-briefing-may132026.html">University of Bristol</a>, <a href="https://www.tcs.com/insights/blogs/telecom-technology-shifts-2026-for-csps">TCS</a>, <a href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/external-affairs/wp-content/uploads/2026/01/AI4I_AI_Monetisation_Models.pdf">GSMA</a>, <a href="https://telecomlead.com/4g-lte/india-telecom-market-2026-jio-vs-airtel-vs-vi-vs-bsnl-on-subscribers-arpu-5g-and-capex-127881">TelecomLead</a>, <a href="https://telecomtalk.info/telecom-sector-arpu-india-up-yet-telcos-tariff-hike/1008982/">TelecomTalk</a>, <a href="https://tbri.com/?p=18947">TBR</a>, <a href="https://rcrwireless.com/?p=432587">RCR Wireless</a>, <a href="https://finance.yahoo.com/markets/stocks/articles/q1-2026-telecom-wars-analyst-124000770.html">Yahoo Finance</a>, <a href="https://cms.law/en/int/legal-updates/the-digital-networks-act-a-new-framework-for-eu-connectivity-and-investment">CMS</a>, <a href="https://www.ibanet.org/The-digital-network-act-proposal-new-developments">IBA</a>.</li>
+<li>Regulation: <a href="https://www.orrick.com/en/Insights/2026/07/EU-AI-Act-Update-Digital-Omnibus-Finalizes-8-Compliance-Changes">Orrick on the EU AI Act Digital Omnibus</a>.</li>
+<li>US and European media and sports: <a href="https://news.bgov.com/mergers-and-acquisitions/paramount-closes-warner-bros-merger-in-historic-hollywood-deal">Bloomberg Government</a>, <a href="https://www.axios.com/newsletters/axios-media-trends-d466bb90-13ef-11f1-92a5-bd82b9449f9e.html">Axios</a>, <a href="https://insidersport.com/2026/04/10/sports-rights-surge-masks-media-power/">Insider Sport</a>, <a href="https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/10/nba-tips-off-2nd-year-of-media-deals-with-surging-viewership-and-expansion-plans">S&amp;P Global on the NBA</a>, <a href="https://www.sportcal.com/newsletters/cox-sweeps-up-local-rights-for-nbas-hornets-magic-as-dazn-looms">Sportcal</a>, <a href="https://omdia.tech.informa.com/om149225/french-football-stabilizes-with-15bn-bein-sports-tv-deal-though-revenue-trails-european-rivals">Omdia</a>, <a href="https://www.cityam.com/?p=2425037">City AM</a>.</li>
+<li>Media: <a href="https://www.pwc.com/outlook">PwC</a>, <a href="https://www.deloitte.com/global/en/insights/industry/technology/technology-media-telecom-outlooks/media-entertainment-industry-outlook.html">Deloitte outlook</a>, <a href="https://www.deloitte.com/global/en/insights/industry/technology/streaming-portfolio-strategy.html">Deloitte streaming</a>, <a href="https://www.emarketer.com/content/streaming-s-ad-tiers-power-its-next-phase">eMarketer</a>, <a href="https://www.endersanalysis.com/reports/middle-disappears-streamers-and-studios-tracker-h1-2026">Enders</a>, <a href="https://www.lek.com/insights/media-entertainment/how-ai-redrawing-content-production-value-chain">L.E.K.</a>, <a href="https://ey.com/en_us/insights/media-entertainment/2026-media-and-entertainment-trends-simplicity-authenticity-and-the-rise-of-experiences">EY</a>, <a href="https://bestmediainfo.com/mediainfo/mediainfo-digital/jiostar-sharpens-ipl-2026-digital-play-with-dedicated-hindi-feed-and-20-viewing-options-11403249">BestMediaInfo</a>.</li>
+<li>Sports: <a href="https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/04/global-sports-rights-climb-to-ove-67-billion-in-2026">S&amp;P Global</a>, <a href="https://www.kkr.com/insights/arctos-sports-media-update-2026">Arctos / KKR</a>, <a href="https://www.deloitte.com/us/en/insights/industry/technology/technology-media-telecom-outlooks/sports-industry-outlook.html">Deloitte</a>, <a href="https://www.pwc.com/us/en/industries/entertainment-media/publications/sports-Outlook-north-america.html">PwC outlook</a>, <a href="https://www.pwc.ch/en/publications/2026/ch-pwc-global-sports-survey-2026.pdf">PwC survey</a>, <a href="https://www.statsperform.com/2026-sports-fan-engagement-monetisation-ai-trends-survey/">Stats Perform</a>, <a href="https://www.cityam.com/?p=2401131">City AM on the SportsPro and Sportradar report</a>, <a href="https://www.inkl.com/news/why-2026-marks-a-turning-point-for-ai-in-sports-and-beyond">International Business Times</a>, <a href="https://github.com/statsbomb/open-data">StatsBomb open data</a>.</li>
+</ul>
+</div>
+</section>
+
+</main>
+
+<script>
+// [industry, name, problem, what we build, data needed, capabilities (first = lead), buyer, metric, speed 1-3, star]
+const UC=[
+["T","Churn prediction and retention offers","Customers leave quietly, especially on prepaid.","Model that scores each customer weekly, explains the drivers and triggers a retention offer.","Usage records, recharges, billing, complaints, network experience","ML,AN,DE","Head of CVM","Churn rate, retained revenue",1,1],
+["T","Next best offer","Campaigns are broad and conversion is low.","Recommendation of plan, add-on or upgrade per customer, with test-and-learn tracking.","Usage, plan history, device, campaign responses","ML,AN","Head of CVM","ARPU uplift, take rate",2,0],
+["T","Customer 360 across mobile, broadband and TV","The same household appears as separate customers.","Identity resolution and a unified profile on a lakehouse.","CRM, billing, broadband, TV, app","DE,AN","CIO, CMO","Households identified, cross-sell rate",2,0],
+["T","Contact-centre agent assist","Agents search several systems while the customer waits.","Live call summary, suggested answer and next action, auto-written after-call notes.","Call audio or chat, knowledge base, CRM","GEN,DE","Head of customer experience","Handling time, first-contact resolution",1,1],
+["T","Customer service virtual agent","Simple queries consume agent time.","Conversational agent for bill explanation, plan change and fault status, with hand-off to a person.","Knowledge base, billing and order APIs","GEN","Head of customer experience","Digital containment, cost per contact",2,0],
+["T","Call-reason mining","Nobody knows precisely why customers call.","Classification of every contact by reason and root cause, with trend alerts.","Call transcripts, chat logs","GEN,AN","Head of customer experience","Repeat contacts, avoidable calls",1,1],
+["T","Bill-shock and complaint prediction","Complaints arrive after the damage.","Model that flags accounts likely to dispute a bill, with proactive messaging.","Billing, usage, past complaints","ML","Head of customer experience","Complaints per thousand, NPS",2,0],
+["T","Network anomaly detection and alarm correlation","Thousands of alarms hide the few that matter.","Grouping of related alarms into incidents and detection of unusual KPI patterns.","Fault alarms, performance counters, topology","ML,DE","Head of network operations","MTTR, alarms per incident",3,0],
+["T","Root-cause assistant for the operations centre","Diagnosis depends on a few experienced engineers.","Assistant that reads the incident, retrieves similar past cases and proposes cause and fix for approval.","Tickets, alarms, procedures, vendor documents","GEN,ML","Head of network operations","MTTR, escalations",2,0],
+["T","Predictive maintenance for cell sites","Battery, power and cooling failures cause outages.","Failure prediction for site equipment and a prioritised visit list.","Site telemetry, alarms, maintenance logs, weather","ML","Head of field operations","Site outages, truck rolls",3,0],
+["T","Radio network energy optimisation","Energy is a large and rising operating cost.","Traffic forecast per cell and recommendations to switch off capacity layers at low load.","Cell traffic counters, energy meters","ML","CTO","Energy cost per site",3,0],
+["T","Capacity planning and traffic forecasting","Capex is spent where it is not needed most.","Demand forecast per cell and ranking of upgrades by revenue at risk.","Traffic counters, subscriber value, site inventory","ML,AN","Head of network planning","Capex efficiency, congestion hours",2,0],
+["T","Customer experience index","Network teams see cells, not customers.","A per-customer quality score built from network data and joined to value and churn.","Probes, counters, CRM","DE,AN,ML","CTO, CMO","Churn among poor-experience customers",3,0],
+["T","Field workforce optimisation","Engineers arrive without the right part or skill.","Dispatch optimisation and prediction of the likely fix before the visit.","Tickets, technician skills, parts, location","ML,AN","Head of field operations","First-time fix, visits per fault",2,0],
+["T","Revenue assurance analytics","Usage is carried but not billed.","Reconciliation across network, mediation and billing with leakage alerts.","Usage records at each stage, tariffs","AN,DE,ML","CFO","Leakage recovered",2,0],
+["T","Fraud detection","SIM-box, subscription and mule-account fraud.","Graph and behaviour models that flag suspect numbers and accounts.","Usage records, activation data, device data","ML,DE","Head of fraud","Fraud loss, detection time",2,0],
+["T","Spam and scam call detection","Regulators and customers demand action on scams.","Classifier for suspicious calling and messaging patterns with customer warnings.","Signalling and usage records, complaint reports","ML","Chief regulatory officer","Spam complaints, blocked volume",2,0],
+["T","Credit scoring and collections","Postpaid and device financing create bad debt.","Risk score at onboarding and a collections priority model.","Payment history, usage, bureau data","ML","CFO","Bad debt, days outstanding",2,0],
+["T","Fibre and FWA rollout prioritisation","Home broadband build is costly and take-up uncertain.","Geospatial model ranking areas by expected demand and return.","Mobile usage by area, demographics, competitor coverage","AN,ML","Head of home broadband","Take-up rate, payback period",1,0],
+["T","Enterprise quote and proposal copilot","B2B quotes take days and contain errors.","Assistant that reads requirements, configures the solution and drafts the proposal.","Product catalogue, price books, past proposals","GEN","Enterprise business head","Quote turnaround, win rate",1,0],
+["T","Enterprise SLA monitoring and prediction","Penalties are discovered after the breach.","Dashboard and early-warning model for each enterprise contract.","Service performance, contract terms","AN,ML","Enterprise business head","SLA penalties",2,0],
+["T","Mobility and footfall insight products","Operators want new revenue from their data.","Anonymised, aggregated location insights for retail, transport and city planning.","Cell-level location, with privacy controls","DE,AN,CON","Head of new business","New revenue",3,0],
+["T","Network knowledge assistant","Procedures sit in thousands of documents.","Search and question-answering over procedures, vendor manuals and past tickets.","Documents, tickets","GEN","CTO","Time to find an answer, onboarding time",1,1],
+["T","Tariff and pricing simulation","Price changes are decided with limited evidence.","Simulator of revenue and churn impact of plan changes.","Plan history, usage, competitor tariffs","AN,ML","CMO","Revenue impact accuracy",2,0],
+["T","Operator app personalisation","The self-care app shows everyone the same screen.","Personalised offers, content and help in the app.","App events, usage, offers","ML","Chief digital officer","App conversion, digital share of recharges",2,0],
+["T","Data platform modernisation","Legacy warehouses cannot serve AI workloads.","Lakehouse for network and business data with governance and cost controls.","All major source systems","DE,CON","CIO","Time to deliver a new dataset, platform cost",3,0],
+["T","Convergence cross-sell analytics","Mobile and home broadband are sold to the same household by separate teams.","Household matching and propensity models to sell the missing service, with bundle pricing tests.","Mobile and broadband accounts, addresses, coverage maps","ML,DE","CMO, head of home broadband","Converged households, account churn",2,0],
+["T","Fixed wireless capacity and eligibility","Selling home broadband over mobile can congest cells.","Per-address eligibility and capacity forecast so sales stay within what the network can carry.","Cell load, coverage, address data","ML,AN","Head of home broadband, CTO","Fixed wireless additions, congestion complaints",3,0],
+["T","AI governance and model risk framework","Models cannot go live without controls.","Policies, registry, monitoring and approval workflow, including for network-changing actions. Maps to EU AI Act duties for European operators.","Model inventory","CON,DE","Chief data officer","Pilots reaching production",1,0],
+
+["M","Recommendation and home-screen personalisation","Viewers cannot find what to watch.","Ranking models for rows, titles and artwork, with an experimentation framework.","Viewing events, content metadata","ML,DE","Chief product officer","Engagement hours, play rate",2,0],
+["M","Subscriber churn and win-back","Viewers subscribe for one show and leave.","Churn scoring, a save offer in the cancel flow and timed win-back campaigns.","Viewing, billing, tenure, content calendar","ML,AN","Head of growth","Monthly churn, reactivation rate",1,1],
+["M","Unified audience identity","The same viewer is counted several times across platforms.","Identity graph and customer data platform across app, web, TV and partners.","Logins, device IDs, partner feeds","DE,AN","Chief data officer","Addressable audience, match rate",2,0],
+["M","Automated metadata tagging","Content is poorly described, which hurts search and ads.","Scene-level tags for people, objects, mood, topics and brand-safety from video and audio.","Video files, transcripts","GEN,ML,DE","Head of content operations","Hours tagged per person, search success",1,1],
+["M","Archive semantic search","Producers cannot find footage they already own.","Natural-language search over the archive that returns the exact moment.","Archive video, transcripts, tags","GEN,DE","Head of archive, news editor","Search time, archive reuse",1,1],
+["M","Localisation at scale","Subtitling and dubbing are slow and costly.","Machine subtitles, translation and synthetic dubbing with human review.","Video, scripts, glossaries","GEN","Head of content operations","Cost and time per language",1,0],
+["M","Promo and short-form clip generation","Social teams cut clips by hand.","Automatic selection and editing of clips, vertical reframing and captions.","Video, engagement data","GEN,ML","Head of social, marketing","Clips per day, social reach",2,0],
+["M","Content performance forecasting","Commissioning relies on instinct.","Forecast of audience and value for a proposed title, with comparable titles.","Past performance, metadata, market data","ML,AN","Head of content","Forecast accuracy, hit rate",2,0],
+["M","Content valuation and window planning","Licensing decisions leave money unclaimed.","Value model per title per window, with recommendations to license, hold or renew.","Viewing, licence deals, rights","AN,ML","Head of content strategy","Licensing revenue, cost per viewed hour",2,0],
+["M","Ad inventory forecasting and yield","Inventory is undersold or oversold.","Forecast of impressions by segment and pricing and pacing recommendations.","Ad logs, viewing forecasts, bookings","ML,AN","Head of ad sales","Sell-through, revenue per hour",2,0],
+["M","Contextual ad targeting","Privacy rules limit personal targeting.","Matching of ads to scene content and mood, with brand-safety scoring.","Scene tags, ad metadata","ML,GEN","Head of ad products","CPM uplift",2,0],
+["M","Campaign measurement and attribution","Advertisers ask for proof across screens.","Cross-platform reach and outcome reporting, with clean-room matching.","Ad logs, partner data, advertiser outcomes","AN,DE","Head of ad sales","Advertiser renewals, reporting time",2,0],
+["M","Advertiser proposal and reporting copilot","Sales teams build plans and reports by hand.","Assistant that drafts media plans and post-campaign reports from the data.","Inventory, rate cards, campaign results","GEN,AN","Head of ad sales","Time per proposal",1,0],
+["M","Dynamic paywall and pricing","One price and one meter for every reader or viewer.","Propensity-based paywall and offer selection.","Engagement events, subscriptions","ML","Head of subscriptions","Conversion rate, revenue per visitor",2,0],
+["M","Newsroom copilot","Journalists lose time on transcription and research.","Transcription, summarisation, background research and headline variants, with sources shown.","Feeds, archive, wires","GEN","Editor-in-chief","Time to publish",1,0],
+["M","Compliance and content moderation","Every version must meet local rules.","Automatic flagging of scenes for review against standards by territory.","Video, policy rules","GEN,ML","Head of standards","Review hours per title",2,0],
+["M","Rights and contract intelligence","Rights information is buried in contracts.","Extraction of rights terms into a structured, searchable register with expiry alerts.","Contracts, deal memos","GEN,DE","Head of legal and rights","Rights queries answered, unused rights found",1,1],
+["M","Royalty and participation analytics","Payments to talent and partners are complex and disputed.","Calculation engine and audit trail from usage to payment.","Usage, contracts, finance","DE,AN","CFO","Disputes, close time",3,0],
+["M","Piracy detection","Illegal streams and uploads erode revenue.","Detection of pirated copies and live streams with takedown workflow.","Fingerprints, web and social monitoring","ML","Head of content protection","Detection time, takedowns",3,0],
+["M","Streaming quality analytics","Buffering causes abandonment, especially in live events.","Real-time quality monitoring linked to churn and CDN switching advice.","Player telemetry, CDN logs","DE,AN,ML","CTO","Rebuffer ratio, start failures",2,0],
+["M","Marketing mix and acquisition optimisation","Acquisition spend is hard to attribute.","Marketing mix model and budget allocation tool.","Spend, sign-ups, promotions","AN,ML","CMO","Acquisition cost",2,0],
+["M","Conversational discovery","Browsing is tiring.","Chat or voice interface that recommends from the catalogue and explains why.","Catalogue metadata, viewing history","GEN,ML","Chief product officer","Time to first play",1,0],
+["M","FAST channel scheduling","Free channels are scheduled manually.","Automatic schedule built from the library to maximise viewing and ad fill.","Library metadata, viewing, rights","ML,AN","Head of channels","Hours viewed, ad fill",2,0],
+["M","Production planning analytics","Shoots run over budget.","Script breakdown, schedule and budget risk prediction.","Scripts, schedules, cost reports","GEN,AN","Head of production","Budget variance",2,0],
+["M","Content supply-chain automation","Titles move through many manual steps before release.","Orchestrated pipeline with automated quality checks and status tracking.","Asset management, workflow logs","DE,GEN","Head of broadcast operations","Time from delivery to live",3,0],
+["M","Post-merger platform and data consolidation","Merged companies run two of everything.","Migration of subscribers, catalogue metadata, viewing history and ad data to one platform, with matched identities.","Both companies' subscriber, content and ad systems","DE,CON","CIO, chief product officer","Migration time, subscribers retained",3,0],
+["M","Synthetic media detection and provenance","Fake clips damage trust in news.","Verification tools and provenance tagging for incoming and published media.","Incoming media, signatures","ML","Editor-in-chief","Verification time",2,0],
+
+["S","Fan 360 data platform","The club does not know who its fans are.","Unified fan profile across ticketing, retail, app, email and social, with consent management.","Ticketing, e-commerce, app, CRM, social","DE,AN","Head of fan engagement","Known fans, revenue per fan",1,1],
+["S","Fan segmentation and lifetime value","Every fan gets the same message.","Segments and value scores that drive campaigns.","Fan 360","AN,ML","Chief commercial officer","Campaign conversion",1,1],
+["S","Dynamic ticket pricing","Fixed prices leave seats empty or underpriced.","Demand forecast per match and price recommendations by section.","Ticket sales history, fixtures, opponent, weather","ML,AN","Head of ticketing","Yield per seat, sell-out rate",2,0],
+["S","Membership and season-ticket churn","Renewals fall without warning.","Renewal propensity model and targeted retention actions.","Attendance scans, purchases, engagement","ML","Head of ticketing","Renewal rate",1,0],
+["S","No-show prediction","Sold seats sit empty, hurting atmosphere and sales.","Prediction of no-shows with prompts to release or resell.","Scan data, sales","ML","Head of ticketing","Attendance against sales",1,0],
+["S","Sponsorship exposure measurement","Sponsors want proof.","Computer vision that measures logo visibility across broadcast and social, with value estimates.","Broadcast video, social posts","ML,AN","Partnerships director","Sponsor renewals, report time",2,0],
+["S","Sponsor prospecting and proposals","Sales teams research brands manually.","Assistant that matches brands to fan segments and drafts tailored proposals.","Fan data, brand research","GEN,AN","Partnerships director","Pipeline value, time per proposal",1,0],
+["S","Automated highlights","Clips take too long to publish.","Detection of key moments and automatic packaging for each platform, including personalised reels.","Match video, event data","ML,GEN","Head of digital","Time to publish, video views",2,1],
+["S","Automated match content in many languages","Small teams cannot cover every match and language.","Generated reports, previews, social posts and audio from data, reviewed by an editor.","Event data, style guides","GEN","Head of digital","Content pieces per match",1,1],
+["S","Fan assistant","Matchday and ticket questions overwhelm staff.","Conversational assistant for tickets, travel, stadium and stats.","FAQs, ticketing, match data","GEN","Head of fan engagement","Queries resolved, satisfaction",1,0],
+["S","Match and performance analytics","Analysts spend hours building reports.","Automated dashboards and metrics from event and tracking data.","Event data, tracking data","AN,DE,ML","Head of performance","Analyst hours saved",1,0],
+["S","Video analysis from standard footage","Smaller teams cannot afford tracking systems.","Computer vision that tracks players from a single camera and tags events.","Match video","ML","Academy or lower-league director","Cost per match analysed",3,0],
+["S","Recruitment and scouting models","Scouting coverage is limited and biased.","Player similarity and projection models with a shortlist tool.","Event data across leagues, contracts","ML,AN","Sporting director","Shortlist quality, scouting cost",2,0],
+["S","Injury risk and load management","Injuries cost results and wages.","Risk indicators from training load and history, presented to medical staff.","Wearables, wellness, medical records","ML","Head of performance","Player availability",3,0],
+["S","Opposition report generator","Pre-match reports are built by hand each week.","Automatic report on the next opponent with video references.","Event data, video","GEN,AN","Head of analysis","Hours per report",1,0],
+["S","Venue operations and crowd flow","Queues and congestion spoil the matchday.","Prediction of arrivals, queue lengths and staffing needs.","Access scans, point-of-sale, cameras","ML,AN","Venue operations director","Queue time, spend per head",2,0],
+["S","Food, drink and merchandise demand","Stock-outs and waste on matchdays.","Forecast by outlet and product, and personalised offers.","Point-of-sale, attendance, weather","ML","Head of retail","Waste, sales per fan",1,0],
+["S","Broadcast enhancement","Viewers expect richer live graphics.","Live win-probability and insight feeds for graphics and commentary.","Live event data","ML,DE","League media team, broadcaster","Viewer engagement",2,0],
+["S","Integrity monitoring","Leagues must detect manipulation.","Detection of unusual performance or market patterns for investigation.","Match data, market data where legal","ML","League integrity officer","Alerts investigated",3,0],
+["S","Fixture scheduling optimisation","Schedules must balance travel, broadcast and fairness.","Optimisation engine with constraint handling and scenario comparison.","Venues, broadcast slots, travel","AN","League operations","Travel distance, broadcast value",2,0],
+["S","Talent identification for academies","Promising players are missed.","Data collection and benchmarking platform for youth players.","Test results, match data, video","AN,ML","Academy director","Players progressed",2,0],
+["S","Athlete and club social analytics","Hard to know which content grows the audience.","Analytics on content performance and audience growth with recommendations.","Social platform data","AN,GEN","Head of digital","Follower growth, engagement rate",1,0],
+["S","Back-office automation","Finance, contracts and reporting consume a small staff.","Document extraction and assistants for contracts, invoices and league reporting.","Contracts, finance documents","GEN,CON","Chief operating officer","Hours saved",1,0],
+["S","Local streaming and viewer analytics","Teams leaving regional networks now own the viewer relationship without the tools.","Viewer identity, engagement and churn analytics for a team streaming service, joined to ticketing and retail.","Streaming platform events, subscriptions, fan 360","AN,DE,ML","Team president, head of media","Streaming subscribers, revenue per fan",2,0],
+["S","Official data and betting-partner analytics","Where betting is legal, leagues and teams under-use their official data.","Data products, partner reporting and fan-safe engagement features built on official feeds.","Official event data, partner activity","DE,AN","League commercial head","Data and partner revenue",3,0],
+["S","League-wide data platform","Each club builds its own stack.","Shared platform and standards that the league offers to all clubs.","Club and league systems","DE,CON","League CTO","Clubs onboarded",3,0],
+
+["X","Telecom and streaming bundle analytics","Operators and streamers cannot see whether bundles reduce churn.","Joint analysis of bundle take-up, usage and retention on both sides.","Operator subscriptions, streaming activity","AN,DE","Partnerships heads","Churn difference, bundle revenue",2,0],
+["X","Live-event traffic prediction","Major matches create extreme peaks on networks and platforms.","Forecast of concurrent viewers by region for capacity and CDN planning.","Past event traffic, fixtures, platform data","ML","CTO at operator or streamer","Peak failures, over-provisioning cost",2,0],
+["X","Audience clean room","Operators, broadcasters and rights holders hold complementary data.","Privacy-safe matching environment for targeting and measurement.","First-party data from each party","DE,CON","Chief data officers","Matched audience, ad yield",3,0],
+["X","Live sports anti-piracy","Illegal streams of premium matches.","Real-time detection and blocking workflow shared by rights holder, broadcaster and operator.","Stream fingerprints, network data","ML","Head of content protection","Illegal streams removed during the match",3,0],
+["X","Connected stadium analytics","Venues invest in connectivity without using the data.","Analytics on network and app usage inside the venue for operations and sponsors.","Wi-Fi and private network logs, app events","DE,AN","Venue and operator enterprise teams","Fan spend, sponsor activations",2,0],
+["X","Enterprise document and contract assistant","Rights, vendor and sponsor contracts are hard to query.","One retrieval assistant adapted to each client's contracts.","Contracts","GEN","Legal and commercial heads","Query time",1,1],
+["X","Data and AI readiness assessment","Clients do not know where to begin.","Four-week assessment of data, platform, skills and use-case priorities with a roadmap.","Interviews, system inventory","CON","Chief data officer, CIO","Roadmap adopted",1,1],
+["X","EU AI Act and privacy readiness","European clients must classify and document their AI systems before the high-risk deadlines.","Inventory and risk classification of AI systems, documentation templates, oversight design and a privacy review of data use.","AI system inventory, data flows","CON","Chief data officer, legal and compliance","Systems classified and documented",1,1],
+["X","AI operating model and value tracking","AI projects cannot show their return.","Portfolio governance, value measurement and operating model design.","Project and finance data","CON,AN","Chief data officer, CFO","Value realised",1,0]
+];
+const IND={T:["Telecom","tel"],M:["Media","med"],S:["Sports","spo"],X:["Cross-industry","xx"]};
+const CAP={DE:"Data engineering",AN:"Analytics",ML:"Machine learning",GEN:"Generative AI",CON:"Consulting"};
+const SPD={1:"Fast",2:"Medium",3:"Heavy"};
+const st={ind:"all",cap:"all",spd:"all"};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function draw(){
+  const out=UC.filter(u=>(st.ind==="all"||u[0]===st.ind)&&(st.cap==="all"||u[5].split(",")[0]===st.cap||(st.cap!=="all"&&u[5].split(",").includes(st.cap)))&&(st.spd==="all"||(st.spd==="star"?u[9]===1:String(u[8])===st.spd)));
+  document.getElementById("count").textContent="Showing "+out.length+" of "+UC.length+" use cases";
+  document.getElementById("uc").innerHTML=out.map(u=>{
+    const caps=u[5].split(",");
+    return '<article class="uc '+IND[u[0]][1]+'"><div class="tags"><span class="tag i">'+IND[u[0]][0]+'</span>'+caps.map((c,i)=>'<span class="tag'+(i===0?' s':'')+'">'+CAP[c]+'</span>').join("")+'<span class="tag">'+SPD[u[8]]+'</span>'+(u[9]?'<span class="tag s">★ First build</span>':'')+'</div><h4>'+esc(u[1])+'</h4><p><span class="k">Problem.</span> '+esc(u[2])+'</p><p><span class="k">Build.</span> '+esc(u[3])+'</p><p><span class="k">Data.</span> '+esc(u[4])+'</p><p><span class="k">Buyer.</span> '+esc(u[6])+'</p><p><span class="k">Measure.</span> '+esc(u[7])+'</p></article>';
+  }).join("")||'<p>No use cases match these filters. Clear one filter to see more.</p>';
+}
+for(const [id,key] of [["f-ind","ind"],["f-cap","cap"],["f-spd","spd"]]){
+  document.getElementById(id).addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    st[key]=b.dataset.v;
+    for(const x of b.parentNode.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b?"true":"false");
+    draw();
+  });
+}
+draw();
+</script>
+</body>
+</html>
